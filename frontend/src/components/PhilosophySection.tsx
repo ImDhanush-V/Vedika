@@ -34,27 +34,27 @@ function WhySaffronParticles() {
         // Pre-defined saffron strand bezier control points (normalised 0–1)
         type Strand = { b: number[]; w: number; a: number; spd: number; ph: number }
         const strands: Strand[] = [
-            { b:[0.04,0.15, 0.12,0.22, 0.22,0.14, 0.34,0.20], w:1.2, a:0.72, spd:0.8,  ph:0.0 },
-            { b:[0.82,0.08, 0.74,0.16, 0.64,0.10, 0.52,0.18], w:1.0, a:0.65, spd:1.1,  ph:0.5 },
-            { b:[0.06,0.55, 0.16,0.48, 0.28,0.56, 0.40,0.50], w:1.4, a:0.80, spd:0.7,  ph:1.2 },
-            { b:[0.88,0.48, 0.78,0.44, 0.68,0.50, 0.56,0.45], w:1.1, a:0.70, spd:0.9,  ph:0.3 },
-            { b:[0.14,0.78, 0.24,0.72, 0.36,0.80, 0.48,0.74], w:0.9, a:0.60, spd:1.2,  ph:0.8 },
-            { b:[0.76,0.72, 0.66,0.68, 0.54,0.74, 0.42,0.70], w:1.3, a:0.75, spd:0.6,  ph:1.5 },
-            { b:[0.30,0.05, 0.38,0.12, 0.46,0.07, 0.56,0.13], w:0.8, a:0.55, spd:1.3,  ph:0.2 },
-            { b:[0.60,0.90, 0.68,0.84, 0.76,0.91, 0.86,0.85], w:1.0, a:0.65, spd:1.0,  ph:1.0 },
-            { b:[0.02,0.36, 0.10,0.30, 0.20,0.38, 0.32,0.32], w:1.1, a:0.68, spd:0.85, ph:0.6 },
-            { b:[0.90,0.28, 0.80,0.24, 0.70,0.30, 0.58,0.26], w:0.9, a:0.60, spd:1.15, ph:1.8 },
-            { b:[0.18,0.92, 0.28,0.86, 0.38,0.93, 0.50,0.88], w:1.2, a:0.72, spd:0.7,  ph:0.4 },
-            { b:[0.94,0.85, 0.84,0.80, 0.74,0.86, 0.62,0.82], w:1.0, a:0.65, spd:1.0,  ph:1.1 },
+            { b: [0.04, 0.15, 0.12, 0.22, 0.22, 0.14, 0.34, 0.20], w: 1.2, a: 0.72, spd: 0.8, ph: 0.0 },
+            { b: [0.82, 0.08, 0.74, 0.16, 0.64, 0.10, 0.52, 0.18], w: 1.0, a: 0.65, spd: 1.1, ph: 0.5 },
+            { b: [0.06, 0.55, 0.16, 0.48, 0.28, 0.56, 0.40, 0.50], w: 1.4, a: 0.80, spd: 0.7, ph: 1.2 },
+            { b: [0.88, 0.48, 0.78, 0.44, 0.68, 0.50, 0.56, 0.45], w: 1.1, a: 0.70, spd: 0.9, ph: 0.3 },
+            { b: [0.14, 0.78, 0.24, 0.72, 0.36, 0.80, 0.48, 0.74], w: 0.9, a: 0.60, spd: 1.2, ph: 0.8 },
+            { b: [0.76, 0.72, 0.66, 0.68, 0.54, 0.74, 0.42, 0.70], w: 1.3, a: 0.75, spd: 0.6, ph: 1.5 },
+            { b: [0.30, 0.05, 0.38, 0.12, 0.46, 0.07, 0.56, 0.13], w: 0.8, a: 0.55, spd: 1.3, ph: 0.2 },
+            { b: [0.60, 0.90, 0.68, 0.84, 0.76, 0.91, 0.86, 0.85], w: 1.0, a: 0.65, spd: 1.0, ph: 1.0 },
+            { b: [0.02, 0.36, 0.10, 0.30, 0.20, 0.38, 0.32, 0.32], w: 1.1, a: 0.68, spd: 0.85, ph: 0.6 },
+            { b: [0.90, 0.28, 0.80, 0.24, 0.70, 0.30, 0.58, 0.26], w: 0.9, a: 0.60, spd: 1.15, ph: 1.8 },
+            { b: [0.18, 0.92, 0.28, 0.86, 0.38, 0.93, 0.50, 0.88], w: 1.2, a: 0.72, spd: 0.7, ph: 0.4 },
+            { b: [0.94, 0.85, 0.84, 0.80, 0.74, 0.86, 0.62, 0.82], w: 1.0, a: 0.65, spd: 1.0, ph: 1.1 },
         ]
 
         // Gold dust particles
-        type Dust = { x:number; y:number; r:number; dx:number; dy:number; a:number; ad:number; s:number }
+        type Dust = { x: number; y: number; r: number; dx: number; dy: number; a: number; ad: number; s: number }
         const dust: Dust[] = Array.from({ length: 45 }, () => ({
-            x: Math.random()*(W||800), y: Math.random()*(H||600),
-            r: Math.random()*1.3+0.2,
-            dx:(Math.random()-0.5)*0.18, dy:-(Math.random()*0.22+0.03),
-            a: Math.random()*0.45+0.08, ad:Math.random()>0.5?1:-1, s:Math.random()*0.003+0.001,
+            x: Math.random() * (W || 800), y: Math.random() * (H || 600),
+            r: Math.random() * 1.3 + 0.2,
+            dx: (Math.random() - 0.5) * 0.18, dy: -(Math.random() * 0.22 + 0.03),
+            a: Math.random() * 0.45 + 0.08, ad: Math.random() > 0.5 ? 1 : -1, s: Math.random() * 0.003 + 0.001,
         }))
 
         let elapsed = 0
@@ -69,8 +69,8 @@ function WhySaffronParticles() {
                 ctx.save()
                 ctx.globalAlpha = alpha
                 ctx.beginPath()
-                ctx.moveTo(s.b[0]*W, s.b[1]*H)
-                ctx.bezierCurveTo(s.b[2]*W, s.b[3]*H, s.b[4]*W, s.b[5]*H, s.b[6]*W, s.b[7]*H)
+                ctx.moveTo(s.b[0] * W, s.b[1] * H)
+                ctx.bezierCurveTo(s.b[2] * W, s.b[3] * H, s.b[4] * W, s.b[5] * H, s.b[6] * W, s.b[7] * H)
                 ctx.strokeStyle = 'rgb(192,72,22)'
                 ctx.lineWidth = s.w
                 ctx.lineCap = 'round'
@@ -80,12 +80,12 @@ function WhySaffronParticles() {
 
             // Gold dust
             for (const p of dust) {
-                ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2)
-                ctx.fillStyle = `rgba(198,151,69,${p.a*0.52})`; ctx.fill()
-                p.x+=p.dx; p.y+=p.dy; p.a+=p.ad*p.s
-                if (p.a>0.55||p.a<0.04) p.ad*=-1
-                if (p.y<-4){p.y=H+4; p.x=Math.random()*W}
-                if (p.x<0) p.x=W; if (p.x>W) p.x=0
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
+                ctx.fillStyle = `rgba(198,151,69,${p.a * 0.52})`; ctx.fill()
+                p.x += p.dx; p.y += p.dy; p.a += p.ad * p.s
+                if (p.a > 0.55 || p.a < 0.04) p.ad *= -1
+                if (p.y < -4) { p.y = H + 4; p.x = Math.random() * W }
+                if (p.x < 0) p.x = W; if (p.x > W) p.x = 0
             }
         }
         draw()
@@ -221,7 +221,7 @@ export const PhilosophySection: React.FC = () => {
                             <div className="relative mx-auto max-w-[420px]">
                                 <div className="relative rounded-3xl overflow-hidden aspect-[4/5] bg-gradient-to-br from-[#F4E5C8] to-[#EAD3A8] shadow-2xl border border-[#C69745]/30">
                                     <img
-                                        src="/images/hero.jpg"
+                                        src="/images/bhanu.jpg"
                                         alt="Dr. Bhanupriya — Founder of Vedika"
                                         className="w-full h-full object-cover"
                                         onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
