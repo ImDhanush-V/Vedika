@@ -42,9 +42,8 @@ export default defineConfig({
           // Router — medium-sized, own chunk
           'router': ['react-router-dom'],
 
-          // Animation/3D — very heavy, loaded only when needed
+          // Animation — loaded only when needed
           'animation': ['framer-motion', 'gsap', 'lenis'],
-          'three-vendor': ['three'],
 
           // Charts — only in AdminDashboard, lazy-loaded
           'charts': ['recharts'],
@@ -116,7 +115,7 @@ export default defineConfig({
       'lucide-react',
       'framer-motion',
     ],
-    // Exclude heavy 3D/chart libs — they're lazy-loaded
-    exclude: ['three', 'recharts'],
+    // Exclude heavy chart lib — lazy-loaded
+    exclude: ['recharts'],
   },
 })

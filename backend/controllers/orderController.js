@@ -20,9 +20,11 @@ export const createOrder = async (req, res) => {
     try {
         const { items } = req.body;
 
-        // Validate stock availability for all items
-        for (const item of items) {
-            const product = await Product.findById(item.product);
+        // Validate stock availability for all items in parallel (eliminates N+1 query loop)
+        const resolvedProducts = await Promise.all(items.map((item) => Product.findById(item.product)));
+        for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            const product = resolvedProducts[i];
             if (!product) {
                 return res.status(404).json({ message: `Product not found: ${item.productName}` });
             }

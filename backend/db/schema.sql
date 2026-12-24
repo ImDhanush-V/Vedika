@@ -167,6 +167,7 @@ CREATE TABLE IF NOT EXISTS orders (
 );
 
 CREATE INDEX IF NOT EXISTS idx_orders_user_status ON orders (user_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_orders_user_created ON orders (user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_orders_email ON orders (customer_email, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_orders_payment_status ON orders (payment_status, upi_payment_status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders (status, created_at DESC);
@@ -301,3 +302,4 @@ CREATE TABLE IF NOT EXISTS contact_messages (
 
 CREATE INDEX IF NOT EXISTS idx_contact_messages_created_desc ON contact_messages (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_contact_messages_status ON contact_messages (status);
+CREATE INDEX IF NOT EXISTS idx_contact_messages_status_created ON contact_messages (status, created_at DESC);

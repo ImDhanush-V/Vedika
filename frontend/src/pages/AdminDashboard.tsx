@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '@/components/ui/toast'
 import { apiCache } from '@/lib/cache'
+import { AdminShell, type AdminTab } from '@/components/admin/AdminShell'
+import { AdminSupportTab, type ContactInquiry } from '@/components/admin/AdminSupportTab'
 import {
     Package,
     ShoppingBag,
@@ -11,14 +13,12 @@ import {
     Edit,
     Edit2,
     Trash2,
-    LogOut,
     Eye,
     X,
     Image,
     Link,
     AlertCircle,
     Check,
-    Settings,
     Shield,
     RefreshCw,
     Calendar,
@@ -267,10 +267,11 @@ const convertGoogleDriveLink = (url: string, size = 'w1000'): string => {
 export const AdminDashboard = () => {
     const navigate = useNavigate()
     const { showToast, showConfirm } = useToast()
-    const [activeTab, setActiveTab] = useState<'overview' | 'products' | 'orders' | 'users' | 'settings'>('overview')
+    const [activeTab, setActiveTab] = useState<AdminTab>('overview')
     const [products, setProducts] = useState<Product[]>([])
     const [orders, setOrders] = useState<Order[]>([])
     const [users, setUsers] = useState<User[]>([])
+    const [contactMessages, setContactMessages] = useState<ContactInquiry[]>([])
     const [stats, setStats] = useState<Stats>({
         totalOrders: 0,
         pendingOrders: 0,
@@ -371,20 +372,6 @@ export const AdminDashboard = () => {
     const [trackingData, setTrackingData] = useState<TrackingDataResponse | null>(null)
     const [trackingLoading, setTrackingLoading] = useState(false)
 
-    // Lens settings state
-    const [showEditLensSettings, setShowEditLensSettings] = useState(false)
-    const [lensSettingsForm, setLensSettingsForm] = useState({
-        powerTypes: {
-            antiGlare: { enabled: true, price: 499, label: 'Anti Glare Lenses' },
-            blueBlock: { enabled: true, price: 699, label: 'Blue Block Lenses' },
-            photochromic: { enabled: true, price: 1299, label: 'Photochromic Lens' },
-            colour: { enabled: true, price: 899, label: 'Colour Lenses' }
-        },
-        powerRanges: {
-            upto5: { price: 0, label: 'UPTO +/- 5' },
-            upto10: { price: 899, label: 'UPTO +/- 10' }
-        }
-    })
 
 
     // Chart data state
@@ -511,10 +498,16 @@ export const AdminDashboard = () => {
                 const settingsData = await settingsRes.json()
                 setSiteSettings(settingsData)
                 setSettingsForm(settingsData)
-                // Load lens settings if available
-                if (settingsData.lensSettings) {
-                    setLensSettingsForm(settingsData.lensSettings)
-                }
+            }
+
+            // Fetch customer support inquiries
+            const contactRes = await fetch(`${API_URL}/contact`, {
+                headers: { Authorization: `Bearer ${token}` }
+            })
+            if (contactRes.ok) {
+                const contactData = await contactRes.json()
+                const list = Array.isArray(contactData) ? contactData : (contactData.messages || contactData.inquiries || [])
+                setContactMessages(list)
             }
         } catch (error) {
             console.error('Error fetching data:', error)
@@ -625,32 +618,6 @@ export const AdminDashboard = () => {
         } catch (error) {
             console.error('Error updating settings:', error)
             showToast('Error updating settings', 'error')
-        }
-    }
-
-    const handleSaveLensSettings = async () => {
-        const token = localStorage.getItem('adminToken')
-        try {
-            const res = await fetch(`${API_URL}/admin/settings`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`
-                },
-                body: JSON.stringify({ lensSettings: lensSettingsForm })
-            })
-            if (res.ok) {
-                const data = await res.json()
-                setSiteSettings(data.settings)
-                setShowEditLensSettings(false)
-                showToast('Lens settings updated successfully!', 'success')
-            } else {
-                const error = await res.json()
-                showToast(error.message || 'Failed to update lens settings', 'error')
-            }
-        } catch (error) {
-            console.error('Error updating lens settings:', error)
-            showToast('Error updating lens settings', 'error')
         }
     }
 
@@ -1504,182 +1471,22 @@ export const AdminDashboard = () => {
     }
 
     return (
-        <div className="admin-layout min-h-screen" style={{ background: '#faf9f7' }}>
-            {/* Header */}
-            <div
-                className="bg-white sticky top-0 z-50"
-                style={{
-                    borderBottom: '1px solid rgba(0,0,0,0.06)',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
-                }}
-            >
-                <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex items-center justify-between h-16">
-                        {/* Logo */}
-                        <div className="flex items-center gap-3">
-                            <div
-                                className="w-10 h-10 rounded-xl flex items-center justify-center"
-                                style={{
-                                    background: 'linear-gradient(135deg, #c9a227 0%, #8b6f1b 100%)',
-                                    boxShadow: '0 4px 12px rgba(201, 162, 39, 0.25)'
-                                }}
-                            >
-                                <Shield className="h-5 w-5 text-white" />
-                            </div>
-                            <h1
-                                className="text-xl text-[#0d0d0d]"
-                                style={{ fontFamily: 'Instrument Serif, Georgia, serif', letterSpacing: '-0.02em' }}
-                            >
-                                Vedika Admin
-                            </h1>
-                        </div>
-
-                        {/* Actions */}
-                        <div className="flex items-center gap-2">
-                            <button
-                                onClick={handleRefresh}
-                                className="p-2.5 rounded-xl text-[#525252] hover:text-[#c9a227] hover:bg-[#c9a227]/5 transition-all"
-                                title="Refresh Data"
-                                style={{ fontFamily: 'DM Sans, sans-serif' }}
-                            >
-                                <RefreshCw className={`h-5 w-5 ${loading ? 'animate-spin' : ''}`} />
-                            </button>
-                            <button
-                                onClick={handleLogout}
-                                className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-[#dc2626] hover:bg-[#dc2626]/5 transition-all font-medium"
-                                style={{ fontFamily: 'DM Sans, sans-serif' }}
-                            >
-                                <LogOut className="h-4 w-4" />
-                                <span className="hidden sm:inline">Logout</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                {/* Tabs */}
-                <div
-                    className="flex gap-1 p-1.5 mb-8 overflow-x-auto rounded-2xl"
-                    style={{
-                        background: 'white',
-                        border: '1px solid rgba(0,0,0,0.06)',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
-                    }}
-                >
-                    <button
-                        onClick={() => setActiveTab('overview')}
-                        className={`flex items-center gap-2 px-5 py-3 rounded-xl font-medium transition-all whitespace-nowrap ${activeTab === 'overview'
-                            ? 'text-white shadow-lg'
-                            : 'text-[#525252] hover:text-[#0d0d0d] hover:bg-[#faf9f7]'
-                            }`}
-                        style={{
-                            fontFamily: 'DM Sans, sans-serif',
-                            ...(activeTab === 'overview' ? {
-                                background: 'linear-gradient(135deg, #0d0d0d 0%, #2a2a2a 100%)',
-                                boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
-                            } : {})
-                        }}
-                    >
-                        <Activity className="h-4 w-4" />
-                        Overview
-                    </button>
-                    <button
-                        onClick={() => setActiveTab('products')}
-                        className={`flex items-center gap-2 px-5 py-3 rounded-xl font-medium transition-all whitespace-nowrap ${activeTab === 'products'
-                            ? 'text-white shadow-lg'
-                            : 'text-[#525252] hover:text-[#0d0d0d] hover:bg-[#faf9f7]'
-                            }`}
-                        style={{
-                            fontFamily: 'DM Sans, sans-serif',
-                            ...(activeTab === 'products' ? {
-                                background: 'linear-gradient(135deg, #0d0d0d 0%, #2a2a2a 100%)',
-                                boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
-                            } : {})
-                        }}
-                    >
-                        <ShoppingBag className="h-4 w-4" />
-                        Products
-                        <span
-                            className="text-xs px-2 py-0.5 rounded-full"
-                            style={{
-                                background: activeTab === 'products' ? 'rgba(255,255,255,0.2)' : 'rgba(201, 162, 39, 0.15)',
-                                color: activeTab === 'products' ? 'white' : '#c9a227'
-                            }}
-                        >
-                            {products.length}
-                        </span>
-                    </button>
-                    <button
-                        onClick={() => setActiveTab('orders')}
-                        className={`flex items-center gap-2 px-5 py-3 rounded-xl font-medium transition-all whitespace-nowrap ${activeTab === 'orders'
-                            ? 'text-white shadow-lg'
-                            : 'text-[#525252] hover:text-[#0d0d0d] hover:bg-[#faf9f7]'
-                            }`}
-                        style={{
-                            fontFamily: 'DM Sans, sans-serif',
-                            ...(activeTab === 'orders' ? {
-                                background: 'linear-gradient(135deg, #0d0d0d 0%, #2a2a2a 100%)',
-                                boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
-                            } : {})
-                        }}
-                    >
-                        <Package className="h-4 w-4" />
-                        Orders
-                        <span
-                            className="text-xs px-2 py-0.5 rounded-full"
-                            style={{
-                                background: activeTab === 'orders' ? 'rgba(255,255,255,0.2)' : 'rgba(201, 162, 39, 0.15)',
-                                color: activeTab === 'orders' ? 'white' : '#c9a227'
-                            }}
-                        >
-                            {orders.length}
-                        </span>
-                    </button>
-                    <button
-                        onClick={() => setActiveTab('users')}
-                        className={`flex items-center gap-2 px-5 py-3 rounded-xl font-medium transition-all whitespace-nowrap ${activeTab === 'users'
-                            ? 'text-white shadow-lg'
-                            : 'text-[#525252] hover:text-[#0d0d0d] hover:bg-[#faf9f7]'
-                            }`}
-                        style={{
-                            fontFamily: 'DM Sans, sans-serif',
-                            ...(activeTab === 'users' ? {
-                                background: 'linear-gradient(135deg, #0d0d0d 0%, #2a2a2a 100%)',
-                                boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
-                            } : {})
-                        }}
-                    >
-                        <Users className="h-4 w-4" />
-                        Users
-                        <span
-                            className="text-xs px-2 py-0.5 rounded-full"
-                            style={{
-                                background: activeTab === 'users' ? 'rgba(255,255,255,0.2)' : 'rgba(201, 162, 39, 0.15)',
-                                color: activeTab === 'users' ? 'white' : '#c9a227'
-                            }}
-                        >
-                            {users.length}
-                        </span>
-                    </button>
-                    <button
-                        onClick={() => setActiveTab('settings')}
-                        className={`flex items-center gap-2 px-5 py-3 rounded-xl font-medium transition-all whitespace-nowrap ${activeTab === 'settings'
-                            ? 'text-white shadow-lg'
-                            : 'text-[#525252] hover:text-[#0d0d0d] hover:bg-[#faf9f7]'
-                            }`}
-                        style={{
-                            fontFamily: 'DM Sans, sans-serif',
-                            ...(activeTab === 'settings' ? {
-                                background: 'linear-gradient(135deg, #0d0d0d 0%, #2a2a2a 100%)',
-                                boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
-                            } : {})
-                        }}
-                    >
-                        <Settings className="h-4 w-4" />
-                        Settings
-                    </button>
-                </div>
+        <AdminShell
+            activeTab={activeTab}
+            onSelectTab={setActiveTab}
+            loading={loading}
+            onRefresh={handleRefresh}
+            onLogout={handleLogout}
+            counts={{
+                products: products.length,
+                orders: orders.length,
+                pendingUtrs: orders.filter(o => o.upiPaymentStatus === 'PAYMENT_VERIFICATION' || (o.paymentMethod === 'upi' && o.paymentStatus === 'pending' && Boolean(o.upiUtr))).length,
+                users: users.length,
+                openTickets: contactMessages.filter(m => m.status !== 'resolved').length,
+            }}
+            adminName={(() => { try { return JSON.parse(localStorage.getItem('adminUser') || '{}').username || 'admin' } catch { return 'admin' } })()}
+            adminEmail={siteSettings.supportEmail || 'pureayurvedicvedika@gmail.com'}
+        >
 
                 {/* Overview Tab */}
                 {activeTab === 'overview' && (
@@ -3651,6 +3458,15 @@ export const AdminDashboard = () => {
                 )}
 
                 {/* Settings Tab */}
+                {/* Support Inbox Tab */}
+                {activeTab === 'support' && (
+                    <AdminSupportTab
+                        messages={contactMessages}
+                        onUpdated={fetchData}
+                        onToast={(msg, type) => showToast(msg, type)}
+                    />
+                )}
+
                 {activeTab === 'settings' && (
                     <div>
                         <h2
@@ -4355,280 +4171,6 @@ export const AdminDashboard = () => {
                                 )}
                             </div>
 
-                            {/* Lens Pricing Settings */}
-                            <div
-                                className="bg-white rounded-2xl p-6 lg:col-span-2"
-                                style={{
-                                    border: '1px solid rgba(0,0,0,0.06)',
-                                    boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
-                                }}
-                            >
-                                <div className="flex items-center justify-between mb-4">
-                                    <div className="flex items-center gap-2">
-                                        <Eye className="h-5 w-5 text-[#3b82f6]" />
-                                        <h3
-                                            className="text-lg font-medium text-[#0d0d0d]"
-                                            style={{ fontFamily: 'DM Sans, sans-serif' }}
-                                        >
-                                            Lens Pricing Settings
-                                        </h3>
-                                    </div>
-                                    <button
-                                        onClick={() => setShowEditLensSettings(!showEditLensSettings)}
-                                        className="px-4 py-2 rounded-xl border border-[rgba(0,0,0,0.12)] text-[#525252] hover:text-[#0d0d0d] hover:border-[#0d0d0d] transition-all text-sm"
-                                        style={{ fontFamily: 'DM Sans, sans-serif' }}
-                                    >
-                                        {showEditLensSettings ? 'Cancel' : 'Edit Pricing'}
-                                    </button>
-                                </div>
-
-                                {showEditLensSettings ? (
-                                    <div className="space-y-6">
-                                        {/* Power Types Pricing */}
-                                        <div>
-                                            <h4 className="text-sm font-medium text-[#525252] mb-3" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                                                Lens Power Types
-                                            </h4>
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                {/* Anti Glare */}
-                                                <div className="p-4 rounded-xl" style={{ background: '#faf9f7' }}>
-                                                    <div className="flex items-center justify-between mb-2">
-                                                        <span className="font-medium text-[#0d0d0d]">Anti Glare</span>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setLensSettingsForm({
-                                                                ...lensSettingsForm,
-                                                                powerTypes: {
-                                                                    ...lensSettingsForm.powerTypes,
-                                                                    antiGlare: { ...lensSettingsForm.powerTypes.antiGlare, enabled: !lensSettingsForm.powerTypes.antiGlare.enabled }
-                                                                }
-                                                            })}
-                                                            className="relative inline-flex h-5 w-9 items-center rounded-full transition-colors"
-                                                            style={{ background: lensSettingsForm.powerTypes.antiGlare.enabled ? '#3b82f6' : '#d1d5db' }}
-                                                        >
-                                                            <span className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${lensSettingsForm.powerTypes.antiGlare.enabled ? 'translate-x-5' : 'translate-x-1'}`} />
-                                                        </button>
-                                                    </div>
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="text-sm text-[#8a8a8a]">₹</span>
-                                                        <input
-                                                            type="number"
-                                                            min="0"
-                                                            value={lensSettingsForm.powerTypes.antiGlare.price}
-                                                            onChange={(e) => setLensSettingsForm({
-                                                                ...lensSettingsForm,
-                                                                powerTypes: {
-                                                                    ...lensSettingsForm.powerTypes,
-                                                                    antiGlare: { ...lensSettingsForm.powerTypes.antiGlare, price: Number(e.target.value) || 0 }
-                                                                }
-                                                            })}
-                                                            className="flex-1 px-3 py-2 bg-white border border-[rgba(0,0,0,0.08)] rounded-lg focus:outline-none focus:border-[#3b82f6] text-sm"
-                                                        />
-                                                    </div>
-                                                </div>
-
-                                                {/* Blue Block */}
-                                                <div className="p-4 rounded-xl" style={{ background: '#faf9f7' }}>
-                                                    <div className="flex items-center justify-between mb-2">
-                                                        <span className="font-medium text-[#0d0d0d]">Blue Block</span>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setLensSettingsForm({
-                                                                ...lensSettingsForm,
-                                                                powerTypes: {
-                                                                    ...lensSettingsForm.powerTypes,
-                                                                    blueBlock: { ...lensSettingsForm.powerTypes.blueBlock, enabled: !lensSettingsForm.powerTypes.blueBlock.enabled }
-                                                                }
-                                                            })}
-                                                            className="relative inline-flex h-5 w-9 items-center rounded-full transition-colors"
-                                                            style={{ background: lensSettingsForm.powerTypes.blueBlock.enabled ? '#3b82f6' : '#d1d5db' }}
-                                                        >
-                                                            <span className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${lensSettingsForm.powerTypes.blueBlock.enabled ? 'translate-x-5' : 'translate-x-1'}`} />
-                                                        </button>
-                                                    </div>
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="text-sm text-[#8a8a8a]">₹</span>
-                                                        <input
-                                                            type="number"
-                                                            min="0"
-                                                            value={lensSettingsForm.powerTypes.blueBlock.price}
-                                                            onChange={(e) => setLensSettingsForm({
-                                                                ...lensSettingsForm,
-                                                                powerTypes: {
-                                                                    ...lensSettingsForm.powerTypes,
-                                                                    blueBlock: { ...lensSettingsForm.powerTypes.blueBlock, price: Number(e.target.value) || 0 }
-                                                                }
-                                                            })}
-                                                            className="flex-1 px-3 py-2 bg-white border border-[rgba(0,0,0,0.08)] rounded-lg focus:outline-none focus:border-[#3b82f6] text-sm"
-                                                        />
-                                                    </div>
-                                                </div>
-
-                                                {/* Photochromic */}
-                                                <div className="p-4 rounded-xl" style={{ background: '#faf9f7' }}>
-                                                    <div className="flex items-center justify-between mb-2">
-                                                        <span className="font-medium text-[#0d0d0d]">Photochromic</span>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setLensSettingsForm({
-                                                                ...lensSettingsForm,
-                                                                powerTypes: {
-                                                                    ...lensSettingsForm.powerTypes,
-                                                                    photochromic: { ...lensSettingsForm.powerTypes.photochromic, enabled: !lensSettingsForm.powerTypes.photochromic.enabled }
-                                                                }
-                                                            })}
-                                                            className="relative inline-flex h-5 w-9 items-center rounded-full transition-colors"
-                                                            style={{ background: lensSettingsForm.powerTypes.photochromic.enabled ? '#3b82f6' : '#d1d5db' }}
-                                                        >
-                                                            <span className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${lensSettingsForm.powerTypes.photochromic.enabled ? 'translate-x-5' : 'translate-x-1'}`} />
-                                                        </button>
-                                                    </div>
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="text-sm text-[#8a8a8a]">₹</span>
-                                                        <input
-                                                            type="number"
-                                                            min="0"
-                                                            value={lensSettingsForm.powerTypes.photochromic.price}
-                                                            onChange={(e) => setLensSettingsForm({
-                                                                ...lensSettingsForm,
-                                                                powerTypes: {
-                                                                    ...lensSettingsForm.powerTypes,
-                                                                    photochromic: { ...lensSettingsForm.powerTypes.photochromic, price: Number(e.target.value) || 0 }
-                                                                }
-                                                            })}
-                                                            className="flex-1 px-3 py-2 bg-white border border-[rgba(0,0,0,0.08)] rounded-lg focus:outline-none focus:border-[#3b82f6] text-sm"
-                                                        />
-                                                    </div>
-                                                </div>
-
-                                                {/* Colour */}
-                                                <div className="p-4 rounded-xl" style={{ background: '#faf9f7' }}>
-                                                    <div className="flex items-center justify-between mb-2">
-                                                        <span className="font-medium text-[#0d0d0d]">Colour Lenses</span>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setLensSettingsForm({
-                                                                ...lensSettingsForm,
-                                                                powerTypes: {
-                                                                    ...lensSettingsForm.powerTypes,
-                                                                    colour: { ...lensSettingsForm.powerTypes.colour, enabled: !lensSettingsForm.powerTypes.colour.enabled }
-                                                                }
-                                                            })}
-                                                            className="relative inline-flex h-5 w-9 items-center rounded-full transition-colors"
-                                                            style={{ background: lensSettingsForm.powerTypes.colour.enabled ? '#3b82f6' : '#d1d5db' }}
-                                                        >
-                                                            <span className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${lensSettingsForm.powerTypes.colour.enabled ? 'translate-x-5' : 'translate-x-1'}`} />
-                                                        </button>
-                                                    </div>
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="text-sm text-[#8a8a8a]">₹</span>
-                                                        <input
-                                                            type="number"
-                                                            min="0"
-                                                            value={lensSettingsForm.powerTypes.colour.price}
-                                                            onChange={(e) => setLensSettingsForm({
-                                                                ...lensSettingsForm,
-                                                                powerTypes: {
-                                                                    ...lensSettingsForm.powerTypes,
-                                                                    colour: { ...lensSettingsForm.powerTypes.colour, price: Number(e.target.value) || 0 }
-                                                                }
-                                                            })}
-                                                            className="flex-1 px-3 py-2 bg-white border border-[rgba(0,0,0,0.08)] rounded-lg focus:outline-none focus:border-[#3b82f6] text-sm"
-                                                        />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {/* Power Ranges Pricing */}
-                                        <div>
-                                            <h4 className="text-sm font-medium text-[#525252] mb-3" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                                                Power Range Additional Charges
-                                            </h4>
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                <div className="p-4 rounded-xl" style={{ background: '#faf9f7' }}>
-                                                    <span className="font-medium text-[#0d0d0d] block mb-2">Upto ±5</span>
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="text-sm text-[#8a8a8a]">₹</span>
-                                                        <input
-                                                            type="number"
-                                                            min="0"
-                                                            value={lensSettingsForm.powerRanges.upto5.price}
-                                                            onChange={(e) => setLensSettingsForm({
-                                                                ...lensSettingsForm,
-                                                                powerRanges: {
-                                                                    ...lensSettingsForm.powerRanges,
-                                                                    upto5: { ...lensSettingsForm.powerRanges.upto5, price: Number(e.target.value) || 0 }
-                                                                }
-                                                            })}
-                                                            className="flex-1 px-3 py-2 bg-white border border-[rgba(0,0,0,0.08)] rounded-lg focus:outline-none focus:border-[#3b82f6] text-sm"
-                                                        />
-                                                    </div>
-                                                </div>
-                                                <div className="p-4 rounded-xl" style={{ background: '#faf9f7' }}>
-                                                    <span className="font-medium text-[#0d0d0d] block mb-2">Upto ±10</span>
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="text-sm text-[#8a8a8a]">₹</span>
-                                                        <input
-                                                            type="number"
-                                                            min="0"
-                                                            value={lensSettingsForm.powerRanges.upto10.price}
-                                                            onChange={(e) => setLensSettingsForm({
-                                                                ...lensSettingsForm,
-                                                                powerRanges: {
-                                                                    ...lensSettingsForm.powerRanges,
-                                                                    upto10: { ...lensSettingsForm.powerRanges.upto10, price: Number(e.target.value) || 0 }
-                                                                }
-                                                            })}
-                                                            className="flex-1 px-3 py-2 bg-white border border-[rgba(0,0,0,0.08)] rounded-lg focus:outline-none focus:border-[#3b82f6] text-sm"
-                                                        />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <button
-                                            onClick={handleSaveLensSettings}
-                                            className="w-full px-5 py-3 rounded-xl text-white font-medium transition-all"
-                                            style={{
-                                                background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
-                                                fontFamily: 'DM Sans, sans-serif',
-                                                boxShadow: '0 4px 16px rgba(59, 130, 246, 0.3)'
-                                            }}
-                                        >
-                                            Save Lens Settings
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                                        <div className="p-3 rounded-xl" style={{ background: '#faf9f7' }}>
-                                            <span className="text-[#8a8a8a] text-xs">Anti Glare</span>
-                                            <p className="font-medium text-[#0d0d0d]">₹{lensSettingsForm.powerTypes.antiGlare.price}</p>
-                                        </div>
-                                        <div className="p-3 rounded-xl" style={{ background: '#faf9f7' }}>
-                                            <span className="text-[#8a8a8a] text-xs">Blue Block</span>
-                                            <p className="font-medium text-[#0d0d0d]">₹{lensSettingsForm.powerTypes.blueBlock.price}</p>
-                                        </div>
-                                        <div className="p-3 rounded-xl" style={{ background: '#faf9f7' }}>
-                                            <span className="text-[#8a8a8a] text-xs">Photochromic</span>
-                                            <p className="font-medium text-[#0d0d0d]">₹{lensSettingsForm.powerTypes.photochromic.price}</p>
-                                        </div>
-                                        <div className="p-3 rounded-xl" style={{ background: '#faf9f7' }}>
-                                            <span className="text-[#8a8a8a] text-xs">Colour Lenses</span>
-                                            <p className="font-medium text-[#0d0d0d]">₹{lensSettingsForm.powerTypes.colour.price}</p>
-                                        </div>
-                                        <div className="p-3 rounded-xl" style={{ background: 'rgba(59,130,246,0.06)' }}>
-                                            <span className="text-[#8a8a8a] text-xs">Power ±5 Extra</span>
-                                            <p className="font-medium text-[#3b82f6]">₹{lensSettingsForm.powerRanges.upto5.price}</p>
-                                        </div>
-                                        <div className="p-3 rounded-xl" style={{ background: 'rgba(59,130,246,0.06)' }}>
-                                            <span className="text-[#8a8a8a] text-xs">Power ±10 Extra</span>
-                                            <p className="font-medium text-[#3b82f6]">₹{lensSettingsForm.powerRanges.upto10.price}</p>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-
                             {/* Data Management */}
                             <div
                                 className="bg-white rounded-2xl p-6"
@@ -4676,7 +4218,6 @@ export const AdminDashboard = () => {
                         </div>
                     </div>
                 )}
-            </div>
 
             {/* Add/Edit Product Modal */}
             {showAddProduct && (
@@ -6779,7 +6320,7 @@ export const AdminDashboard = () => {
                     </div>
                 </div>
             )}
-        </div>
+        </AdminShell>
     )
 }
 

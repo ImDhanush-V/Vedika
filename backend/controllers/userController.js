@@ -790,9 +790,13 @@ export const syncCart = async (req, res) => {
             return res.status(404).json({ message: 'User not found' });
         }
 
-        // Merge local cart with server cart, resolving both _id and legacyId
-        for (const item of items || []) {
-            const product = await resolveProduct(item.productId, item.productName);
+        // Merge local cart with server cart in parallel (eliminates N+1 product lookups)
+        const resolvedCartProducts = await Promise.all(
+            (items || []).map((item) => resolveProduct(item.productId, item.productName))
+        );
+        for (let i = 0; i < (items || []).length; i++) {
+            const item = items[i];
+            const product = resolvedCartProducts[i];
             if (!product) continue;
 
             const resolvedId = product._id.toString();
@@ -1246,12 +1250,14 @@ export const syncWishlist = async (req, res) => {
             return res.status(404).json({ message: 'User not found' });
         }
 
-        // Add new product IDs that aren't already in wishlist
+        // Add new product IDs that aren't already in wishlist (parallelized to avoid N+1)
         if (productIds && Array.isArray(productIds)) {
             const existingIds = user.wishlist.map(id => id.toString());
+            const resolvedWishlistProducts = await Promise.all(
+                productIds.map((rawId) => resolveProduct(rawId))
+            );
             const newIds = [];
-            for (const rawId of productIds) {
-                const product = await resolveProduct(rawId);
+            for (const product of resolvedWishlistProducts) {
                 if (product && !existingIds.includes(product._id.toString()) && !newIds.includes(product._id.toString())) {
                     newIds.push(product._id.toString());
                 }
