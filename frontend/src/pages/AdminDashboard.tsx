@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '@/components/ui/toast'
+import { apiCache } from '@/lib/cache'
 import {
     Package,
     ShoppingBag,
@@ -198,6 +199,8 @@ interface Stats {
 interface ProductFormData {
     name: string
     category: string
+    price: string
+    stock: string
     image: string
     images: string[]
     description: string
@@ -218,7 +221,9 @@ interface ProductFormData {
 
 const initialProductForm: ProductFormData = {
     name: '',
-    category: 'Sunglasses',
+    category: 'Hair Care',
+    price: '',
+    stock: '50',
     image: '',
     images: [],
     description: '',
@@ -234,7 +239,7 @@ const initialProductForm: ProductFormData = {
         lensType: '',
         uvProtection: ''
     },
-    colors: [{ name: '', value: '#000000', price: '', quantity: '0', inStock: true }]
+    colors: []
 }
 
 // Helper function to convert Google Drive link to direct CDN URL (no CORS issues)
@@ -664,6 +669,7 @@ export const AdminDashboard = () => {
                     headers: { Authorization: `Bearer ${token}` }
                 })
                 if (response.ok) {
+                    apiCache.clear()
                     fetchData()
                     showToast('Product deleted successfully', 'success')
                 } else {
@@ -1042,6 +1048,7 @@ export const AdminDashboard = () => {
             }
 
             if (successCount > 0) {
+                apiCache.clear()
                 showToast(`${successCount} product(s) deleted successfully!`, 'success')
                 setSelectedProducts([])
                 fetchData()
@@ -1099,6 +1106,7 @@ export const AdminDashboard = () => {
         }
 
         if (successCount > 0) {
+            apiCache.clear()
             showToast(`Updated ${successCount} product(s) to ${inStock ? 'In Stock' : 'Out of Stock'}!`, 'success')
             setSelectedProducts([])
             fetchData()
@@ -1220,7 +1228,9 @@ export const AdminDashboard = () => {
         setFieldErrors({})
         setProductForm({
             name: product.name || '',
-            category: product.category || 'Sunglasses',
+            category: product.category || 'Hair Care',
+            price: String(product.price ?? ''),
+            stock: String(product.stock ?? 0),
             image: product.image || '',
             images: product.images || [],
             description: product.description || '',
@@ -1242,7 +1252,7 @@ export const AdminDashboard = () => {
                 price: String(c.price || product.price || ''),
                 quantity: String(c.quantity || '0'),
                 inStock: c.inStock !== false && (c.quantity || 0) > 0
-            })) : [{ name: '', value: '#000000', price: String(product.price || ''), quantity: '0', inStock: false }]
+            })) : []
         })
         setFormError('')
         setFormSuccess('')
@@ -1343,14 +1353,20 @@ export const AdminDashboard = () => {
             errors.category = 'Category is required'
         }
 
-        // Validate color variants - at least one color with name and price required
+        // Optional variants: if user adds variants with names, compute min price/stock from them;
+        // otherwise use direct Price & Stock fields (standard for skincare/haircare products).
         const validColors = productForm.colors.filter(c => c.name.trim())
-        if (validColors.length === 0) {
-            errors.colors = 'At least one color variant with name is required'
+        if (validColors.length > 0) {
+            const hasValidVariantPrice = validColors.some(c => c.price && Number(c.price) > 0)
+            if (!hasValidVariantPrice && !(Number(productForm.price) > 0)) {
+                errors.colors = 'Provide a valid price greater than 0'
+            }
         } else {
-            const hasValidPrice = validColors.some(c => c.price && Number(c.price) > 0)
-            if (!hasValidPrice) {
-                errors.colors = 'At least one color variant must have a valid price (greater than 0)'
+            if (!productForm.price || Number(productForm.price) <= 0) {
+                errors.price = 'Price must be greater than 0'
+            }
+            if (productForm.stock !== '' && Number(productForm.stock) < 0) {
+                errors.stock = 'Stock cannot be negative'
             }
         }
 
@@ -1387,14 +1403,18 @@ export const AdminDashboard = () => {
             inStock: c.inStock
         }))
 
-        // Calculate base price as the minimum price from colors (or first color's price)
-        const basePrice = Math.min(...colorVariants.filter(c => c.price > 0).map(c => c.price)) || colorVariants[0]?.price || 0
+        // Calculate base price and total stock (variants if present, else direct fields)
+        const basePrice = colorVariants.length > 0
+            ? (Math.min(...colorVariants.filter(c => c.price > 0).map(c => c.price)) || Number(productForm.price) || 0)
+            : (Number(productForm.price) || 0)
 
-        // Calculate total stock from all color variants
-        const totalStock = colorVariants.reduce((sum, c) => sum + c.quantity, 0)
+        const totalStock = colorVariants.length > 0
+            ? colorVariants.reduce((sum, c) => sum + c.quantity, 0)
+            : Math.max(0, Number(productForm.stock) || 0)
 
-        // Product is in stock if any color variant has quantity > 0
-        const isInStock = colorVariants.some(c => c.quantity > 0)
+        const isInStock = colorVariants.length > 0
+            ? colorVariants.some(c => c.quantity > 0)
+            : totalStock > 0
 
         // Prepare data
         const productData = {
@@ -1430,6 +1450,7 @@ export const AdminDashboard = () => {
             const data = await response.json()
 
             if (response.ok) {
+                apiCache.clear()
                 setFormSuccess(editingProduct ? 'Product updated successfully!' : 'Product added successfully!')
                 showToast(editingProduct ? 'Product updated successfully!' : 'Product added successfully!', 'success')
                 await fetchData()
@@ -4749,7 +4770,7 @@ export const AdminDashboard = () => {
                                             {fieldErrors.name && <p className="text-red-500 text-xs mt-1" style={{ fontFamily: 'DM Sans, sans-serif' }}>{fieldErrors.name}</p>}
                                         </div>
 
-                                        <div className="grid grid-cols-2 gap-4">
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                             <div data-field="category">
                                                 <label
                                                     className="block text-sm font-medium text-[#525252] mb-2"
@@ -4763,11 +4784,57 @@ export const AdminDashboard = () => {
                                                     className="w-full px-4 py-3 bg-[#faf9f7] border border-[rgba(0,0,0,0.08)] rounded-xl focus:outline-none focus:border-[#c9a227] cursor-pointer text-[#0d0d0d]"
                                                     style={{ fontFamily: 'DM Sans, sans-serif', color: '#0d0d0d' }}
                                                 >
-                                                    <option value="Sunglasses">Sunglasses</option>
-                                                    <option value="Eyeglasses">Eyeglasses</option>
-                                                    <option value="Computer Glasses">Computer Glasses</option>
-                                                    <option value="Sports Glasses">Sports Glasses</option>
+                                                    <option value="Hair Care">Hair Care</option>
+                                                    <option value="Skin Care">Skin Care</option>
+                                                    <option value="Face Care">Face Care</option>
+                                                    <option value="Body Care">Body Care</option>
+                                                    <option value="Wellness">Wellness</option>
+                                                    <option value="Combo Kits">Combo Kits</option>
                                                 </select>
+                                            </div>
+                                            <div data-field="price">
+                                                <label
+                                                    className="block text-sm font-medium text-[#525252] mb-2"
+                                                    style={{ fontFamily: 'DM Sans, sans-serif' }}
+                                                >
+                                                    Price (₹) *
+                                                </label>
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    step="1"
+                                                    value={productForm.price}
+                                                    onChange={(e) => {
+                                                        setProductForm(prev => ({ ...prev, price: e.target.value }))
+                                                        if (fieldErrors.price) setFieldErrors(prev => ({ ...prev, price: '' }))
+                                                    }}
+                                                    className={`w-full px-4 py-3 bg-[#faf9f7] border rounded-xl focus:outline-none focus:border-[#c9a227] focus:bg-white transition-all text-[#0d0d0d] ${fieldErrors.price ? 'border-red-500 bg-red-50' : 'border-[rgba(0,0,0,0.08)]'}`}
+                                                    style={{ fontFamily: 'DM Sans, sans-serif', color: '#0d0d0d' }}
+                                                    placeholder="e.g. 449"
+                                                />
+                                                {fieldErrors.price && <p className="text-red-500 text-xs mt-1">{fieldErrors.price}</p>}
+                                            </div>
+                                            <div data-field="stock">
+                                                <label
+                                                    className="block text-sm font-medium text-[#525252] mb-2"
+                                                    style={{ fontFamily: 'DM Sans, sans-serif' }}
+                                                >
+                                                    Stock Qty *
+                                                </label>
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    step="1"
+                                                    value={productForm.stock}
+                                                    onChange={(e) => {
+                                                        setProductForm(prev => ({ ...prev, stock: e.target.value }))
+                                                        if (fieldErrors.stock) setFieldErrors(prev => ({ ...prev, stock: '' }))
+                                                    }}
+                                                    className={`w-full px-4 py-3 bg-[#faf9f7] border rounded-xl focus:outline-none focus:border-[#c9a227] focus:bg-white transition-all text-[#0d0d0d] ${fieldErrors.stock ? 'border-red-500 bg-red-50' : 'border-[rgba(0,0,0,0.08)]'}`}
+                                                    style={{ fontFamily: 'DM Sans, sans-serif', color: '#0d0d0d' }}
+                                                    placeholder="e.g. 100"
+                                                />
+                                                {fieldErrors.stock && <p className="text-red-500 text-xs mt-1">{fieldErrors.stock}</p>}
                                             </div>
                                         </div>
 
@@ -4869,10 +4936,10 @@ export const AdminDashboard = () => {
                                                     className="font-medium text-[#0d0d0d]"
                                                     style={{ fontFamily: 'DM Sans, sans-serif' }}
                                                 >
-                                                    Color Variants (Price & Stock per Color) *
+                                                    Optional Variants (Size / Shade)
                                                 </h3>
                                                 <p className="text-xs text-[#8a8a8a] mt-1" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                                                    Set price and stock for each color. Base price & total stock will be calculated automatically.
+                                                    Leave empty to use the direct Price & Stock above. Add variants only if the product has multiple options.
                                                 </p>
                                             </div>
                                             <button

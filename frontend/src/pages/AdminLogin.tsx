@@ -107,7 +107,7 @@ export const AdminLogin = () => {
                                 className="block text-xs font-medium text-[#525252] mb-2 uppercase tracking-wider"
                                 style={{ fontFamily: 'DM Sans, sans-serif' }}
                             >
-                                Username
+                                Username or Email
                             </label>
                             <div className="relative group">
                                 <User className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#8a8a8a] transition-colors group-focus-within:text-[#c9a227]" />
@@ -120,7 +120,7 @@ export const AdminLogin = () => {
                                         fontFamily: 'DM Sans, sans-serif',
                                         boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.02)'
                                     }}
-                                    placeholder="Enter your username"
+                                    placeholder="Enter username (admin) or email"
                                     required
                                 />
                             </div>

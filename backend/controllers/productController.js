@@ -172,8 +172,9 @@ export const createProduct = async (req, res) => {
 
         const savedProduct = await product.save();
 
-        // Invalidate all product list caches
+        // Invalidate all product & search caches
         delCacheByPrefix('products:');
+        delCacheByPrefix('search:');
         res.status(201).json(savedProduct);
     } catch (error) {
         console.error('Error creating product:', error);
@@ -237,10 +238,11 @@ export const updateProduct = async (req, res) => {
 
         if (!product) return res.status(404).json({ message: 'Product not found' });
 
-        // Invalidate specific product + all list caches
+        // Invalidate specific product, list, and search caches
         delCache(CacheKeys.product(req.params.id));
         delCache(CacheKeys.product(String(product._id)));
-        delCacheByPrefix('products:all:');
+        delCacheByPrefix('products:');
+        delCacheByPrefix('search:');
 
         res.json(product);
     } catch (error) {
@@ -266,7 +268,8 @@ export const deleteProduct = async (req, res) => {
         if (!product) return res.status(404).json({ message: 'Product not found' });
 
         delCache(CacheKeys.product(req.params.id));
-        delCacheByPrefix('products:all:');
+        delCacheByPrefix('products:');
+        delCacheByPrefix('search:');
 
         res.json({ message: 'Product deleted successfully', deletedProduct: product });
     } catch (error) {

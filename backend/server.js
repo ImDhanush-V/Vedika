@@ -86,8 +86,8 @@ app.use((req, res, next) => {
   if (req.method === "GET") {
     const path = req.path;
     if (path.startsWith("/api/products")) {
-      // Products: 60-second browser cache, 5-minute CDN cache (stale-while-revalidate)
-      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=30");
+      // Products: short browser/CDN cache so Admin price/product edits appear quickly
+      res.setHeader("Cache-Control", "public, max-age=10, s-maxage=30, stale-while-revalidate=15");
       res.setHeader("Vary", "Accept-Encoding, Accept");
     } else if (path.startsWith("/api/reviews")) {
       res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");

@@ -5,19 +5,68 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { StoryBackground } from './StoryBackground'
 import { BotanicalLayer } from './BotanicalLayer'
 import { vedikaProducts } from '@/data/products'
+import { API_URL } from '@/config/api'
 import { useCart } from '@/context/CartContext'
 import { ShoppingBag, ArrowUpRight, Sparkles, Check } from 'lucide-react'
 
 gsap.registerPlugin(ScrollTrigger)
+
+type StageProduct = (typeof vedikaProducts)[0] & { _id?: string; stock?: number; inStock?: boolean }
 
 export const ProductStage: React.FC = () => {
     const containerRef = useRef<HTMLDivElement>(null)
     const stageRef = useRef<HTMLDivElement>(null)
     const { addToCart } = useCart()
     const [activeProductIndex, setActiveProductIndex] = useState(0)
-    const [addedId, setAddedId] = useState<number | null>(null)
+    const [addedId, setAddedId] = useState<number | string | null>(null)
+    const [stageProducts, setStageProducts] = useState<StageProduct[]>(vedikaProducts)
 
-    const handleAddToCart = (product: typeof vedikaProducts[0]) => {
+    // Keep Home showcase synced with live PostgreSQL catalog (name, price, image, stock)
+    useEffect(() => {
+        let active = true
+        fetch(`${API_URL}/products`)
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data) => {
+                if (!active || !data) return
+                const list = Array.isArray(data) ? data : data.products
+                if (!Array.isArray(list) || list.length === 0) return
+                const merged = vedikaProducts.map((fallback) => {
+                    const live = list.find(
+                        (item: Record<string, unknown>) =>
+                            item.legacyId === fallback.id ||
+                            (fallback.theme && item.theme === fallback.theme) ||
+                            String(item.name || '').toLowerCase() === fallback.name.toLowerCase()
+                    )
+                    if (!live) return fallback
+                    return {
+                        ...fallback,
+                        _id: live._id || live.id,
+                        name: live.name || fallback.name,
+                        price: Number(live.price ?? fallback.price),
+                        image: live.image || fallback.image,
+                        badge: live.badge || fallback.badge,
+                        headline: live.headline || fallback.headline,
+                        subheadline: live.subheadline || fallback.subheadline,
+                        volumeText: live.volumeText || fallback.volumeText,
+                        stock: live.stock,
+                        inStock: live.inStock,
+                        scrollyFeatures:
+                            Array.isArray(live.scrollyFeatures) && live.scrollyFeatures.length > 0
+                                ? live.scrollyFeatures
+                                : fallback.scrollyFeatures,
+                    }
+                })
+                setStageProducts(merged)
+            })
+            .catch(() => {
+                // Keep static fallback if API is unreachable
+            })
+        return () => {
+            active = false
+        }
+    }, [])
+
+    const handleAddToCart = (product: StageProduct) => {
         addToCart(product, 1)
         setAddedId(product.id)
         setTimeout(() => setAddedId(null), 2000)
@@ -361,7 +410,7 @@ export const ProductStage: React.FC = () => {
 
                     {/* Ritual progress pills (visible on both mobile and desktop) */}
                     <div className="flex items-center gap-1.5 sm:gap-2">
-                        {vedikaProducts.map((p, i) => (
+                        {stageProducts.map((p, i) => (
                             <div
                                 key={p.id}
                                 className={`h-1 rounded-full transition-all duration-500 ${
@@ -381,7 +430,7 @@ export const ProductStage: React.FC = () => {
                 <div className="relative z-30 flex-1 min-h-0 max-w-7xl mx-auto w-full px-4 sm:px-8 lg:px-12 flex flex-col lg:grid lg:grid-cols-12 items-stretch lg:items-center gap-2 sm:gap-5 lg:gap-8 py-2 sm:py-4 lg:py-6">
                     {/* PRODUCT VISUAL STAGE (Top on mobile, Right on desktop) */}
                     <div className="order-1 lg:order-2 relative lg:col-span-6 h-[24svh] min-h-[145px] max-h-[210px] sm:h-[30svh] sm:max-h-[280px] lg:h-[560px] lg:max-h-none flex items-center justify-center shrink-0">
-                        {vedikaProducts.map((product, idx) => (
+                        {stageProducts.map((product, idx) => (
                             <div
                                 key={product.id}
                                 id={`prod-visual-${idx}`}
@@ -406,7 +455,7 @@ export const ProductStage: React.FC = () => {
 
                     {/* EDITORIAL STORY COLUMN (Bottom on mobile, Left on desktop) */}
                     <div className="order-2 lg:order-1 relative lg:col-span-6 flex-1 min-h-0 lg:flex-none lg:h-[460px] flex items-center">
-                        {vedikaProducts.map((product, idx) => (
+                        {stageProducts.map((product, idx) => (
                             <div
                                 key={product.id}
                                 id={`prod-copy-${idx}`}
@@ -471,7 +520,7 @@ export const ProductStage: React.FC = () => {
                                     </button>
 
                                     <Link
-                                        to={`/product/${product.id}`}
+                                        to={`/product/${product._id || product.id}`}
                                         className="p-2.5 sm:p-3 rounded-full border border-[#191614]/20 text-[#191614] hover:border-[#C69745] hover:text-[#C69745] transition-colors"
                                         title="View botanical formulation"
                                     >
@@ -489,7 +538,7 @@ export const ProductStage: React.FC = () => {
                         <span className="text-[#C69745] font-serif italic text-xs sm:text-sm">VEDIKA</span>
                         <span>—</span>
                         <span className="tracking-wider uppercase text-[10px]">
-                            {vedikaProducts[activeProductIndex].volumeText}
+                            {stageProducts[activeProductIndex]?.volumeText}
                         </span>
                     </div>
 
