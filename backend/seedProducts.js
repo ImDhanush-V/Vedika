@@ -1,11 +1,19 @@
 import dotenv from 'dotenv';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import connectDB, { closeDB } from './config/db.js';
 import Product from './models/Product.js';
 import { Coupon } from './models/EcommerceModels.js';
 import Admin from './models/Admin.js';
 import bcrypt from 'bcryptjs';
 
+const __seedDir = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config();
+const rootNeonEnv = path.resolve(__seedDir, '../.env.local');
+if (fs.existsSync(rootNeonEnv)) {
+    dotenv.config({ path: rootNeonEnv, override: false });
+}
 
 const vedikaProducts = [
     {
