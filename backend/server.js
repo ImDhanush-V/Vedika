@@ -1,6 +1,9 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 import helmet from "helmet";
 import compression from "compression";
 import connectDB, { closeDB } from "./config/db.js";
@@ -21,8 +24,13 @@ import { validateEnvironment } from "./config/security.js";
 import { standardLimiter, publicLimiter } from "./middleware/rateLimiter.js";
 import { globalSanitizer } from "./middleware/validation.js";
 
-// Load environment variables
+// Load environment variables (backend/.env first, then root .env.local from Neon CLI)
+const __serverDir = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config();
+const rootNeonEnv = path.resolve(__serverDir, "../.env.local");
+if (fs.existsSync(rootNeonEnv)) {
+    dotenv.config({ path: rootNeonEnv, override: false });
+}
 
 // Validate required environment variables on startup
 validateEnvironment();
@@ -30,7 +38,7 @@ validateEnvironment();
 // Initialize express app
 const app = express();
 
-// Connect to MongoDB
+// Connect to PostgreSQL
 connectDB();
 
 // =============================================================================
