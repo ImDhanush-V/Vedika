@@ -46,7 +46,7 @@ export const adminLogin = async (req, res) => {
 
         // Check if account is locked
         if (admin.isLocked) {
-            const lockTimeRemaining = Math.ceil((admin.lockUntil - Date.now()) / 60000);
+            const lockTimeRemaining = Math.ceil((new Date(admin.lockUntil).getTime() - Date.now()) / 60000);
             return res.status(423).json({
                 message: `Account locked. Try again in ${lockTimeRemaining} minutes.`,
                 locked: true,
@@ -701,11 +701,14 @@ export const adminForgotPassword = async (req, res) => {
             settings = await SiteSettings.create({});
         }
 
-        const recoveryEmail = settings.recoveryEmail || 'sayancodder731@gmail.com';
+        const recoveryEmail = settings.recoveryEmail || admin.email || process.env.ADMIN_EMAIL || process.env.EMAIL_ID;
+        if (!recoveryEmail) {
+            return res.status(400).json({ message: 'No recovery email configured for this admin account.' });
+        }
 
         // Generate reset token
         const resetToken = crypto.randomBytes(32).toString('hex');
-        const resetTokenExpires = Date.now() + 60 * 60 * 1000; // 1 hour
+        const resetTokenExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
 
         admin.resetPasswordToken = resetToken;
         admin.resetPasswordExpires = resetTokenExpires;
@@ -753,7 +756,7 @@ export const adminResetPassword = async (req, res) => {
         // Find admin with valid reset token
         const admin = await Admin.findOne({
             resetPasswordToken: token,
-            resetPasswordExpires: { $gt: Date.now() }
+            resetPasswordExpires: { $gt: new Date() }
         }).select('+passwordHistory +password');
 
         if (!admin) {

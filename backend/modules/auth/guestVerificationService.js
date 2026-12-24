@@ -22,10 +22,11 @@ const isPlaceholder = (val) =>
     !val || val.includes('your-') || val.includes('example.com') || val.includes('<');
 
 /**
- * Check whether Nodemailer SMTP credentials are configured.
+ * Check whether HTTP email API (Brevo / Resend) or Nodemailer SMTP credentials are configured.
  */
 export const isEmailConfigured = () =>
-    !isPlaceholder(process.env.EMAIL_ID) && !isPlaceholder(process.env.EMAIL_PASSWORD);
+    Boolean(process.env.BREVO_API_KEY || process.env.RESEND_API_KEY) ||
+    (!isPlaceholder(process.env.EMAIL_ID) && !isPlaceholder(process.env.EMAIL_PASSWORD));
 
 /**
  * Determine if guest email OTP verification is active and in which mode.

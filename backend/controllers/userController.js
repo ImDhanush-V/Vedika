@@ -48,7 +48,7 @@ export const signup = async (req, res) => {
 
         // Generate verification token
         const verificationToken = crypto.randomBytes(32).toString('hex');
-        const verificationTokenExpires = Date.now() + 24 * 60 * 60 * 1000; // 24 hours
+        const verificationTokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
 
         const requireEmailVerification = process.env.REQUIRE_EMAIL_VERIFICATION === 'true';
         const isVerified = !requireEmailVerification;
@@ -153,7 +153,7 @@ export const verifyEmail = async (req, res) => {
             }
 
             // Check if expired
-            if (user.verificationTokenExpires && user.verificationTokenExpires < Date.now()) {
+            if (user.verificationTokenExpires && new Date(user.verificationTokenExpires).getTime() < Date.now()) {
                 return res.status(400).json({
                     success: false,
                     message: 'Verification token has expired. Please request a new one.'
@@ -216,7 +216,7 @@ export const login = async (req, res) => {
 
         // Check if account is locked
         if (user.isLocked) {
-            const lockTimeRemaining = Math.ceil((user.lockUntil - Date.now()) / 60000);
+            const lockTimeRemaining = Math.ceil((new Date(user.lockUntil).getTime() - Date.now()) / 60000);
             return res.status(423).json({
                 message: `Account temporarily locked due to too many failed login attempts. Try again in ${lockTimeRemaining} minutes.`,
                 locked: true,
@@ -318,7 +318,7 @@ export const resendVerification = async (req, res) => {
 
         // Generate new verification token
         const verificationToken = crypto.randomBytes(32).toString('hex');
-        const verificationTokenExpires = Date.now() + 24 * 60 * 60 * 1000;
+        const verificationTokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
         user.verificationToken = verificationToken;
         user.verificationTokenExpires = verificationTokenExpires;
@@ -908,7 +908,7 @@ export const forgotPassword = async (req, res) => {
 
         // Generate reset token
         const resetToken = crypto.randomBytes(32).toString('hex');
-        const resetTokenExpires = Date.now() + 60 * 60 * 1000; // 1 hour
+        const resetTokenExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
 
         user.resetPasswordToken = resetToken;
         user.resetPasswordExpires = resetTokenExpires;
@@ -947,7 +947,7 @@ export const resetPassword = async (req, res) => {
 
         const user = await User.findOne({
             resetPasswordToken: token,
-            resetPasswordExpires: { $gt: Date.now() },
+            resetPasswordExpires: { $gt: new Date() },
         }).select('+passwordHistory +password');
 
         if (!user) {
@@ -1000,7 +1000,7 @@ export const verify2FAOTP = async (req, res) => {
 
         // Check if account is locked
         if (user.isLocked) {
-            const lockTimeRemaining = Math.ceil((user.lockUntil - Date.now()) / 60000);
+            const lockTimeRemaining = Math.ceil((new Date(user.lockUntil).getTime() - Date.now()) / 60000);
             return res.status(423).json({
                 message: `Account temporarily locked. Try again in ${lockTimeRemaining} minutes.`,
                 locked: true
@@ -1012,7 +1012,7 @@ export const verify2FAOTP = async (req, res) => {
             return res.status(400).json({ message: 'No OTP found. Please request a new one.' });
         }
 
-        if (user.twoFactorExpires < Date.now()) {
+        if (new Date(user.twoFactorExpires).getTime() < Date.now()) {
             return res.status(400).json({
                 message: 'OTP has expired. Please request a new one.',
                 expired: true
