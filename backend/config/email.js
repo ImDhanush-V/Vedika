@@ -438,6 +438,22 @@ export const sendBillEmail = async (customerEmail, customerName, order) => {
   }
 };
 
+const getBrandBaseUrl = () =>
+  (process.env.FRONTEND_URL || 'https://vedika.skinn.workers.dev')
+    .split(',')[0]
+    .trim()
+    .replace(/\/+$/, '');
+
+const getBrandLogoHtml = () => {
+  const logoUrl = `${getBrandBaseUrl()}/images/logo.jpg`;
+  return `
+    <div style="margin-bottom: 14px;">
+      <img src="${logoUrl}" alt="VEDIKA Ayurveda" width="64" height="64" style="width:64px;height:64px;border-radius:14px;object-fit:cover;border:2px solid rgba(255,255,255,0.85);display:block;margin:0 auto 10px auto;" />
+      <div style="font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,0.95);">VEDIKA AYURVEDA</div>
+    </div>
+  `;
+};
+
 // Email template base
 const getEmailTemplate = (title, headerColor, content) => `
   <!DOCTYPE html>
@@ -446,11 +462,11 @@ const getEmailTemplate = (title, headerColor, content) => `
       <style>
         body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
         .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { background: ${headerColor}; color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+        .header { background: ${headerColor}; color: white; padding: 28px 30px; text-align: center; border-radius: 10px 10px 0 0; }
         .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
         .order-box { background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border: 1px solid #e5e7eb; }
         .status-badge { display: inline-block; padding: 8px 16px; border-radius: 20px; font-weight: bold; margin: 10px 0; }
-        .button { display: inline-block; background: #f59e0b; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+        .button { display: inline-block; background: #87322A; color: white !important; padding: 12px 30px; text-decoration: none; border-radius: 6px; margin: 20px 0; font-weight: bold; }
         .footer { text-align: center; margin-top: 20px; color: #6b7280; font-size: 12px; padding: 20px; border-top: 1px solid #e5e7eb; }
         .item-row { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid #e5e7eb; }
         .item-image { width: 60px; height: 60px; object-fit: cover; border-radius: 8px; margin-right: 15px; }
@@ -459,17 +475,17 @@ const getEmailTemplate = (title, headerColor, content) => `
     <body>
       <div class="container">
         <div class="header">
-          <h1>${title}</h1>
-          <p style="margin: 10px 0;">VEDIKA Ayurveda</p>
+          ${getBrandLogoHtml()}
+          <h1 style="margin: 6px 0 0 0; font-size: 24px;">${title}</h1>
         </div>
         <div class="content">
           ${content}
         </div>
         <div class="footer">
-          <p><strong>VEDIKA Ayurveda</strong></p>
-          <p>Ancient Ayurvedic wisdom. Modern beauty rituals.</p>
-          <p>Email: pureayurvedicvedika@gmail.com | Phone: +91 93801 64882</p>
-          <p>&copy; ${new Date().getFullYear()} VEDIKA Ayurveda. All rights reserved.</p>
+          <p style="margin: 0 0 4px 0;"><strong>VEDIKA Ayurveda</strong></p>
+          <p style="margin: 0 0 4px 0;">Ancient Ayurvedic wisdom. Modern beauty rituals.</p>
+          <p style="margin: 0 0 4px 0;">Email: pureayurvedicvedika@gmail.com | Phone: +91 93801 64882</p>
+          <p style="margin: 0;">&copy; ${new Date().getFullYear()} VEDIKA Ayurveda. All rights reserved.</p>
         </div>
       </div>
     </body>
@@ -534,7 +550,7 @@ export const sendOrderReceivedEmail = async (customerEmail, customerName, order)
     ` : ''}
 
     <div style="text-align: center; margin: 30px 0;">
-      <a href="${process.env.FRONTEND_URL}/orders" class="button">View Your Orders</a>
+      <a href="${getBrandBaseUrl()}/orders" class="button">View Your Orders</a>
     </div>
 
     <p style="color: #6b7280; font-size: 14px;">
@@ -569,9 +585,9 @@ export const sendOrderStatusEmail = async (customerEmail, customerName, order, n
 
   const statusConfig = {
     confirmed: {
-      title: 'Order Confirmed! ✓',
+      title: 'Order Confirmed! Payment Received',
       color: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-      message: 'Your order has been confirmed and is being prepared.',
+      message: 'Thank you! Your payment has been successfully received and your order is confirmed. We will dispatch it within 24–48 hours (estimated delivery: 3–7 business days).',
       icon: '✓'
     },
     processing: {
@@ -610,35 +626,48 @@ export const sendOrderStatusEmail = async (customerEmail, customerName, order, n
   const itemsHtml = order.items.map(item => `
     <div style="display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid #e5e7eb;">
       <div style="flex: 1;">
-        <strong>${item.productName}</strong>
-        ${item.selectedColor ? `<br><small style="color: #6b7280;">Color: ${item.selectedColor}</small>` : ''}
+        <strong>${escapeHtml(item.productName)}</strong>
+        ${item.selectedColor ? `<br><small style="color: #6b7280;">Variant: ${escapeHtml(item.selectedColor)}</small>` : ''}
       </div>
-      <div>Qty: ${item.quantity}</div>
+      <div>Qty: ${item.quantity} &nbsp;·&nbsp; ₹${(Number(item.price || 0) * Number(item.quantity || 1)).toFixed(2)}</div>
     </div>
   `).join('');
 
+  const orderRef = escapeHtml(order.orderNumber || order._id);
   const content = `
-    <h2>Hi ${customerName},</h2>
+    <h2>Hi ${escapeHtml(customerName)},</h2>
     <p>${config.message}</p>
     
-    <div style="background: #f0f9ff; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center;">
-      <span style="font-size: 40px;">${config.icon}</span>
-      <h3 style="margin: 10px 0; color: #1e40af;">${newStatus.toUpperCase()}</h3>
+    <div style="background: #f0fdf4; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center; border: 1px solid #bbf7d0;">
+      <span style="font-size: 36px;">${config.icon}</span>
+      <h3 style="margin: 8px 0 0 0; color: #166534;">${newStatus.toUpperCase()}</h3>
     </div>
 
     <div class="order-box">
-      <p><strong>Order ID:</strong> ${order._id}</p>
+      <p><strong>Order Number:</strong> ${orderRef}</p>
       <p><strong>Order Date:</strong> ${new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-      <p><strong>Total Amount:</strong> <span style="color: #f59e0b; font-weight: bold;">₹${order.totalAmount.toFixed(2)}</span></p>
+      <p><strong>Payment Method:</strong> ${escapeHtml((order.paymentMethod || 'UPI').toUpperCase())}</p>
+      <p><strong>Payment Status:</strong> <strong style="color: ${order.paymentStatus === 'paid' ? '#16a34a' : '#d97706'};">${escapeHtml((order.paymentStatus || 'pending').toUpperCase())}</strong></p>
+      <p><strong>Total Amount:</strong> <span style="color: #87322A; font-weight: bold;">₹${order.totalAmount.toFixed(2)}</span></p>
     </div>
 
     <div class="order-box">
-      <h3 style="margin-top: 0; color: #f59e0b;">Order Items</h3>
+      <h3 style="margin-top: 0; color: #87322A;">Order Items</h3>
       ${itemsHtml}
     </div>
 
+    ${order.shippingAddress ? `
+      <div class="order-box">
+        <h3 style="margin-top: 0; color: #87322A;">Delivery Address</h3>
+        <p style="margin: 2px 0;"><strong>${escapeHtml(order.shippingAddress.name || customerName)}</strong></p>
+        <p style="margin: 2px 0;">${escapeHtml(order.shippingAddress.street)}</p>
+        <p style="margin: 2px 0;">${escapeHtml(order.shippingAddress.city)}, ${escapeHtml(order.shippingAddress.state)} - ${escapeHtml(order.shippingAddress.zipCode || order.shippingAddress.pincode)}</p>
+        ${order.shippingAddress.phone ? `<p style="margin: 2px 0;">Phone: ${escapeHtml(order.shippingAddress.phone)}</p>` : ''}
+      </div>
+    ` : ''}
+
     <div style="text-align: center; margin: 30px 0;">
-      <a href="${process.env.FRONTEND_URL}/orders" class="button">Track Your Order</a>
+      <a href="${getBrandBaseUrl()}/orders" class="button">Track Your Order</a>
     </div>
 
     ${newStatus === 'delivered' ? `

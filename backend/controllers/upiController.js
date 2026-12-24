@@ -188,17 +188,9 @@ export const createUpiOrder = async (req, res) => {
         const displayName = process.env.UPI_DISPLAY_NAME || 'Vedika Ayurveda';
         const upiPaymentUri = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(displayName)}&am=${total}&cu=INR&tn=${encodeURIComponent('Order ' + orderNumber)}`;
 
-        // Send order received email (best effort)
-        if (order.customerEmail) {
-            try {
-                await sendOrderReceivedEmail(order.customerEmail, order.customerName, order);
-                order.emailsSent = order.emailsSent || {};
-                order.emailsSent.orderReceived = true;
-                await order.save();
-            } catch (emailErr) {
-                console.error('Order received email failed:', emailErr.message);
-            }
-        }
+        // NOTE: Do NOT send "Order Received / Confirmed" email yet for UPI orders
+        // while payment is still pending. The customer receives the official confirmation
+        // & delivery email once payment is verified (`POST /api/upi/admin/verify`).
 
         res.status(201).json({
             success: true,

@@ -210,6 +210,12 @@ try {
     assert.match(upiOrder.body.order.orderNumber, /^VD-\d{8}-\d{4}$/);
     // 2 * 449 = 898; 10% VEDIKA10 = 90 discount => 808
     assert.equal(upiOrder.body.order.totalAmount, 808);
+    // Ensure NO premature "Order Received" email is sent before UPI payment is verified
+    assert.equal(
+        sentMails.filter((m) => m.to === 'riya@example.com' && /Order Received/i.test(m.subject)).length,
+        0,
+        'No Order Received email should go out before UPI payment succeeds'
+    );
 
     const prodAfterUpi = await jsonFetch('/api/products/1');
     assert.equal(prodAfterUpi.body.stock, 98, 'Stock deducted from 100 to 98 in PostgreSQL');
@@ -228,6 +234,11 @@ try {
     });
     assert.equal(verifyUpi.status, 200);
     assert.equal(verifyUpi.body.order.status, 'confirmed');
+    const confirmedMail = sentMails.find((m) => m.to === 'riya@example.com' && /Order Confirmed/i.test(m.subject));
+    assert.ok(confirmedMail, 'Confirmed email must be sent once payment is verified');
+    assert.ok(confirmedMail.html.includes('/images/logo.jpg'), 'Email header must include VEDIKA logo');
+    assert.ok(confirmedMail.html.includes('VEDIKA AYURVEDA'), 'Email header must include shop name');
+    assert.ok(confirmedMail.html.includes(upiOrder.body.order.orderNumber), 'Confirmed email must include order number');
     assert.equal(verifyUpi.body.order.paymentStatus, 'paid');
 
     // ── 5. COD Order + User Cancel + Stock Restoration ───────────────────────
