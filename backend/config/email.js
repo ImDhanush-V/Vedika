@@ -15,13 +15,20 @@ const parseFromAddress = (fromStr = '') => {
   return { name: 'VEDIKA Ayurveda', email: String(fromStr || process.env.EMAIL_ID || '').trim() };
 };
 
+const cleanEnvSecret = (val = '') =>
+  String(val || '').trim().replace(/^['"]+|['"]+$/g, '').trim();
+
 // Create transporter: prefers HTTPS email APIs (Brevo / Resend) because Render Free
 // blocks outbound SMTP ports (25/465/587), and falls back to Gmail SMTP with fast timeouts.
 const createTransporter = () => {
   // 1. Brevo HTTP API (300 free emails/day over HTTPS port 443)
-  if (process.env.BREVO_API_KEY) {
+  const brevoKey = cleanEnvSecret(process.env.BREVO_API_KEY);
+  if (brevoKey) {
     return {
       sendMail: async (mailOptions) => {
+        if (/^xsmtpsib-/i.test(brevoKey)) {
+          throw new Error('BREVO_API_KEY is an SMTP key (xsmtpsib-...). Please use a REST API v3 key (xkeysib-...) from Brevo → SMTP & API → API Keys.');
+        }
         const sender = parseFromAddress(process.env.EMAIL_FROM || mailOptions.from || process.env.EMAIL_ID);
         const toList = (Array.isArray(mailOptions.to) ? mailOptions.to : [mailOptions.to])
           .filter(Boolean)
@@ -29,7 +36,7 @@ const createTransporter = () => {
         const res = await fetch('https://api.brevo.com/v3/smtp/email', {
           method: 'POST',
           headers: {
-            'api-key': process.env.BREVO_API_KEY,
+            'api-key': brevoKey,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
@@ -43,7 +50,10 @@ const createTransporter = () => {
         });
         if (!res.ok) {
           const body = await res.text();
-          throw new Error(`Brevo API error (${res.status}): ${body.slice(0, 200)}`);
+          const hint = res.status === 401
+            ? ` (expected xkeysib-... key; received length=${brevoKey.length}, hasPrefixXkeysib=${/^xkeysib-/i.test(brevoKey)})`
+            : '';
+          throw new Error(`Brevo API error (${res.status}): ${body.slice(0, 200)}${hint}`);
         }
         return res.json();
       },
@@ -51,14 +61,15 @@ const createTransporter = () => {
   }
 
   // 2. Resend HTTP API (100 free emails/day over HTTPS port 443)
-  if (process.env.RESEND_API_KEY) {
+  const resendKey = cleanEnvSecret(process.env.RESEND_API_KEY);
+  if (resendKey) {
     return {
       sendMail: async (mailOptions) => {
         const from = process.env.EMAIL_FROM || mailOptions.from || 'VEDIKA Ayurveda <onboarding@resend.dev>';
         const res = await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: {
-            Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+            Authorization: `Bearer ${resendKey}`,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
