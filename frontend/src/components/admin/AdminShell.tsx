@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -13,6 +14,7 @@ import {
   ChevronRight,
   Menu,
   X,
+  Sparkles,
 } from 'lucide-react'
 
 export type AdminTab = 'overview' | 'products' | 'orders' | 'users' | 'support' | 'settings'
@@ -23,6 +25,7 @@ interface AdminShellProps {
   loading: boolean
   onRefresh: () => void
   onLogout: () => void
+  lastSyncedAt?: Date | null
   counts: {
     products: number
     orders: number
@@ -35,13 +38,31 @@ interface AdminShellProps {
   children: ReactNode
 }
 
-const TAB_META: Record<AdminTab, { label: string; group: 'workspace' | 'system' }> = {
-  overview: { label: 'Overview', group: 'workspace' },
-  products: { label: 'Products', group: 'workspace' },
-  orders: { label: 'Orders', group: 'workspace' },
-  users: { label: 'Customers', group: 'workspace' },
-  support: { label: 'Support Inbox', group: 'workspace' },
-  settings: { label: 'Settings', group: 'system' },
+const TAB_META: Record<AdminTab, { label: string; subtitle: string }> = {
+  overview: {
+    label: 'Overview',
+    subtitle: 'Live revenue, pending approvals & pulse across Vedika',
+  },
+  products: {
+    label: 'Products',
+    subtitle: 'Edit prices, stock & launch new Ayurvedic rituals instantly',
+  },
+  orders: {
+    label: 'Orders',
+    subtitle: 'Approve UPI payments, track customers & ship orders',
+  },
+  users: {
+    label: 'Customers',
+    subtitle: 'Real-time customer directory & order relationships',
+  },
+  support: {
+    label: 'Support Inbox',
+    subtitle: 'Reply to inquiries via email or WhatsApp in one click',
+  },
+  settings: {
+    label: 'Settings',
+    subtitle: 'Store charges, COD rules, Shiprocket pickup & security',
+  },
 }
 
 export function AdminShell({
@@ -50,6 +71,7 @@ export function AdminShell({
   loading,
   onRefresh,
   onLogout,
+  lastSyncedAt,
   counts,
   adminName = 'admin',
   adminEmail = 'pureayurvedicvedika@gmail.com',
@@ -77,7 +99,7 @@ export function AdminShell({
     { id: 'users', label: 'Customers', icon: Users, badge: counts.users },
     {
       id: 'support',
-      label: 'Support Inbox',
+      label: 'Support',
       icon: MessageSquare,
       badge: counts.openTickets > 0 ? counts.openTickets : undefined,
       alert: counts.openTickets > 0,
@@ -89,33 +111,54 @@ export function AdminShell({
     setMobileOpen(false)
   }
 
+  const syncedLabel = lastSyncedAt
+    ? lastSyncedAt.toLocaleTimeString('en-IN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      })
+    : 'Syncing…'
+
   const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => {
     const narrow = collapsed && !isMobile
     return (
-      <div className="flex h-full flex-col bg-white text-zinc-900">
+      <div
+        className="relative flex h-full flex-col overflow-hidden text-[#FAF5EE]"
+        style={{
+          background:
+            'radial-gradient(circle at 18% 8%, rgba(198,151,69,0.20) 0%, rgba(22,18,16,0) 42%), radial-gradient(circle at 85% 92%, rgba(135,50,42,0.22) 0%, rgba(22,18,16,0) 45%), #161210',
+        }}
+      >
         {/* Brand Header */}
         <div
-          className={`flex h-14 items-center border-b border-zinc-200 px-3 ${
+          className={`flex h-16 items-center border-b border-[#C69745]/20 px-3 ${
             narrow ? 'justify-center' : 'justify-between px-4'
           }`}
         >
-          <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-xs font-semibold text-[#d4af37] shadow-sm">
-              V
-            </div>
+          <div className="flex items-center gap-3 overflow-hidden">
+            <img
+              src="/images/logo.jpg"
+              alt="VEDIKA"
+              className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-[#C69745]/60 shadow-[0_0_20px_rgba(198,151,69,0.25)]"
+            />
             {!narrow && (
               <div className="min-w-0 leading-tight">
-                <p className="truncate text-sm font-semibold tracking-tight text-zinc-950">
-                  Vedika Admin
+                <p
+                  className="truncate text-base font-semibold tracking-[0.14em] text-[#FAF5EE]"
+                  style={{ fontFamily: 'Cinzel, Cormorant Garamond, Georgia, serif' }}
+                >
+                  VEDIKA
                 </p>
-                <p className="truncate text-[11px] text-zinc-500">Commerce Console</p>
+                <p className="truncate text-[10px] uppercase tracking-[0.22em] text-[#C69745]">
+                  Command Studio
+                </p>
               </div>
             )}
           </div>
           {isMobile && (
             <button
               onClick={() => setMobileOpen(false)}
-              className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+              className="rounded-lg p-1.5 text-[#FAF5EE]/60 hover:bg-white/10 hover:text-[#FAF5EE]"
               aria-label="Close sidebar"
             >
               <X className="h-4 w-4" />
@@ -124,10 +167,10 @@ export function AdminShell({
         </div>
 
         {/* Navigation Groups */}
-        <nav className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4">
+        <nav className="flex-1 space-y-6 overflow-y-auto px-2.5 py-5">
           <div>
             {!narrow && (
-              <p className="mb-1.5 px-2.5 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+              <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#FAF5EE]/40">
                 Workspace
               </p>
             )}
@@ -140,28 +183,40 @@ export function AdminShell({
                     key={item.id}
                     onClick={() => selectAndClose(item.id)}
                     title={narrow ? item.label : undefined}
-                    className={`group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
+                    className={`group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                       active
-                        ? 'bg-zinc-900 text-white shadow-sm'
-                        : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950'
+                        ? 'text-[#191614]'
+                        : 'text-[#FAF5EE]/70 hover:bg-white/5 hover:text-[#FAF5EE]'
                     } ${narrow ? 'justify-center px-2' : ''}`}
                   >
+                    {active && (
+                      <motion.span
+                        layoutId={isMobile ? 'vedika-nav-mobile' : 'vedika-nav-desktop'}
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-xl shadow-[0_6px_22px_rgba(198,151,69,0.35)]"
+                        style={{
+                          background: 'linear-gradient(135deg, #E2BE74 0%, #C69745 55%, #A87528 100%)',
+                        }}
+                      />
+                    )}
                     <Icon
-                      className={`h-4 w-4 shrink-0 ${
-                        active ? 'text-white' : 'text-zinc-500 group-hover:text-zinc-900'
+                      className={`relative z-10 h-4 w-4 shrink-0 ${
+                        active ? 'text-[#191614]' : 'text-[#C69745]/80 group-hover:text-[#E2BE74]'
                       }`}
                     />
                     {!narrow && (
                       <>
-                        <span className="flex-1 truncate text-left">{item.label}</span>
+                        <span className="relative z-10 flex-1 truncate text-left">
+                          {item.label}
+                        </span>
                         {item.badge !== undefined && (
                           <span
-                            className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded-md px-1.5 text-[11px] font-semibold ${
+                            className={`relative z-10 inline-flex h-5 min-w-[22px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${
                               active
-                                ? 'bg-white/15 text-white'
+                                ? 'bg-[#191614]/15 text-[#191614]'
                                 : item.alert
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-zinc-100 text-zinc-600'
+                                  ? 'bg-[#87322A] text-[#FAF5EE] shadow-[0_0_12px_rgba(135,50,42,0.65)]'
+                                  : 'bg-white/10 text-[#FAF5EE]/80'
                             }`}
                           >
                             {item.badge}
@@ -177,48 +232,78 @@ export function AdminShell({
 
           <div>
             {!narrow && (
-              <p className="mb-1.5 px-2.5 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+              <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#FAF5EE]/40">
                 System
               </p>
             )}
             <button
               onClick={() => selectAndClose('settings')}
               title={narrow ? 'Settings' : undefined}
-              className={`group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
+              className={`group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                 activeTab === 'settings'
-                  ? 'bg-zinc-900 text-white shadow-sm'
-                  : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950'
+                  ? 'text-[#191614]'
+                  : 'text-[#FAF5EE]/70 hover:bg-white/5 hover:text-[#FAF5EE]'
               } ${narrow ? 'justify-center px-2' : ''}`}
             >
+              {activeTab === 'settings' && (
+                <motion.span
+                  layoutId={isMobile ? 'vedika-nav-mobile' : 'vedika-nav-desktop'}
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-xl shadow-[0_6px_22px_rgba(198,151,69,0.35)]"
+                  style={{
+                    background: 'linear-gradient(135deg, #E2BE74 0%, #C69745 55%, #A87528 100%)',
+                  }}
+                />
+              )}
               <Settings
-                className={`h-4 w-4 shrink-0 ${
+                className={`relative z-10 h-4 w-4 shrink-0 ${
                   activeTab === 'settings'
-                    ? 'text-white'
-                    : 'text-zinc-500 group-hover:text-zinc-900'
+                    ? 'text-[#191614]'
+                    : 'text-[#C69745]/80 group-hover:text-[#E2BE74]'
                 }`}
               />
-              {!narrow && <span className="flex-1 truncate text-left">Settings</span>}
+              {!narrow && <span className="relative z-10 flex-1 truncate text-left">Settings</span>}
             </button>
           </div>
+
+          {!narrow && counts.pendingUtrs > 0 && (
+            <button
+              onClick={() => selectAndClose('orders')}
+              className="w-full rounded-xl border border-[#C69745]/35 bg-[#87322A]/25 p-3 text-left transition-colors hover:bg-[#87322A]/35"
+            >
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#E2BE74]">
+                <Sparkles className="h-3.5 w-3.5" />
+                {counts.pendingUtrs} Pending Verification{counts.pendingUtrs > 1 ? 's' : ''}
+              </div>
+              <p className="mt-1 text-[11px] text-[#FAF5EE]/70">
+                Review incoming UPI orders in real time →
+              </p>
+            </button>
+          )}
         </nav>
 
         {/* Footer Profile */}
-        <div className="border-t border-zinc-200 p-2.5">
+        <div className="border-t border-[#C69745]/20 p-3">
           {!narrow && (
-            <div className="mb-2 flex items-center gap-2.5 rounded-lg bg-zinc-50 px-2.5 py-2">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-xs font-semibold uppercase text-white">
+            <div className="mb-2.5 flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-2.5 py-2 backdrop-blur-sm">
+              <div
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold uppercase text-[#191614]"
+                style={{
+                  background: 'linear-gradient(135deg, #E2BE74 0%, #C69745 100%)',
+                }}
+              >
                 {adminName.charAt(0)}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-zinc-900">{adminName}</p>
-                <p className="truncate text-[11px] text-zinc-500">{adminEmail}</p>
+                <p className="truncate text-xs font-semibold text-[#FAF5EE]">{adminName}</p>
+                <p className="truncate text-[11px] text-[#FAF5EE]/55">{adminEmail}</p>
               </div>
             </div>
           )}
           <button
             onClick={onLogout}
             title={narrow ? 'Sign Out' : undefined}
-            className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 ${
+            className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#FAF5EE]/70 transition-colors hover:bg-[#87322A]/35 hover:text-white ${
               narrow ? 'justify-center px-2' : ''
             }`}
           >
@@ -232,85 +317,114 @@ export function AdminShell({
 
   return (
     <div
-      className="admin-layout flex min-h-screen bg-[#fafafa] text-zinc-950"
-      style={{ fontFamily: 'Plus Jakarta Sans, DM Sans, system-ui, sans-serif' }}
+      className="admin-layout flex min-h-screen text-[#191614]"
+      style={{
+        fontFamily: 'Plus Jakarta Sans, DM Sans, system-ui, sans-serif',
+        background:
+          'radial-gradient(circle at 85% 0%, rgba(198,151,69,0.12) 0%, rgba(250,245,238,0) 36%), radial-gradient(circle at 12% 100%, rgba(135,50,42,0.08) 0%, rgba(250,245,238,0) 40%), #FAF5EE',
+      }}
     >
       {/* Desktop Sidebar */}
-      <aside
-        className={`hidden shrink-0 border-r border-zinc-200 transition-all duration-200 md:block ${
-          collapsed ? 'w-[70px]' : 'w-64'
-        }`}
+      <motion.aside
+        animate={{ width: collapsed ? 76 : 264 }}
+        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+        className="hidden shrink-0 border-r border-[#C69745]/20 shadow-[4px_0_32px_rgba(25,22,20,0.08)] md:block"
       >
         <div className="sticky top-0 h-screen">
           <SidebarContent />
         </div>
-      </aside>
+      </motion.aside>
 
       {/* Mobile Drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex md:hidden">
-          <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-[1px]"
-            onClick={() => setMobileOpen(false)}
-          />
-          <aside className="relative z-10 h-full w-64 border-r border-zinc-200 bg-white shadow-xl">
-            <SidebarContent isMobile />
-          </aside>
-        </div>
-      )}
+      <AnimatePresence>
+        {mobileOpen && (
+          <div className="fixed inset-0 z-50 flex md:hidden">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-[#191614]/60 backdrop-blur-[2px]"
+              onClick={() => setMobileOpen(false)}
+            />
+            <motion.aside
+              initial={{ x: -280 }}
+              animate={{ x: 0 }}
+              exit={{ x: -280 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+              className="relative z-10 h-full w-64 shadow-2xl"
+            >
+              <SidebarContent isMobile />
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Sticky Top Bar */}
-        <header className="sticky top-0 z-40 flex h-14 items-center justify-between gap-3 border-b border-zinc-200 bg-white/95 px-4 backdrop-blur sm:px-6">
-          <div className="flex min-w-0 items-center gap-2">
-            {/* Mobile menu */}
+        {/* Sticky Frosted Header */}
+        <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-3 border-b border-[#E8DCC8] bg-[#FAF5EE]/85 px-4 backdrop-blur-md sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
             <button
               onClick={() => setMobileOpen(true)}
-              className="rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 md:hidden"
+              className="rounded-lg p-1.5 text-[#29221D] hover:bg-[#C69745]/15 md:hidden"
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
             </button>
-            {/* Desktop collapse toggle */}
             <button
               onClick={() => setCollapsed((c) => !c)}
-              className="hidden rounded-md p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 md:inline-flex"
+              className="hidden rounded-lg p-1.5 text-[#5c4f44] hover:bg-[#C69745]/15 hover:text-[#191614] md:inline-flex"
               title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
               <PanelLeft className="h-4 w-4" />
             </button>
-            <div className="hidden h-4 w-px bg-zinc-200 md:block" />
-            {/* Breadcrumb */}
-            <div className="flex min-w-0 items-center gap-1.5 text-sm">
-              <span className="hidden text-zinc-500 sm:inline">Vedika Admin</span>
-              <ChevronRight className="hidden h-3.5 w-3.5 text-zinc-400 sm:inline" />
-              <span className="truncate font-semibold text-zinc-950">
-                {TAB_META[activeTab].label}
-              </span>
+            <div className="hidden h-5 w-px bg-[#E8DCC8] md:block" />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.18em] text-[#87322A]">
+                <span className="hidden sm:inline">Vedika Studio</span>
+                <ChevronRight className="hidden h-3 w-3 text-[#C69745] sm:inline" />
+                <span className="truncate font-semibold">{TAB_META[activeTab].label}</span>
+              </div>
+              <p className="hidden truncate text-xs text-[#6B5B4E] lg:block">
+                {TAB_META[activeTab].subtitle}
+              </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Live real-time pulse indicator */}
+            <div
+              className="hidden items-center gap-2 rounded-full border border-emerald-200/80 bg-emerald-50/90 px-3 py-1 text-[11px] font-medium text-emerald-800 sm:inline-flex"
+              title="Auto-syncing live PostgreSQL data every 15 seconds"
+            >
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+              </span>
+              Live · {syncedLabel}
+            </div>
+
             <a
               href="/"
               target="_blank"
               rel="noreferrer"
-              className="hidden items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950 sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-full border border-[#C69745]/40 bg-white/80 px-3.5 py-1.5 text-xs font-medium text-[#191614] transition-all hover:border-[#87322A] hover:text-[#87322A] sm:inline-flex"
             >
-              View Store
+              Storefront
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
+
             <button
               onClick={onRefresh}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-950"
-              title="Refresh data"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E8DCC8] bg-white/80 text-[#5c4f44] transition-all hover:border-[#C69745] hover:text-[#87322A]"
+              title="Sync live data now"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
+
             <button
               onClick={onLogout}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#191614] px-3.5 text-xs font-medium text-[#FAF5EE] transition-all hover:bg-[#87322A]"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Logout</span>
@@ -318,9 +432,19 @@ export function AdminShell({
           </div>
         </header>
 
-        {/* Page Body */}
+        {/* Animated Page Body */}
         <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          {children}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {children}
+            </motion.div>
+          </AnimatePresence>
         </main>
       </div>
     </div>

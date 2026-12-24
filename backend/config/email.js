@@ -447,45 +447,145 @@ const getBrandBaseUrl = () =>
 const getBrandLogoHtml = () => {
   const logoUrl = `${getBrandBaseUrl()}/images/logo.jpg`;
   return `
-    <div style="margin-bottom: 14px;">
-      <img src="${logoUrl}" alt="VEDIKA Ayurveda" width="64" height="64" style="width:64px;height:64px;border-radius:14px;object-fit:cover;border:2px solid rgba(255,255,255,0.85);display:block;margin:0 auto 10px auto;" />
-      <div style="font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,0.95);">VEDIKA AYURVEDA</div>
+    <div style="margin-bottom: 12px; text-align: center;">
+      <img src="${logoUrl}" alt="VEDIKA Ayurveda" width="60" height="60" style="width:60px;height:60px;border-radius:16px;object-fit:cover;border:1.5px solid #C69745;display:block;margin:0 auto 10px auto;" />
+      <div style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;letter-spacing:6px;color:#191614;text-transform:uppercase;">VEDIKA</div>
+      <div style="font-family:Arial,sans-serif;font-size:10px;font-weight:600;letter-spacing:3px;color:#A87528;text-transform:uppercase;margin-top:3px;">VEDIKA AYURVEDA · PURE APOTHECARY</div>
     </div>
   `;
 };
 
-// Email template base
+const renderOrderSummaryTable = (order, customerName) => {
+  const orderRef = escapeHtml(order.orderNumber || order._id);
+  const orderDate = new Date(order.createdAt || Date.now()).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  const payMethod = escapeHtml((order.paymentMethod || 'UPI').toUpperCase());
+  const payStatus = (order.paymentStatus || 'pending').toUpperCase();
+  const isPaid = payStatus === 'PAID';
+  const subtotal = Number(order.subtotal || order.totalAmount || 0);
+  const discount = Number(order.discount || 0);
+  const shipping = Number(order.shippingFee || 0);
+  const total = Number(order.totalAmount || 0);
+
+  const itemRows = (order.items || []).map((item) => `
+    <tr>
+      <td style="padding:12px 0;border-bottom:1px solid #EFE4D2;color:#191614;font-size:14px;">
+        <strong>${escapeHtml(item.productName)}</strong>
+        ${item.selectedColor ? `<div style="font-size:12px;color:#7A6A5C;margin-top:2px;">Variant: ${escapeHtml(item.selectedColor)}</div>` : ''}
+      </td>
+      <td style="padding:12px 8px;border-bottom:1px solid #EFE4D2;color:#5C4F44;font-size:13px;text-align:center;white-space:nowrap;">×${item.quantity}</td>
+      <td style="padding:12px 0;border-bottom:1px solid #EFE4D2;color:#191614;font-size:14px;font-weight:600;text-align:right;white-space:nowrap;">₹${(Number(item.price || 0) * Number(item.quantity || 1)).toFixed(2)}</td>
+    </tr>
+  `).join('');
+
+  return `
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FAF5EE;border:1px solid #E8DCC8;border-radius:12px;margin:20px 0;border-collapse:separate;">
+      <tr>
+        <td style="padding:14px 16px;border-bottom:1px solid #E8DCC8;font-size:12px;color:#7A6A5C;width:50%;">
+          ORDER NUMBER<br>
+          <span style="font-size:14px;font-weight:700;color:#191614;font-family:monospace;">${orderRef}</span>
+        </td>
+        <td style="padding:14px 16px;border-bottom:1px solid #E8DCC8;font-size:12px;color:#7A6A5C;text-align:right;width:50%;">
+          DATE<br>
+          <span style="font-size:13px;font-weight:600;color:#191614;">${orderDate}</span>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:12px 16px;font-size:12px;color:#7A6A5C;">
+          PAYMENT METHOD<br>
+          <span style="font-size:13px;font-weight:600;color:#191614;">${payMethod}</span>
+        </td>
+        <td style="padding:12px 16px;font-size:12px;color:#7A6A5C;text-align:right;">
+          PAYMENT STATUS<br>
+          <span style="display:inline-block;margin-top:2px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;background:${isPaid ? '#DCFCE7' : '#FEF3C7'};color:${isPaid ? '#166534' : '#92400E'};">${escapeHtml(payStatus)}</span>
+        </td>
+      </tr>
+    </table>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:18px 0;">
+      <thead>
+        <tr>
+          <th style="text-align:left;padding:0 0 8px 0;border-bottom:1.5px solid #191614;font-size:10px;letter-spacing:1.8px;color:#7A6A5C;text-transform:uppercase;">Ritual</th>
+          <th style="text-align:center;padding:0 8px 8px 8px;border-bottom:1.5px solid #191614;font-size:10px;letter-spacing:1.8px;color:#7A6A5C;text-transform:uppercase;">Qty</th>
+          <th style="text-align:right;padding:0 0 8px 0;border-bottom:1.5px solid #191614;font-size:10px;letter-spacing:1.8px;color:#7A6A5C;text-transform:uppercase;">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${itemRows}
+        <tr>
+          <td colspan="2" style="padding:10px 0 4px 0;font-size:13px;color:#7A6A5C;text-align:right;">Subtotal</td>
+          <td style="padding:10px 0 4px 0;font-size:13px;color:#191614;text-align:right;">₹${subtotal.toFixed(2)}</td>
+        </tr>
+        ${discount > 0 ? `
+        <tr>
+          <td colspan="2" style="padding:4px 0;font-size:13px;color:#166534;text-align:right;">Discount</td>
+          <td style="padding:4px 0;font-size:13px;color:#166534;text-align:right;">-₹${discount.toFixed(2)}</td>
+        </tr>` : ''}
+        <tr>
+          <td colspan="2" style="padding:4px 0 10px 0;font-size:13px;color:#7A6A5C;text-align:right;">Shipping</td>
+          <td style="padding:4px 0 10px 0;font-size:13px;color:#166534;text-align:right;">${shipping > 0 ? `₹${shipping.toFixed(2)}` : 'FREE'}</td>
+        </tr>
+        <tr>
+          <td colspan="2" style="padding:12px 0 0 0;border-top:1.5px solid #191614;font-size:15px;font-weight:700;color:#191614;text-align:right;">Total</td>
+          <td style="padding:12px 0 0 0;border-top:1.5px solid #191614;font-size:16px;font-weight:700;color:#87322A;text-align:right;">₹${total.toFixed(2)}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    ${order.shippingAddress ? `
+      <div style="background:#FAF5EE;border:1px solid #E8DCC8;border-radius:12px;padding:14px 16px;margin:20px 0;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:2px;color:#A87528;text-transform:uppercase;margin-bottom:6px;">Shipping To</div>
+        <p style="margin:0;font-size:13px;line-height:1.55;color:#29221D;">
+          <strong>${escapeHtml(order.shippingAddress.name || customerName)}</strong><br>
+          ${escapeHtml(order.shippingAddress.street)}<br>
+          ${escapeHtml(order.shippingAddress.city)}, ${escapeHtml(order.shippingAddress.state)} – ${escapeHtml(order.shippingAddress.zipCode || order.shippingAddress.pincode || '')}<br>
+          ${order.shippingAddress.phone ? `📞 ${escapeHtml(order.shippingAddress.phone)}` : ''}
+        </p>
+      </div>
+    ` : ''}
+  `;
+};
+
+// Email template base — Aesthetic editorial apothecary layout (Gmail / Apple Mail safe)
 const getEmailTemplate = (title, headerColor, content) => `
   <!DOCTYPE html>
-  <html>
+  <html lang="en">
     <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       <style>
-        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
-        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { background: ${headerColor}; color: white; padding: 28px 30px; text-align: center; border-radius: 10px 10px 0 0; }
-        .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
-        .order-box { background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border: 1px solid #e5e7eb; }
-        .status-badge { display: inline-block; padding: 8px 16px; border-radius: 20px; font-weight: bold; margin: 10px 0; }
-        .button { display: inline-block; background: #87322A; color: white !important; padding: 12px 30px; text-decoration: none; border-radius: 6px; margin: 20px 0; font-weight: bold; }
-        .footer { text-align: center; margin-top: 20px; color: #6b7280; font-size: 12px; padding: 20px; border-top: 1px solid #e5e7eb; }
-        .item-row { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid #e5e7eb; }
-        .item-image { width: 60px; height: 60px; object-fit: cover; border-radius: 8px; margin-right: 15px; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #29221D; margin: 0; padding: 0; background-color: #F4EDE1; }
+        .wrap { background-color: #F4EDE1; padding: 28px 14px; }
+        .container { max-width: 580px; margin: 0 auto; background: #FFFDF9; border: 1px solid #E6D5B8; border-radius: 20px; overflow: hidden; }
+        .brand-bar { background: #FFFDF9; padding: 26px 28px 16px 28px; text-align: center; border-bottom: 1px solid #EFE4D2; }
+        .hero-strip { background: ${headerColor}; color: #FFFFFF; padding: 18px 24px; text-align: center; }
+        .content { background: #FFFDF9; padding: 28px 28px 20px 28px; }
+        .order-box { background: #FAF5EE; padding: 18px 20px; border-radius: 12px; margin: 18px 0; border: 1px solid #E8DCC8; }
+        .button { display: inline-block; background: #191614; color: #FAF5EE !important; padding: 13px 32px; text-decoration: none; border-radius: 999px; font-size: 13px; font-weight: 600; letter-spacing: 0.6px; }
+        .footer { text-align: center; background: #FAF5EE; color: #7A6A5C; font-size: 12px; padding: 22px 24px; border-top: 1px solid #EFE4D2; }
       </style>
     </head>
     <body>
-      <div class="container">
-        <div class="header">
-          ${getBrandLogoHtml()}
-          <h1 style="margin: 6px 0 0 0; font-size: 24px;">${title}</h1>
-        </div>
-        <div class="content">
-          ${content}
-        </div>
-        <div class="footer">
-          <p style="margin: 0 0 4px 0;"><strong>VEDIKA Ayurveda</strong></p>
-          <p style="margin: 0 0 4px 0;">Ancient Ayurvedic wisdom. Modern beauty rituals.</p>
-          <p style="margin: 0 0 4px 0;">Email: pureayurvedicvedika@gmail.com | Phone: +91 93801 64882</p>
-          <p style="margin: 0;">&copy; ${new Date().getFullYear()} VEDIKA Ayurveda. All rights reserved.</p>
+      <div class="wrap">
+        <div class="container">
+          <div class="brand-bar">
+            ${getBrandLogoHtml()}
+          </div>
+          <div class="hero-strip">
+            <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:22px;font-weight:500;letter-spacing:0.3px;">${title}</h1>
+          </div>
+          <div class="content">
+            ${content}
+          </div>
+          <div class="footer">
+            <p style="margin:0 0 4px 0;font-family:Georgia,'Times New Roman',serif;font-size:13px;letter-spacing:2px;color:#191614;"><strong>VEDIKA AYURVEDA</strong></p>
+            <p style="margin:0 0 8px 0;font-style:italic;color:#A87528;">ancient rituals, modern glow.</p>
+            <p style="margin:0 0 6px 0;">Need help? Reply to <a href="mailto:pureayurvedicvedika@gmail.com" style="color:#87322A;text-decoration:none;">pureayurvedicvedika@gmail.com</a> · <a href="https://wa.me/919380164882" style="color:#87322A;text-decoration:none;">WhatsApp +91 93801 64882</a></p>
+            <p style="margin:0;font-size:11px;color:#9A8B7C;">&copy; ${new Date().getFullYear()} VEDIKA Ayurveda. Crafted with care in India.</p>
+          </div>
         </div>
       </div>
     </body>
@@ -501,60 +601,18 @@ export const sendOrderReceivedEmail = async (customerEmail, customerName, order)
     return Promise.resolve();
   }
 
-  const itemsHtml = order.items.map(item => `
-    <div style="display: flex; align-items: center; padding: 15px 0; border-bottom: 1px solid #e5e7eb;">
-      <div style="flex: 1;">
-        <strong>${escapeHtml(item.productName)}</strong>
-        ${item.selectedColor ? `<br><small style="color: #6b7280;">Color: ${escapeHtml(item.selectedColor)}</small>` : ''}
-        <br><small>Qty: ${item.quantity} × ₹${item.price.toFixed(2)}</small>
-      </div>
-      <div style="font-weight: bold; color: #f59e0b;">₹${(item.price * item.quantity).toFixed(2)}</div>
-    </div>
-  `).join('');
-
   const content = `
-    <h2>Hi ${escapeHtml(customerName)},</h2>
-    <p>Thank you for your order! We've received your order and it's being processed.</p>
-    
-    <div style="background: #d1fae5; padding: 15px; border-radius: 8px; margin: 20px 0; text-align: center;">
-      <span style="color: #059669; font-size: 18px; font-weight: bold;">✓ Order Received</span>
+    <p style="font-size:16px;color:#191614;margin-top:0;">hey ${escapeHtml(customerName)} ✨</p>
+    <p style="color:#5C4F44;font-size:14px;">thanks for shopping with us! we've got your order and our apothecary team is already prepping your ritual with care.</p>
+
+    ${renderOrderSummaryTable(order, customerName)}
+
+    <div style="text-align:center;margin:26px 0 18px 0;">
+      <a href="${getBrandBaseUrl()}/orders" class="button">View Your Order</a>
     </div>
 
-    <div class="order-box">
-      <p><strong>Order Number:</strong> ${escapeHtml(order.orderNumber || order._id)}</p>
-      <p><strong>Order Date:</strong> ${new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-      <p><strong>Payment Method:</strong> ${escapeHtml((order.paymentMethod || 'upi').toUpperCase())}</p>
-      <p><strong>Payment Status:</strong> <span style="color: ${order.paymentStatus === 'paid' ? '#10b981' : '#d97706'}; font-weight: bold;">${escapeHtml(order.paymentStatus.toUpperCase())}</span></p>
-    </div>
-
-    <div class="order-box">
-      <h3 style="margin-top: 0; color: #f59e0b;">Order Items</h3>
-      ${itemsHtml}
-      <div style="margin-top: 15px; padding-top: 15px; border-top: 2px solid #f59e0b;">
-        <div style="display: flex; justify-content: space-between; font-size: 1.2em; font-weight: bold;">
-          <span>Total:</span>
-          <span style="color: #f59e0b;">₹${order.totalAmount.toFixed(2)}</span>
-        </div>
-      </div>
-    </div>
-
-    ${order.shippingAddress ? `
-      <div class="order-box">
-        <h3 style="margin-top: 0; color: #f59e0b;">Shipping Address</h3>
-        <p><strong>${escapeHtml(order.shippingAddress.name)}</strong></p>
-        <p>${escapeHtml(order.shippingAddress.street)}</p>
-        <p>${escapeHtml(order.shippingAddress.city)}, ${escapeHtml(order.shippingAddress.state)} - ${escapeHtml(order.shippingAddress.zipCode || order.shippingAddress.pincode)}</p>
-        <p>${escapeHtml(order.shippingAddress.country)}</p>
-        ${order.shippingAddress.phone ? `<p>Phone: ${escapeHtml(order.shippingAddress.phone)}</p>` : ''}
-      </div>
-    ` : ''}
-
-    <div style="text-align: center; margin: 30px 0;">
-      <a href="${getBrandBaseUrl()}/orders" class="button">View Your Orders</a>
-    </div>
-
-    <p style="color: #6b7280; font-size: 14px;">
-      We'll send you another email when your order status is updated. If you have any questions, please contact us at pureayurvedicvedika@gmail.com or +91 93801 64882.
+    <p style="color:#7A6A5C;font-size:13px;text-align:center;margin-bottom:0;">
+      dispatch window: <strong>24–48 hrs</strong> · estimated delivery: <strong>3–7 business days</strong>
     </p>
   `;
 
@@ -623,63 +681,22 @@ export const sendOrderStatusEmail = async (customerEmail, customerName, order, n
     icon: '📋'
   };
 
-  const itemsHtml = order.items.map(item => `
-    <div style="display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid #e5e7eb;">
-      <div style="flex: 1;">
-        <strong>${escapeHtml(item.productName)}</strong>
-        ${item.selectedColor ? `<br><small style="color: #6b7280;">Variant: ${escapeHtml(item.selectedColor)}</small>` : ''}
-      </div>
-      <div>Qty: ${item.quantity} &nbsp;·&nbsp; ₹${(Number(item.price || 0) * Number(item.quantity || 1)).toFixed(2)}</div>
-    </div>
-  `).join('');
-
-  const orderRef = escapeHtml(order.orderNumber || order._id);
   const content = `
-    <h2>Hi ${escapeHtml(customerName)},</h2>
-    <p>${config.message}</p>
-    
-    <div style="background: #f0fdf4; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center; border: 1px solid #bbf7d0;">
-      <span style="font-size: 36px;">${config.icon}</span>
-      <h3 style="margin: 8px 0 0 0; color: #166534;">${newStatus.toUpperCase()}</h3>
-    </div>
+    <p style="font-size:16px;color:#191614;margin-top:0;">hey ${escapeHtml(customerName)} ${config.icon}</p>
+    <p style="color:#5C4F44;font-size:14px;">${config.message}</p>
 
-    <div class="order-box">
-      <p><strong>Order Number:</strong> ${orderRef}</p>
-      <p><strong>Order Date:</strong> ${new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-      <p><strong>Payment Method:</strong> ${escapeHtml((order.paymentMethod || 'UPI').toUpperCase())}</p>
-      <p><strong>Payment Status:</strong> <strong style="color: ${order.paymentStatus === 'paid' ? '#16a34a' : '#d97706'};">${escapeHtml((order.paymentStatus || 'pending').toUpperCase())}</strong></p>
-      <p><strong>Total Amount:</strong> <span style="color: #87322A; font-weight: bold;">₹${order.totalAmount.toFixed(2)}</span></p>
-    </div>
+    ${renderOrderSummaryTable(order, customerName)}
 
-    <div class="order-box">
-      <h3 style="margin-top: 0; color: #87322A;">Order Items</h3>
-      ${itemsHtml}
-    </div>
-
-    ${order.shippingAddress ? `
-      <div class="order-box">
-        <h3 style="margin-top: 0; color: #87322A;">Delivery Address</h3>
-        <p style="margin: 2px 0;"><strong>${escapeHtml(order.shippingAddress.name || customerName)}</strong></p>
-        <p style="margin: 2px 0;">${escapeHtml(order.shippingAddress.street)}</p>
-        <p style="margin: 2px 0;">${escapeHtml(order.shippingAddress.city)}, ${escapeHtml(order.shippingAddress.state)} - ${escapeHtml(order.shippingAddress.zipCode || order.shippingAddress.pincode)}</p>
-        ${order.shippingAddress.phone ? `<p style="margin: 2px 0;">Phone: ${escapeHtml(order.shippingAddress.phone)}</p>` : ''}
-      </div>
-    ` : ''}
-
-    <div style="text-align: center; margin: 30px 0;">
+    <div style="text-align:center;margin:26px 0 18px 0;">
       <a href="${getBrandBaseUrl()}/orders" class="button">Track Your Order</a>
     </div>
 
     ${newStatus === 'delivered' ? `
-      <div style="background: #fef3c7; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #f59e0b;">
-        <p style="margin: 0;"><strong>We'd love to hear from you!</strong></p>
-        <p style="margin: 10px 0 0 0;">Please take a moment to review your purchase. Your feedback helps us serve you better!</p>
+      <div style="background:#FAF5EE;border:1px solid #C69745;padding:14px 16px;border-radius:12px;margin:18px 0;text-align:center;">
+        <p style="margin:0;font-size:13px;color:#191614;"><strong>loving your ritual?</strong></p>
+        <p style="margin:4px 0 0 0;font-size:12px;color:#6B5B4E;">drop a quick review on our site — it genuinely makes our small batch team's day ✨</p>
       </div>
     ` : ''}
-
-    <p style="color: #6b7280; font-size: 14px;">
-      If you have any questions, please contact us at pureayurvedicvedika@gmail.com or +91 93801 64882.
-    </p>
   `;
 
   const mailOptions = {

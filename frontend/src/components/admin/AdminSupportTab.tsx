@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Mail, Phone, Search, CheckCircle2, Clock, Inbox } from 'lucide-react'
+import { motion } from 'framer-motion'
+import { Mail, Phone, Search, CheckCircle2, Clock, Inbox, MessageCircle } from 'lucide-react'
 import { API_URL } from '@/config/api'
 import { useDebounce } from '@/lib/cache'
 
@@ -22,9 +23,9 @@ interface AdminSupportTabProps {
 }
 
 const STATUS_BADGE: Record<ContactInquiry['status'], { label: string; cls: string }> = {
-  new: { label: 'New', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
-  in_progress: { label: 'In Progress', cls: 'bg-blue-100 text-blue-800 border-blue-200' },
-  resolved: { label: 'Resolved', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+  new: { label: 'New', cls: 'bg-[#C69745]/15 text-[#87322A] border-[#C69745]/40' },
+  in_progress: { label: 'In Progress', cls: 'bg-blue-50 text-blue-800 border-blue-200' },
+  resolved: { label: 'Resolved', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
 }
 
 export function AdminSupportTab({ messages, onUpdated, onToast }: AdminSupportTabProps) {
@@ -75,13 +76,16 @@ export function AdminSupportTab({ messages, onUpdated, onToast }: AdminSupportTa
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-950">
+          <h2
+            className="text-3xl font-light text-[#191614]"
+            style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+          >
             Customer Support Inbox
           </h2>
-          <p className="text-sm text-zinc-500">
-            Manage inquiries submitted from your Contact page and reply directly via email.
+          <p className="text-sm text-[#6B5B4E]">
+            Live messages from your Contact page — reply via email or WhatsApp in one tap.
           </p>
         </div>
 
@@ -90,10 +94,10 @@ export function AdminSupportTab({ messages, onUpdated, onToast }: AdminSupportTa
             <button
               key={key}
               onClick={() => setFilter(key)}
-              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all ${
                 filter === key
-                  ? 'border-zinc-900 bg-zinc-900 text-white'
-                  : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50'
+                  ? 'border-[#191614] bg-[#191614] text-[#FAF5EE]'
+                  : 'border-[#E8DCC8] bg-white/80 text-[#5c4f44] hover:border-[#C69745]'
               }`}
             >
               {key === 'all' ? 'All' : STATUS_BADGE[key].label}
@@ -104,51 +108,55 @@ export function AdminSupportTab({ messages, onUpdated, onToast }: AdminSupportTa
 
       {/* Search */}
       <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A87528]" />
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search by customer, email, or subject..."
-          className="w-full rounded-lg border border-zinc-200 bg-white py-2 pl-9 pr-3 text-sm text-zinc-900 outline-none focus:border-zinc-400"
+          className="w-full rounded-full border border-[#E8DCC8] bg-white/90 py-2.5 pl-10 pr-4 text-sm text-[#191614] outline-none transition-all focus:border-[#C69745] focus:ring-2 focus:ring-[#C69745]/20"
         />
       </div>
 
       {/* List */}
       {filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 bg-white py-14 text-center">
-          <Inbox className="mb-3 h-10 w-10 text-zinc-300" />
-          <p className="text-sm font-medium text-zinc-900">No support messages found</p>
-          <p className="mt-1 text-xs text-zinc-500">
-            New Contact Us submissions will appear here automatically.
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#C69745]/40 bg-white/70 py-14 text-center">
+          <Inbox className="mb-3 h-10 w-10 text-[#C69745]/60" />
+          <p className="text-sm font-semibold text-[#191614]">All quiet in the apothecary</p>
+          <p className="mt-1 text-xs text-[#6B5B4E]">
+            New Contact Us submissions will appear here live.
           </p>
         </div>
       ) : (
         <div className="space-y-3">
-          {filtered.map((msg) => {
+          {filtered.map((msg, idx) => {
             const id = msg._id || msg.id || ''
             const badge = STATUS_BADGE[msg.status] || STATUS_BADGE.new
+            const waDigits = (msg.phone || '').replace(/\D/g, '').slice(-10)
             return (
-              <div
+              <motion.div
                 key={id}
-                className="rounded-xl border border-zinc-200 bg-white p-5 transition-shadow hover:shadow-sm"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: Math.min(idx * 0.04, 0.25) }}
+                className="rounded-2xl border border-[#E8DCC8] bg-white/90 p-5 shadow-[0_2px_14px_rgba(25,22,20,0.04)] backdrop-blur-sm transition-all hover:border-[#C69745]/60 hover:shadow-[0_8px_28px_rgba(198,151,69,0.12)]"
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-semibold text-zinc-950">{msg.subject}</h3>
+                      <h3 className="text-sm font-semibold text-[#191614]">{msg.subject}</h3>
                       <span
-                        className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${badge.cls}`}
+                        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${badge.cls}`}
                       >
                         {badge.label}
                       </span>
                     </div>
-                    <p className="text-xs text-zinc-500">
-                      <span className="font-medium text-zinc-800">{msg.name}</span> · {msg.email}
+                    <p className="text-xs text-[#6B5B4E]">
+                      <span className="font-semibold text-[#191614]">{msg.name}</span> · {msg.email}
                       {msg.phone ? ` · ${msg.phone}` : ''} ·{' '}
                       {new Date(msg.createdAt).toLocaleString('en-IN')}
                     </p>
-                    <p className="pt-2 text-sm leading-relaxed text-zinc-700 whitespace-pre-line">
+                    <p className="whitespace-pre-line pt-2 text-sm leading-relaxed text-[#29221D]">
                       {msg.message}
                     </p>
                   </div>
@@ -156,15 +164,26 @@ export function AdminSupportTab({ messages, onUpdated, onToast }: AdminSupportTa
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
                     <a
                       href={`mailto:${encodeURIComponent(msg.email)}?subject=${encodeURIComponent('Re: ' + msg.subject)}`}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E8DCC8] bg-[#FAF5EE] px-3 py-1.5 text-xs font-medium text-[#191614] hover:border-[#C69745]"
                     >
-                      <Mail className="h-3.5 w-3.5" />
+                      <Mail className="h-3.5 w-3.5 text-[#87322A]" />
                       Reply
                     </a>
+                    {waDigits.length === 10 && (
+                      <a
+                        href={`https://wa.me/91${waDigits}?text=${encodeURIComponent(`Hi ${msg.name}, reaching out from VEDIKA Ayurveda regarding "${msg.subject}" ✨`)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        WhatsApp
+                      </a>
+                    )}
                     {msg.phone && (
                       <a
                         href={`tel:${msg.phone}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#E8DCC8] bg-[#FAF5EE] px-3 py-1.5 text-xs font-medium text-[#191614] hover:border-[#C69745]"
                       >
                         <Phone className="h-3.5 w-3.5" />
                         Call
@@ -174,7 +193,7 @@ export function AdminSupportTab({ messages, onUpdated, onToast }: AdminSupportTa
                       <button
                         disabled={updatingId === id}
                         onClick={() => updateStatus(id, 'in_progress')}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-50"
                       >
                         <Clock className="h-3.5 w-3.5" />
                         In Progress
@@ -184,7 +203,7 @@ export function AdminSupportTab({ messages, onUpdated, onToast }: AdminSupportTa
                       <button
                         disabled={updatingId === id}
                         onClick={() => updateStatus(id, 'resolved')}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#191614] px-3 py-1.5 text-xs font-medium text-[#FAF5EE] hover:bg-[#87322A] disabled:opacity-50"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         Resolve
@@ -192,7 +211,7 @@ export function AdminSupportTab({ messages, onUpdated, onToast }: AdminSupportTa
                     )}
                   </div>
                 </div>
-              </div>
+              </motion.div>
             )
           })}
         </div>

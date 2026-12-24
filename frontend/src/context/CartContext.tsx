@@ -155,7 +155,7 @@ export const CartProvider = ({ children }: CartProviderProps) => {
         selectedColor?: string,
         selectedColorPrice?: number,
         lensConfig?: LensConfiguration,
-        options: AddToCartOptions = { openDrawer: true }
+        options: AddToCartOptions = { openDrawer: false }
     ): Promise<{ success: boolean; message?: string; availableStock?: number }> => {
         const token = getToken()
         const availableStock = getAvailableStock(product, selectedColor)

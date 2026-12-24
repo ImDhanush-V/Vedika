@@ -12,7 +12,7 @@ export const Navbar = () => {
     const userMenuRef = useRef<HTMLDivElement>(null)
     const navigate = useNavigate()
     const location = useLocation()
-    const { totalItems, openCart } = useCart()
+    const { totalItems } = useCart()
     const { user, isAuthenticated, logout } = useAuth()
 
     // Close mobile menu on route change
@@ -198,7 +198,7 @@ export const Navbar = () => {
                             {/* Cart */}
                             <button
                                 type="button"
-                                onClick={openCart}
+                                onClick={() => navigate('/cart')}
                                 aria-label={`Cart, ${totalItems} item${totalItems !== 1 ? 's' : ''}`}
                                 className="relative flex items-center h-9 w-9 justify-center rounded-full text-[#191614]/70 dark:text-[#FAF5EE]/70 hover:text-[#87322A] dark:hover:text-[#C69745] hover:bg-[#C69745]/10 transition-all duration-200"
                             >
@@ -254,7 +254,7 @@ export const Navbar = () => {
                             )}
                             <button
                                 type="button"
-                                onClick={openCart}
+                                onClick={() => navigate('/cart')}
                                 aria-label={`Cart, ${totalItems} items`}
                                 className="relative flex items-center justify-center h-10 w-10 text-[#191614]/70 dark:text-[#FAF5EE]/70 hover:text-[#87322A] transition-colors"
                             >

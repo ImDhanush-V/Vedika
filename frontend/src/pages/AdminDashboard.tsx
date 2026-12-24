@@ -272,6 +272,7 @@ export const AdminDashboard = () => {
     const [orders, setOrders] = useState<Order[]>([])
     const [users, setUsers] = useState<User[]>([])
     const [contactMessages, setContactMessages] = useState<ContactInquiry[]>([])
+    const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null)
     const [stats, setStats] = useState<Stats>({
         totalOrders: 0,
         pendingOrders: 0,
@@ -374,16 +375,10 @@ export const AdminDashboard = () => {
 
 
 
-    // Chart data state
-    const [revenueChartData, setRevenueChartData] = useState([
-        { date: 'Jan 02', thisWeek: 0, lastWeek: 0, day: 'Day 1' },
-        { date: 'Jan 03', thisWeek: 0, lastWeek: 0, day: 'Day 2' },
-        { date: 'Jan 04', thisWeek: 0, lastWeek: 0, day: 'Day 3' },
-        { date: 'Jan 05', thisWeek: 0, lastWeek: 0, day: 'Day 4' },
-        { date: 'Jan 06', thisWeek: 0, lastWeek: 0, day: 'Day 5' },
-        { date: 'Jan 07', thisWeek: 0, lastWeek: 0, day: 'Day 6' },
-        { date: 'Jan 08', thisWeek: 0, lastWeek: 0, day: 'Day 7' }
-    ])
+    // Chart data state (populated strictly from live Neon PostgreSQL orders/stats)
+    const [revenueChartData, setRevenueChartData] = useState<
+        Array<{ date: string; thisWeek: number; lastWeek: number; day: string }>
+    >([])
 
     // Filtered data
     const filteredProducts = products.filter(product => {
@@ -448,10 +443,16 @@ export const AdminDashboard = () => {
             return
         }
         fetchData()
+        // Real-time background sync every 15 seconds while tab is visible
+        const interval = window.setInterval(() => {
+            if (!document.hidden) fetchData(true)
+        }, 15_000)
+        return () => window.clearInterval(interval)
     }, [navigate])
 
-    const fetchData = async () => {
+    const fetchData = async (silent = false) => {
         const token = localStorage.getItem('adminToken')
+        if (!silent) setLoading(true)
         try {
             // Fetch products
             const productsRes = await fetch(`${API_URL}/products`)
@@ -509,6 +510,7 @@ export const AdminDashboard = () => {
                 const list = Array.isArray(contactData) ? contactData : (contactData.messages || contactData.inquiries || [])
                 setContactMessages(list)
             }
+            setLastSyncedAt(new Date())
         } catch (error) {
             console.error('Error fetching data:', error)
         } finally {
@@ -1477,6 +1479,7 @@ export const AdminDashboard = () => {
             loading={loading}
             onRefresh={handleRefresh}
             onLogout={handleLogout}
+            lastSyncedAt={lastSyncedAt}
             counts={{
                 products: products.length,
                 orders: orders.length,
