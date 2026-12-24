@@ -8,9 +8,78 @@ const escapeHtml = (str = '') =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
-// Create transporter
+// Parse `"Display Name" <addr@example.com>` into { name, email }
+const parseFromAddress = (fromStr = '') => {
+  const match = String(fromStr).match(/^\s*"?([^"<]+?)"?\s*<([^>]+)>\s*$/);
+  if (match) return { name: match[1].trim(), email: match[2].trim() };
+  return { name: 'VEDIKA Ayurveda', email: String(fromStr || process.env.EMAIL_ID || '').trim() };
+};
+
+// Create transporter: prefers HTTPS email APIs (Brevo / Resend) because Render Free
+// blocks outbound SMTP ports (25/465/587), and falls back to Gmail SMTP with fast timeouts.
 const createTransporter = () => {
-  // Check if email credentials are configured
+  // 1. Brevo HTTP API (300 free emails/day over HTTPS port 443)
+  if (process.env.BREVO_API_KEY) {
+    return {
+      sendMail: async (mailOptions) => {
+        const sender = parseFromAddress(process.env.EMAIL_FROM || mailOptions.from || process.env.EMAIL_ID);
+        const toList = (Array.isArray(mailOptions.to) ? mailOptions.to : [mailOptions.to])
+          .filter(Boolean)
+          .map((email) => ({ email: String(email).trim() }));
+        const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+          method: 'POST',
+          headers: {
+            'api-key': process.env.BREVO_API_KEY,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            sender,
+            to: toList,
+            replyTo: mailOptions.replyTo ? { email: mailOptions.replyTo } : undefined,
+            subject: mailOptions.subject,
+            htmlContent: mailOptions.html,
+          }),
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!res.ok) {
+          const body = await res.text();
+          throw new Error(`Brevo API error (${res.status}): ${body.slice(0, 200)}`);
+        }
+        return res.json();
+      },
+    };
+  }
+
+  // 2. Resend HTTP API (100 free emails/day over HTTPS port 443)
+  if (process.env.RESEND_API_KEY) {
+    return {
+      sendMail: async (mailOptions) => {
+        const from = process.env.EMAIL_FROM || mailOptions.from || 'VEDIKA Ayurveda <onboarding@resend.dev>';
+        const res = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from,
+            to: Array.isArray(mailOptions.to) ? mailOptions.to : [mailOptions.to],
+            reply_to: mailOptions.replyTo || undefined,
+            subject: mailOptions.subject,
+            html: mailOptions.html,
+          }),
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!res.ok) {
+          const body = await res.text();
+          throw new Error(`Resend API error (${res.status}): ${body.slice(0, 200)}`);
+        }
+        return res.json();
+      },
+    };
+  }
+
+  // 3. Gmail SMTP fallback (with explicit timeouts so blocked SMTP never hangs requests)
   if (!process.env.EMAIL_ID || !process.env.EMAIL_PASSWORD) {
     console.warn('Email credentials not configured. Email sending will be disabled.');
     return null;
@@ -23,6 +92,9 @@ const createTransporter = () => {
         user: process.env.EMAIL_ID,
         pass: process.env.EMAIL_PASSWORD,
       },
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 10000,
     });
   } catch (error) {
     console.error('Failed to create email transporter:', error);

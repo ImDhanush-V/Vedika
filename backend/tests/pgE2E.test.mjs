@@ -324,6 +324,20 @@ try {
     assert.equal(analyticsRes.body.revenue.total, 808);
     assert.equal(analyticsRes.body.products.total, 5);
 
+    // ── 10. Signup with REQUIRE_EMAIL_VERIFICATION=true (TIMESTAMPTZ Date) ─
+    process.env.REQUIRE_EMAIL_VERIFICATION = 'true';
+    const verifiedSignup = await jsonFetch('/api/users/signup', {
+        method: 'POST',
+        body: JSON.stringify({
+            name: 'Meera Verify',
+            email: 'meera.verify@example.com',
+            password: 'M33r@V3dik4#92',
+        }),
+    });
+    process.env.REQUIRE_EMAIL_VERIFICATION = 'false';
+    assert.equal(verifiedSignup.status, 201, `Expected 201, got ${verifiedSignup.status}: ${JSON.stringify(verifiedSignup.body)}`);
+    assert.equal(verifiedSignup.body.requiresVerification, true);
+
     console.log('ALL POSTGRESQL E2E & SECURITY TESTS PASSED!');
 } finally {
     server.close();
