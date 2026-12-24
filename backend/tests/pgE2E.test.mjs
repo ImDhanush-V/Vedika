@@ -1,0 +1,321 @@
+/**
+ * End-to-End PostgreSQL + Express + Security Integration Test Suite
+ * Runs `backend/db/schema.sql`, `seedDatabase()`, and full HTTP flows against
+ * an in-memory PostgreSQL engine (`pg-mem`) via `pg` adapter.
+ */
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import express from 'express';
+import { newDb } from 'pg-mem';
+import nodemailer from 'nodemailer';
+
+// Test environment variables
+process.env.JWT_SECRET = 'vedika_postgres_e2e_test_secret_64_characters_long_2026_secure';
+process.env.EMAIL_ID = 'store@vedika.test';
+process.env.EMAIL_PASSWORD = 'abcd efgh ijkl mnop';
+process.env.ADMIN_USERNAME = 'admin';
+process.env.ADMIN_PASSWORD = 'Vedika@Admin2026';
+process.env.ADMIN_EMAIL = 'owner@vedika.test';
+process.env.REQUIRE_EMAIL_VERIFICATION = 'false';
+process.env.REQUIRE_GUEST_EMAIL_OTP = 'true';
+process.env.GUEST_OTP_MODE = 'all';
+process.env.SHIPROCKET_WEBHOOK_TOKEN = 'sr_test_token_123';
+
+// 1. Boot pg-mem PostgreSQL instance and register pgcrypto gen_random_uuid()
+const mem = newDb({ autoCreateForeignKeyIndices: true });
+mem.registerExtension('pgcrypto', () => {});
+mem.public.registerFunction({
+    name: 'gen_random_uuid',
+    returns: mem.public.getType('uuid'),
+    impure: true,
+    implementation: () => crypto.randomUUID(),
+});
+
+const { Pool: MemPool } = mem.adapters.createPg();
+const memPool = new MemPool();
+
+const { setPool, ensureSchema, closeDB } = await import('../config/db.js');
+setPool(memPool);
+await ensureSchema();
+
+// Stub Nodemailer so emails are captured & inspected without network
+const sentMails = [];
+nodemailer.createTransport = () => ({
+    sendMail: async (opts) => {
+        sentMails.push(opts);
+        return { messageId: `msg-${sentMails.length}` };
+    },
+});
+
+const { seedDatabase } = await import('../seedProducts.js');
+await seedDatabase();
+
+// Mount full Express app routes
+const { globalSanitizer } = await import('../middleware/validation.js');
+const productRoutes = (await import('../routes/productRoutes.js')).default;
+const userRoutes = (await import('../routes/userRoutes.js')).default;
+const orderRoutes = (await import('../routes/orderRoutes.js')).default;
+const upiRoutes = (await import('../routes/upiRoutes.js')).default;
+const paymentRoutes = (await import('../routes/paymentRoutes.js')).default;
+const reviewRoutes = (await import('../routes/reviewRoutes.js')).default;
+const adminRoutes = (await import('../routes/adminRoutes.js')).default;
+const shiprocketRoutes = (await import('../routes/shiprocketRoutes.js')).default;
+const shiprocketWebhookRoutes = (await import('../routes/shiprocketWebhookRoutes.js')).default;
+const ecommerceRoutes = (await import('../routes/ecommerceRoutes.js')).default;
+const contactRoutes = (await import('../routes/contactRoutes.js')).default;
+
+const app = express();
+app.use(express.json({
+    limit: '15kb',
+    verify: (req, res, buf) => {
+        if (req.originalUrl?.startsWith('/api/payment/webhook')) req.rawBody = buf;
+    },
+}));
+app.use(globalSanitizer);
+app.use('/api/products', productRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/upi', upiRoutes);
+app.use('/api/payment', paymentRoutes);
+app.use('/api/reviews', reviewRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/shiprocket', shiprocketRoutes);
+app.use('/api/shipping-webhook', shiprocketWebhookRoutes);
+app.use('/api/ecommerce', ecommerceRoutes);
+app.use('/api/contact', contactRoutes);
+
+const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+});
+const base = `http://127.0.0.1:${server.address().port}`;
+
+const jsonFetch = async (path, opts = {}) => {
+    const res = await fetch(`${base}${path}`, {
+        ...opts,
+        headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+    });
+    const body = await res.json().catch(() => ({}));
+    return { status: res.status, body };
+};
+
+try {
+    // ── 1. Seeded Products & Lookup by UUID and Legacy ID ────────────────────
+    const list = await jsonFetch('/api/products');
+    assert.equal(list.status, 200);
+    assert.equal(list.body.products.length, 5, '5 Vedika products seeded in PostgreSQL');
+
+    const byLegacy = await jsonFetch('/api/products/1');
+    assert.equal(byLegacy.status, 200);
+    assert.equal(byLegacy.body.name, 'Vedika Hair Oil');
+    const productUuid = byLegacy.body._id;
+    assert.match(productUuid, /^[0-9a-f-]{36}$/i);
+
+    const byUuid = await jsonFetch(`/api/products/${productUuid}`);
+    assert.equal(byUuid.status, 200);
+    assert.equal(byUuid.body.legacyId, 1);
+
+    // ── 2. User Signup, Login, Address, and Cart ─────────────────────────────
+    const signup = await jsonFetch('/api/users/signup', {
+        method: 'POST',
+        body: JSON.stringify({ name: 'Aarav Mehta', email: 'aarav@example.com', password: 'Aarav!9876' }),
+    });
+    assert.equal(signup.status, 201);
+    const userToken = signup.body.token;
+    assert.ok(userToken);
+
+    const addCart = await jsonFetch('/api/users/cart', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${userToken}` },
+        body: JSON.stringify({ productId: 1, quantity: 2 }),
+    });
+    assert.equal(addCart.status, 200);
+    assert.equal(addCart.body.cart.length, 1);
+    assert.equal(addCart.body.cart[0].quantity, 2);
+
+    const addAddr = await jsonFetch('/api/users/addresses', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${userToken}` },
+        body: JSON.stringify({
+            name: 'Aarav Mehta',
+            phone: '9876543210',
+            street: '42 Indiranagar',
+            city: 'Bengaluru',
+            state: 'Karnataka',
+            zipCode: '560038',
+            isDefault: true,
+        }),
+    });
+    assert.equal(addAddr.status, 201);
+    assert.equal(addAddr.body.addresses.length, 1);
+
+    // ── 3. Admin Login ───────────────────────────────────────────────────────
+    const adminLogin = await jsonFetch('/api/admin/login', {
+        method: 'POST',
+        body: JSON.stringify({ username: 'admin', password: process.env.ADMIN_PASSWORD }),
+    });
+    assert.equal(adminLogin.status, 200);
+    const adminToken = adminLogin.body.token;
+
+    // ── 4. Guest Email OTP + Direct UPI Checkout + UTR + Admin Verify ────────
+    const blockedGuest = await jsonFetch('/api/upi/create-order', {
+        method: 'POST',
+        body: JSON.stringify({
+            customerName: 'Guest Riya',
+            customerEmail: 'riya@example.com',
+            customerPhone: '9811122233',
+            shippingAddress: { pincode: '560001', street: '10 MG Rd', city: 'Bengaluru', state: 'Karnataka' },
+            items: [{ productId: 1, quantity: 2 }],
+        }),
+    });
+    assert.equal(blockedGuest.status, 400, 'Guest without OTP must be rejected');
+
+    const otpReq = await jsonFetch('/api/upi/guest/send-otp', {
+        method: 'POST',
+        body: JSON.stringify({ email: 'riya@example.com', name: 'Guest Riya' }),
+    });
+    assert.equal(otpReq.status, 200);
+    const otpMail = sentMails[sentMails.length - 1];
+    const otpMatch = otpMail.subject.match(/(\d{6})/);
+    assert.ok(otpMatch, 'OTP email sent');
+
+    const otpVer = await jsonFetch('/api/upi/guest/verify-otp', {
+        method: 'POST',
+        body: JSON.stringify({ email: 'riya@example.com', otp: otpMatch[1], challengeToken: otpReq.body.challengeToken }),
+    });
+    assert.equal(otpVer.status, 200);
+
+    const upiOrder = await jsonFetch('/api/upi/create-order', {
+        method: 'POST',
+        body: JSON.stringify({
+            customerName: 'Guest Riya',
+            customerEmail: 'riya@example.com',
+            customerPhone: '9811122233',
+            shippingAddress: { pincode: '560001', street: '10 MG Rd', city: 'Bengaluru', state: 'Karnataka' },
+            items: [{ productId: 1, quantity: 2 }],
+            couponCode: 'VEDIKA10',
+            guestVerificationToken: otpVer.body.verificationToken,
+        }),
+    });
+    assert.equal(upiOrder.status, 201);
+    assert.match(upiOrder.body.order.orderNumber, /^VD-\d{8}-\d{4}$/);
+    // 2 * 449 = 898; 10% VEDIKA10 = 90 discount => 808
+    assert.equal(upiOrder.body.order.totalAmount, 808);
+
+    const prodAfterUpi = await jsonFetch('/api/products/1');
+    assert.equal(prodAfterUpi.body.stock, 98, 'Stock deducted from 100 to 98 in PostgreSQL');
+
+    const submitUtr = await jsonFetch('/api/upi/submit-utr', {
+        method: 'POST',
+        body: JSON.stringify({ orderId: upiOrder.body.order.orderNumber, utr: '423456789012' }),
+    });
+    assert.equal(submitUtr.status, 200);
+    assert.ok(sentMails.some((m) => m.to === 'owner@vedika.test' && m.subject.includes('423456789012')), 'Owner notified of UTR');
+
+    const verifyUpi = await jsonFetch('/api/upi/admin/verify', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({ orderId: upiOrder.body.order.orderNumber }),
+    });
+    assert.equal(verifyUpi.status, 200);
+    assert.equal(verifyUpi.body.order.status, 'confirmed');
+    assert.equal(verifyUpi.body.order.paymentStatus, 'paid');
+
+    // ── 5. COD Order + User Cancel + Stock Restoration ───────────────────────
+    const codOrder = await jsonFetch('/api/payment/cod', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${userToken}` },
+        body: JSON.stringify({
+            customerName: 'Aarav Mehta',
+            customerEmail: 'aarav@example.com',
+            customerPhone: '9876543210',
+            shippingAddress: { pincode: '560038', street: '42 Indiranagar', city: 'Bengaluru', state: 'Karnataka' },
+            items: [{ productId: 1, quantity: 3 }],
+        }),
+    });
+    assert.equal(codOrder.status, 201);
+    assert.equal(codOrder.body.order.paymentMethod, 'cod');
+
+    const prodAfterCod = await jsonFetch('/api/products/1');
+    assert.equal(prodAfterCod.body.stock, 95, 'Stock deducted to 95');
+
+    const cancelCod = await jsonFetch(`/api/orders/${codOrder.body.orderId}/cancel`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${userToken}` },
+    });
+    assert.equal(cancelCod.status, 200);
+
+    const prodAfterCancel = await jsonFetch('/api/products/1');
+    assert.equal(prodAfterCancel.body.stock, 98, 'Stock restored to 98 on cancellation');
+
+    // ── 6. Guest Order Tracking PII Protection ───────────────────────────────
+    const trackNoContact = await jsonFetch('/api/orders/track', {
+        method: 'POST',
+        body: JSON.stringify({ orderNumber: upiOrder.body.order.orderNumber }),
+    });
+    assert.equal(trackNoContact.status, 200);
+    assert.equal(trackNoContact.body.order.shippingAddress, undefined);
+
+    const trackWithPhone = await jsonFetch('/api/orders/track', {
+        method: 'POST',
+        body: JSON.stringify({ orderNumber: upiOrder.body.order.orderNumber, contact: '9811122233' }),
+    });
+    assert.equal(trackWithPhone.status, 200);
+    assert.equal(trackWithPhone.body.order.shippingAddress.street, '10 MG Rd');
+
+    // ── 7. Product Reviews & SQL Rating Recalculation ────────────────────────
+    const createRev = await jsonFetch(`/api/reviews/product/${productUuid}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${userToken}` },
+        body: JSON.stringify({ rating: 5, title: 'Pure & effective', comment: 'Loved the aroma and shine!' }),
+    });
+    assert.equal(createRev.status, 201);
+
+    const getRevs = await jsonFetch('/api/reviews/product/1');
+    assert.equal(getRevs.status, 200);
+    assert.equal(getRevs.body.totalReviews, 1);
+    assert.equal(getRevs.body.averageRating, 5);
+
+    // ── 8. Shiprocket Pincode Check & Security Assertions ────────────────────
+    const pinCheck = await jsonFetch('/api/shiprocket/serviceability/560001');
+    assert.equal(pinCheck.status, 200);
+    assert.equal(pinCheck.body.serviceable, true);
+
+    const idorAttempt = await jsonFetch(`/api/orders/${upiOrder.body.order._id}`, {
+        headers: { Authorization: `Bearer ${userToken}` },
+    });
+    assert.equal(idorAttempt.status, 403, 'User cannot view another order');
+
+    const whLeak = await jsonFetch('/api/shipping-webhook/webhook-config');
+    assert.equal(whLeak.status, 401, 'Webhook config requires admin token');
+
+    const legacyCreate = await jsonFetch('/api/orders', {
+        method: 'POST',
+        body: JSON.stringify({ totalAmount: 1, paymentStatus: 'paid', items: [] }),
+    });
+    assert.equal(legacyCreate.status, 401, 'Legacy order creation blocked publicly');
+
+    // ── 9. Admin Analytics & Order Stats (PostgreSQL SQL Queries) ────────────
+    const adminStats = await jsonFetch('/api/orders/stats/summary', {
+        headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(adminStats.status, 200);
+    assert.equal(adminStats.body.totalRevenue, 808);
+
+    const productStats = await jsonFetch('/api/products/stats/summary', {
+        headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(productStats.status, 200);
+    assert.equal(productStats.body.totalProducts, 5);
+
+    const analyticsRes = await jsonFetch('/api/admin/analytics', {
+        headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(analyticsRes.status, 200);
+    assert.equal(analyticsRes.body.revenue.total, 808);
+    assert.equal(analyticsRes.body.products.total, 5);
+
+    console.log('ALL POSTGRESQL E2E & SECURITY TESTS PASSED!');
+} finally {
+    server.close();
+    await closeDB();
+}

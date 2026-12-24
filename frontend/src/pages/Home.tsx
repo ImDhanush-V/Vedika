@@ -10,7 +10,7 @@ export const Home: React.FC = () => {
     useSmoothScroll()
 
     return (
-        <div className="min-h-screen bg-[#FAF5EE] text-[#191614] overflow-x-hidden transition-colors duration-300">
+        <div className="min-h-screen bg-[#FAF5EE] text-[#191614] overflow-x-clip transition-colors duration-300">
             {/* Hero — product image + scroll-driven values */}
             <VedikaHero />
 

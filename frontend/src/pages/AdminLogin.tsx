@@ -74,7 +74,7 @@ export const AdminLogin = () => {
                         className="text-[#8a8a8a]"
                         style={{ fontFamily: 'DM Sans, sans-serif' }}
                     >
-                        Access the Voyar management dashboard
+                        Access the Vedika Ayurveda management dashboard
                     </p>
                 </div>
 
@@ -214,3 +214,5 @@ export const AdminLogin = () => {
         </div>
     )
 }
+
+export default AdminLogin;

@@ -24,7 +24,7 @@ import crypto from 'crypto';
  */
 const REQUIRED_ENV_VARS = [
     'JWT_SECRET',
-    'MONGODB_URI'
+    'DATABASE_URL'
 ];
 
 const RECOMMENDED_ENV_VARS = [
@@ -84,10 +84,13 @@ export const validateEnvironment = () => {
 
 /**
  * Check if payment credentials are configured
+ * Supports both RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET and legacy Live_Key_ID / Live_Key_Secret
  * @returns {boolean}
  */
 export const isPaymentConfigured = () => {
-    return PAYMENT_ENV_VARS.every(v => process.env[v]);
+    const hasStandard = Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+    const hasLegacy = PAYMENT_ENV_VARS.every(v => process.env[v]);
+    return hasStandard || hasLegacy;
 };
 
 // ============================================================================

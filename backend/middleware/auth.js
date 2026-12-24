@@ -88,3 +88,24 @@ export const protect = async (req, res, next) => {
         res.status(401).json({ message: 'Token is not valid' });
     }
 };
+
+/**
+ * Optional user authentication middleware.
+ * Attaches `req.user` if a valid verified-user Bearer token is supplied,
+ * otherwise leaves `req.user` undefined so guest checkout also succeeds.
+ */
+export const optionalProtect = async (req, res, next) => {
+    try {
+        const token = req.header('Authorization')?.replace('Bearer ', '');
+        if (!token) return next();
+
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const user = await User.findById(decoded.id).select('-password');
+        if (user && user.isVerified) {
+            req.user = user;
+        }
+    } catch {
+        // Ignore invalid/expired token and treat request as guest
+    }
+    next();
+};

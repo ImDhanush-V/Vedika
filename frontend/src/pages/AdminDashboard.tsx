@@ -169,6 +169,10 @@ interface Order {
     }
     shiprocket?: ShiprocketData
     createdAt: string
+    // UPI payment fields
+    upiUtr?: string
+    upiPaymentStatus?: string
+    orderNumber?: string
 }
 
 interface User {
@@ -290,9 +294,9 @@ export const AdminDashboard = () => {
 
     // Site settings state
     const [siteSettings, setSiteSettings] = useState({
-        recoveryEmail: 'sayancodder731@gmail.com',
-        siteName: 'Voyar Eyewear',
-        supportEmail: 'support@voyar.com',
+        recoveryEmail: 'pureayurvedicvedika@gmail.com',
+        siteName: 'Vedika Ayurveda',
+        supportEmail: 'pureayurvedicvedika@gmail.com',
         platformCharges: 0,
         deliveryCharges: 0,
         codEnabled: true,
@@ -724,6 +728,41 @@ export const AdminDashboard = () => {
         }
     }
 
+    const handleUpiVerification = async (orderId: string, action: 'verify' | 'reject') => {
+        const token = localStorage.getItem('adminToken')
+        setStatusUpdateLoading(orderId)
+        try {
+            const response = await fetch(`${API_URL}/upi/admin/${action}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    orderId,
+                    reason: action === 'reject' ? 'UTR could not be verified in merchant account.' : undefined
+                })
+            })
+            const data = await response.json()
+            if (response.ok && data.success) {
+                showToast(
+                    action === 'verify'
+                        ? 'UPI payment confirmed and customer notified!'
+                        : 'UTR rejected, order cancelled and stock restored.',
+                    action === 'verify' ? 'success' : 'warning'
+                )
+                fetchData()
+            } else {
+                showToast(data.error?.message || data.message || `Failed to ${action} UTR`, 'error')
+            }
+        } catch (error) {
+            console.error(`Error during UPI ${action}:`, error)
+            showToast(`Error during UPI ${action}`, 'error')
+        } finally {
+            setStatusUpdateLoading(null)
+        }
+    }
+
     const handleDeleteOrder = async (orderId: string) => {
         showConfirm('Are you sure you want to delete this order? This action cannot be undone.', async () => {
             const token = localStorage.getItem('adminToken')
@@ -1033,7 +1072,7 @@ export const AdminDashboard = () => {
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
         const link = document.createElement('a')
         link.href = URL.createObjectURL(blob)
-        link.download = `voyar-products-${new Date().toISOString().split('T')[0]}.csv`
+        link.download = `vedika-products-${new Date().toISOString().split('T')[0]}.csv`
         link.click()
         showToast(`Exported ${productsToExport.length} product(s)!`, 'success')
     }
@@ -1470,7 +1509,7 @@ export const AdminDashboard = () => {
                                 className="text-xl text-[#0d0d0d]"
                                 style={{ fontFamily: 'Instrument Serif, Georgia, serif', letterSpacing: '-0.02em' }}
                             >
-                                Voyar Admin
+                                Vedika Admin
                             </h1>
                         </div>
 
@@ -2210,6 +2249,152 @@ export const AdminDashboard = () => {
                                 </div>
                             </div>
                         </div>
+
+                        {/* ── Pending UTR Verifications ── */}
+                        {(() => {
+                            const pendingUtrs = orders.filter(o => o.upiPaymentStatus === 'PAYMENT_VERIFICATION' || (o.paymentMethod === 'upi' && o.paymentStatus === 'pending' && o.upiUtr));
+                            return (
+                                <div
+                                    className="bg-white rounded-2xl overflow-hidden"
+                                    style={{
+                                        border: pendingUtrs.length > 0 ? '2px solid #f59e0b' : '1px solid rgba(0,0,0,0.06)',
+                                        boxShadow: pendingUtrs.length > 0 ? '0 4px 24px rgba(245,158,11,0.15)' : '0 2px 8px rgba(0,0,0,0.04)'
+                                    }}
+                                >
+                                    <div className="p-6 border-b border-[rgba(0,0,0,0.06)] flex items-center justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <div
+                                                className="w-10 h-10 rounded-xl flex items-center justify-center"
+                                                style={{ background: 'rgba(245,158,11,0.12)' }}
+                                            >
+                                                <Shield className="h-5 w-5 text-[#f59e0b]" />
+                                            </div>
+                                            <div>
+                                                <h3
+                                                    className="text-xl text-[#0d0d0d]"
+                                                    style={{ fontFamily: 'Instrument Serif, Georgia, serif', letterSpacing: '-0.02em' }}
+                                                >
+                                                    Pending UTR Verifications
+                                                </h3>
+                                                <p className="text-xs text-[#8a8a8a]" style={{ fontFamily: 'DM Sans, sans-serif' }}>
+                                                    Customers have paid via UPI and submitted their UTR. Verify in your UPI app and confirm below.
+                                                </p>
+                                            </div>
+                                        </div>
+                                        {pendingUtrs.length > 0 && (
+                                            <span
+                                                className="flex items-center justify-center w-8 h-8 rounded-full text-white text-sm font-bold"
+                                                style={{ background: '#f59e0b' }}
+                                            >
+                                                {pendingUtrs.length}
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    <div className="p-4">
+                                        {pendingUtrs.length === 0 ? (
+                                            <div className="text-center py-10">
+                                                <Check className="h-12 w-12 text-green-400 mx-auto mb-3" />
+                                                <p className="font-medium text-[#0d0d0d]" style={{ fontFamily: 'DM Sans, sans-serif' }}>All clear!</p>
+                                                <p className="text-sm text-[#8a8a8a]" style={{ fontFamily: 'DM Sans, sans-serif' }}>No pending UTR verifications at this time.</p>
+                                            </div>
+                                        ) : (
+                                            <div className="space-y-3">
+                                                {/* How-to guide */}
+                                                <div
+                                                    className="rounded-xl p-4 mb-4"
+                                                    style={{ background: 'rgba(245,158,11,0.07)', border: '1px solid rgba(245,158,11,0.25)' }}
+                                                >
+                                                    <p className="text-sm font-semibold text-[#92400e] mb-1" style={{ fontFamily: 'DM Sans, sans-serif' }}>
+                                                        📋 How to verify a UTR:
+                                                    </p>
+                                                    <ol className="text-xs text-[#92400e] list-decimal list-inside space-y-1" style={{ fontFamily: 'DM Sans, sans-serif' }}>
+                                                        <li>Open your <strong>UPI / PhonePe / GPay</strong> app or bank statement.</li>
+                                                        <li>Search for the UTR number shown below — confirm the <strong>amount matches</strong>.</li>
+                                                        <li>If payment received → click <strong>"Confirm Payment"</strong>. If not → click <strong>"Reject UTR"</strong>.</li>
+                                                    </ol>
+                                                </div>
+                                                {pendingUtrs.map((order) => (
+                                                    <div
+                                                        key={order._id}
+                                                        className="rounded-xl p-4 transition-all"
+                                                        style={{ background: '#fffbf0', border: '1px solid rgba(245,158,11,0.3)' }}
+                                                    >
+                                                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                                                            <div className="flex items-start gap-4">
+                                                                <div
+                                                                    className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0"
+                                                                    style={{ background: 'linear-gradient(135deg, #87322A, #C69745)' }}
+                                                                >
+                                                                    {order.customerName?.charAt(0)?.toUpperCase() || '?'}
+                                                                </div>
+                                                                <div>
+                                                                    <p className="font-semibold text-[#0d0d0d]" style={{ fontFamily: 'DM Sans, sans-serif' }}>
+                                                                        {order.customerName}
+                                                                    </p>
+                                                                    <p className="text-xs text-[#525252]" style={{ fontFamily: 'DM Sans, sans-serif' }}>
+                                                                        📞 {order.customerPhone || 'N/A'} &nbsp;·&nbsp; 📧 {order.customerEmail || 'N/A'}
+                                                                    </p>
+                                                                    <p className="text-xs text-[#525252] mt-0.5" style={{ fontFamily: 'DM Sans, sans-serif' }}>
+                                                                        Order: <strong>{order.orderNumber || order._id.slice(-8)}</strong> &nbsp;·&nbsp; {new Date(order.createdAt).toLocaleString('en-IN')}
+                                                                    </p>
+                                                                    <div className="flex items-center gap-2 mt-1.5">
+                                                                        <span className="text-xs font-medium text-[#8a8a8a]">UTR:</span>
+                                                                        <code
+                                                                            className="text-sm font-bold px-2 py-0.5 rounded"
+                                                                            style={{ background: 'rgba(135,50,42,0.1)', color: '#87322A', letterSpacing: '0.05em' }}
+                                                                        >
+                                                                            {order.upiUtr || 'N/A'}
+                                                                        </code>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex flex-col items-end gap-2 flex-shrink-0">
+                                                                <p
+                                                                    className="text-2xl font-bold"
+                                                                    style={{ fontFamily: 'Inter, sans-serif', letterSpacing: '-0.02em', color: '#16a34a' }}
+                                                                >
+                                                                    ₹{order.totalAmount.toLocaleString('en-IN')}
+                                                                </p>
+                                                                <div className="flex gap-2">
+                                                                    <button
+                                                                        onClick={() => handleUpiVerification(order._id, 'verify')}
+                                                                        disabled={statusUpdateLoading === order._id}
+                                                                        className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-white text-sm font-medium transition-all"
+                                                                        style={{
+                                                                            fontFamily: 'DM Sans, sans-serif',
+                                                                            background: 'linear-gradient(135deg, #16a34a, #15803d)',
+                                                                            opacity: statusUpdateLoading === order._id ? 0.7 : 1
+                                                                        }}
+                                                                    >
+                                                                        <Check className="h-4 w-4" />
+                                                                        Confirm Payment
+                                                                    </button>
+                                                                    <button
+                                                                        onClick={() => handleUpiVerification(order._id, 'reject')}
+                                                                        disabled={statusUpdateLoading === order._id}
+                                                                        className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all"
+                                                                        style={{
+                                                                            fontFamily: 'DM Sans, sans-serif',
+                                                                            background: 'rgba(220,38,38,0.08)',
+                                                                            color: '#dc2626',
+                                                                            border: '1px solid rgba(220,38,38,0.2)'
+                                                                        }}
+                                                                    >
+                                                                        Reject UTR
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })()}
+
                     </div>
                 )}
 
@@ -6530,3 +6715,5 @@ export const AdminDashboard = () => {
         </div>
     )
 }
+
+export default AdminDashboard;

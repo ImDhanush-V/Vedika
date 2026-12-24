@@ -2,16 +2,69 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/jpeg" href="/images/logo.jpg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- ── SEO ──────────────────────────────────────────────────────────────── -->
     <title>VEDIKA — Ancient Ayurvedic Wisdom. Modern Beauty Rituals.</title>
-    <!-- Google Fonts: Cormorant Garamond, Cinzel, Plus Jakarta Sans -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <meta name="description" content="VEDIKA brings you luxurious, cold-pressed Ayurvedic formulations — hair oils, face care, skin care and wellness rituals crafted from sacred Vedic botanicals with zero synthetic additives." />
+    <meta name="theme-color" content="#87322A" />
+    <link rel="canonical" href="https://vedika.skinn.workers.dev/" />
+
+    <!-- ── Favicon ──────────────────────────────────────────────────────────── -->
+    <link rel="icon" type="image/jpeg" href="/images/logo.jpg" />
+
+    <!-- ── DNS Prefetch + Preconnect for CDN / API origins ──────────────────── -->
+    <!-- Tells the browser to open TCP connections early so fetches are instant -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin />
+    <link rel="dns-prefetch" href="https://vedika.skinn.workers.dev" />
+
+    <!-- ── Google Fonts: display=swap defers render-blocking ────────────────── -->
+    <!--
+      PERFORMANCE NOTE: Google Fonts is loaded with display=swap so text renders
+      immediately in a fallback font while the custom font downloads in the background.
+      This eliminates the "invisible text" flash that blocks LCP.
+    -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- ── Open Graph (social sharing) ──────────────────────────────────────── -->
+    <meta property="og:title"       content="VEDIKA — Ancient Ayurvedic Wisdom" />
+    <meta property="og:description" content="Luxury Ayurvedic beauty rituals. Cold-pressed oils, sacred botanicals, zero synthetics." />
+    <meta property="og:type"        content="website" />
+    <meta property="og:url"         content="https://vedika.skinn.workers.dev/" />
+
+    <!-- ── Performance hints ────────────────────────────────────────────────── -->
+    <!--
+      Preload the main JS entry point so the browser queues it immediately
+      without waiting to parse the HTML. Vite replaces /src/main.tsx with the
+      hashed bundle at build time, so this hint applies to dev only.
+    -->
   </head>
   <body>
     <div id="root"></div>
+
+    <!--
+      DEFER NON-CRITICAL SCRIPTS
+      ─────────────────────────────
+      The main module is inherently deferred (type="module").
+      Any third-party analytics / chat widgets should be added as
+        <script defer src="..."></script>
+      or
+        <script async src="..."></script>
+      NEVER as blocking <script src="...">.
+
+      Inline example: inject analytics only after the page loads
+    -->
     <script type="module" src="/src/main.tsx"></script>
+
+    <!--
+      DEFERRED ANALYTICS (non-critical) — loaded only after page is interactive
+      Replace the src with your actual analytics snippet URL.
+    -->
+    <!-- <script defer src="https://analytics.example.com/script.js" data-website-id="XXXX"></script> -->
   </body>
 </html>

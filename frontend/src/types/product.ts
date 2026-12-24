@@ -8,6 +8,7 @@ export interface ColorVariant {
 
 export interface Product {
     id?: number
+    legacyId?: number
     _id?: string  // MongoDB ID
     name: string
     category: 'Hair Care' | 'Skin Care' | 'Face Oils' | 'Face Packs' | 'Hydrating Gels' | 'Rituals' | string

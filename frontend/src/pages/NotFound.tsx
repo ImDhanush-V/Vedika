@@ -134,7 +134,7 @@ const NotFound = () => {
                         Oops! Page Not Found
                     </h2>
                     <p className="text-xl md:text-2xl text-black/60 dark:text-white/60 mb-4 max-w-2xl mx-auto">
-                        Looks like this page took off its glasses and got lost!
+                        Looks like this page wandered off the Ayurvedic trail!
                     </p>
                     <p className="text-lg text-black/50 dark:text-white/50 max-w-xl mx-auto">
                         Don't worry, we'll help you find your way back to something spectacular.
@@ -183,7 +183,7 @@ const NotFound = () => {
                         </div>
                         <h3 className="text-lg font-[700] text-black dark:text-white mb-2">Browse Collections</h3>
                         <p className="text-sm text-black/60 dark:text-white/60">
-                            Explore our stunning eyewear collection
+                            Explore our authentic Ayurvedic collection
                         </p>
                     </motion.div>
 
@@ -197,7 +197,7 @@ const NotFound = () => {
                         </div>
                         <h3 className="text-lg font-[700] text-black dark:text-white mb-2">Search Products</h3>
                         <p className="text-sm text-black/60 dark:text-white/60">
-                            Find the perfect frames for you
+                            Find the right ritual for your skin &amp; hair
                         </p>
                     </motion.div>
 

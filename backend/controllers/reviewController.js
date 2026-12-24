@@ -1,7 +1,10 @@
 import Review from '../models/Review.js';
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
-import mongoose from 'mongoose';
+import { query } from '../config/db.js';
+import { getCache, setCache, delCache, CacheKeys, TTL } from '../config/cache.js';
+import { resolveProduct } from '../modules/catalog/productResolver.js';
+
 
 // Get all reviews for a product
 export const getProductReviews = async (req, res) => {
@@ -9,88 +12,88 @@ export const getProductReviews = async (req, res) => {
         const { productId } = req.params;
         const { page = 1, limit = 10, sort = 'recent' } = req.query;
 
+        // Resolve MongoId, numeric legacyId, or theme slug
+        const productDoc = await resolveProduct(productId);
+        if (!productDoc) {
+            return res.json({
+                success: true,
+                reviews: [],
+                averageRating: 0,
+                totalReviews: 0,
+                distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+                pagination: { currentPage: 1, totalPages: 0, totalReviews: 0, hasMore: false },
+                stats: { averageRating: 0, totalReviews: 0, ratingDistribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } },
+            });
+        }
+
+        // Cache key includes page/sort so each combination is cached independently
+        const cacheKey = CacheKeys.reviews(`${productDoc._id}:${page}:${limit}:${sort}`);
+        const cached = getCache(cacheKey);
+        if (cached) return res.json(cached);
+
         // Build sort options
         let sortOption = {};
         switch (sort) {
-            case 'recent':
-                sortOption = { createdAt: -1 };
-                break;
-            case 'oldest':
-                sortOption = { createdAt: 1 };
-                break;
-            case 'highest':
-                sortOption = { rating: -1, createdAt: -1 };
-                break;
-            case 'lowest':
-                sortOption = { rating: 1, createdAt: -1 };
-                break;
-            case 'helpful':
-                sortOption = { helpfulVotes: -1, createdAt: -1 };
-                break;
-            default:
-                sortOption = { createdAt: -1 };
+            case 'recent':   sortOption = { createdAt: -1 };                  break;
+            case 'oldest':   sortOption = { createdAt: 1 };                   break;
+            case 'highest':  sortOption = { rating: -1, createdAt: -1 };      break;
+            case 'lowest':   sortOption = { rating: 1,  createdAt: -1 };      break;
+            case 'helpful':  sortOption = { helpfulVotes: -1, createdAt: -1 }; break;
+            default:         sortOption = { createdAt: -1 };
         }
 
-        const skip = (parseInt(page) - 1) * parseInt(limit);
+        const skip  = (parseInt(page) - 1) * parseInt(limit);
+        const pid   = productDoc._id;
+        const match = { product: pid, isApproved: true };
 
-        const reviews = await Review.find({
-            product: productId,
-            isApproved: true
-        })
-            .sort(sortOption)
-            .skip(skip)
-            .limit(parseInt(limit))
-            .select('-helpfulVoters');
-
-        const totalReviews = await Review.countDocuments({
-            product: productId,
-            isApproved: true
-        });
-
-        // Calculate rating distribution
-        const ratingDistribution = await Review.aggregate([
-            { $match: { product: new mongoose.Types.ObjectId(productId), isApproved: true } },
-            {
-                $group: {
-                    _id: '$rating',
-                    count: { $sum: 1 }
-                }
-            },
-            { $sort: { _id: -1 } }
+        // Run all 4 queries in PARALLEL using PostgreSQL SQL aggregations
+        const [reviews, totalReviews, ratingDistRes, avgRatingRes] = await Promise.all([
+            Review.find(match).sort(sortOption).skip(skip).limit(parseInt(limit)).select('-helpfulVoters'),
+            Review.countDocuments(match),
+            query(
+                `SELECT rating AS _id, COUNT(*)::int AS count
+                 FROM reviews
+                 WHERE product_id = $1 AND is_approved = TRUE
+                 GROUP BY rating
+                 ORDER BY rating DESC`,
+                [String(pid)]
+            ),
+            query(
+                `SELECT COALESCE(AVG(rating), 0)::float AS "avgRating", COUNT(*)::int AS "totalReviews"
+                 FROM reviews
+                 WHERE product_id = $1 AND is_approved = TRUE`,
+                [String(pid)]
+            ),
         ]);
 
-        // Calculate average rating
-        const avgRatingResult = await Review.aggregate([
-            { $match: { product: new mongoose.Types.ObjectId(productId), isApproved: true } },
-            {
-                $group: {
-                    _id: null,
-                    avgRating: { $avg: '$rating' },
-                    totalReviews: { $sum: 1 }
-                }
-            }
-        ]);
+        const avgRating = avgRatingRes.rows[0]?.avgRating || 0;
+        const roundedAvg = Math.round(avgRating * 10) / 10;
+        const distribution = ratingDistRes.rows.reduce((acc, curr) => {
+            acc[curr._id] = curr.count;
+            return acc;
+        }, { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 });
 
-        const avgRating = avgRatingResult[0]?.avgRating || 0;
-
-        res.json({
+        const result = {
             success: true,
             reviews,
+            averageRating: roundedAvg,
+            totalReviews,
+            distribution,
             pagination: {
-                currentPage: parseInt(page),
-                totalPages: Math.ceil(totalReviews / parseInt(limit)),
+                currentPage:  parseInt(page),
+                totalPages:   Math.ceil(totalReviews / parseInt(limit)),
                 totalReviews,
-                hasMore: skip + reviews.length < totalReviews
+                hasMore:      skip + reviews.length < totalReviews,
             },
             stats: {
-                averageRating: Math.round(avgRating * 10) / 10,
+                averageRating:      roundedAvg,
                 totalReviews,
-                ratingDistribution: ratingDistribution.reduce((acc, curr) => {
-                    acc[curr._id] = curr.count;
-                    return acc;
-                }, { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 })
-            }
-        });
+                ratingDistribution: distribution,
+            },
+        };
+
+        setCache(cacheKey, result, TTL.REVIEWS);
+        res.json(result);
 
     } catch (error) {
         console.error('Error fetching reviews:', error);
@@ -105,15 +108,15 @@ export const createReview = async (req, res) => {
         const { rating, title, comment } = req.body;
         const userId = req.user.id;
 
-        // Check if product exists
-        const product = await Product.findById(productId);
+        // Resolve product by _id, legacyId, or theme
+        const product = await resolveProduct(productId);
         if (!product) {
             return res.status(404).json({ message: 'Product not found' });
         }
 
         // Check if user already reviewed this product
         const existingReview = await Review.findOne({
-            product: productId,
+            product: product._id,
             user: userId
         });
 
@@ -124,13 +127,13 @@ export const createReview = async (req, res) => {
         // Check if user purchased this product (for verified purchase badge)
         const purchasedOrder = await Order.findOne({
             userId,
-            'items.product': productId,
+            'items.product': product._id,
             status: { $in: ['delivered', 'shipped', 'confirmed', 'processing'] },
             paymentStatus: 'paid'
         });
 
         const review = new Review({
-            product: productId,
+            product: product._id,
             user: userId,
             userName: req.user.name,
             userEmail: req.user.email,
@@ -268,9 +271,14 @@ export const canReviewProduct = async (req, res) => {
         const { productId } = req.params;
         const userId = req.user.id;
 
+        const product = await resolveProduct(productId);
+        if (!product) {
+            return res.json({ canReview: false, reason: 'product_not_found' });
+        }
+
         // Check existing review
         const existingReview = await Review.findOne({
-            product: productId,
+            product: product._id,
             user: userId
         });
 
@@ -285,7 +293,7 @@ export const canReviewProduct = async (req, res) => {
         // Check if user purchased the product
         const purchasedOrder = await Order.findOne({
             userId,
-            'items.product': productId,
+            'items.product': product._id,
             status: { $in: ['delivered', 'shipped', 'confirmed', 'processing'] },
             paymentStatus: 'paid'
         });

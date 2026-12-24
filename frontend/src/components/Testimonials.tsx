@@ -50,9 +50,9 @@ export const Testimonials = () => {
     const current = testimonials[currentIndex]
 
     return (
-        <section className="py-24 sm:py-32 bg-[#FAF5EE] border-t border-[#EAD3A8]/40 overflow-hidden">
-            <div className="max-w-5xl mx-auto px-6 sm:px-12">
-                <div className="text-center mb-16">
+        <section className="py-16 sm:py-32 bg-[#FAF5EE] border-t border-[#EAD3A8]/40 overflow-hidden">
+            <div className="max-w-5xl mx-auto px-4 sm:px-12">
+                <div className="text-center mb-10 sm:mb-16">
                     <span className="text-[11px] uppercase tracking-[0.25em] text-[#87322A] font-semibold block mb-3">
                         Patron Stories
                     </span>
@@ -61,10 +61,10 @@ export const Testimonials = () => {
                     </h2>
                 </div>
 
-                <div className="relative bg-white/70 backdrop-blur-md rounded-3xl p-8 sm:p-14 border border-[#EAD3A8]/60 shadow-lg">
-                    <Quote className="w-12 h-12 text-[#C69745]/20 mb-6 mx-auto sm:mx-0" />
+                <div className="relative bg-white/70 backdrop-blur-md rounded-3xl p-6 sm:p-14 border border-[#EAD3A8]/60 shadow-lg overflow-hidden">
+                    <Quote className="w-10 h-10 sm:w-12 sm:h-12 text-[#C69745]/20 mb-4 sm:mb-6 mx-auto sm:mx-0" />
 
-                    <div className="min-h-[160px] flex items-center">
+                    <div className="min-h-[210px] sm:min-h-[160px] flex items-center">
                         <AnimatePresence mode="wait" custom={direction}>
                             <motion.div
                                 key={currentIndex}

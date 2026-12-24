@@ -15,7 +15,8 @@ import {
     testShiprocketConnection,
     syncPickupLocations,
     createPickupLocation,
-    selectPickupLocation
+    selectPickupLocation,
+    checkDeliveryServiceability
 } from '../controllers/shiprocketController.js';
 import { authMiddleware, protect } from '../middleware/auth.js';
 
@@ -23,6 +24,9 @@ const router = express.Router();
 
 // Public webhook endpoint (secured by token in handler)
 router.post('/webhook', handleWebhook);
+
+// Public checkout pincode serviceability & delivery estimate
+router.get('/serviceability/:pincode', checkDeliveryServiceability);
 
 // User routes - tracking (requires user authentication)
 router.get('/track/:orderId', protect, getTrackingDetails);

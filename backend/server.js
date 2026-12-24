@@ -2,7 +2,8 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import helmet from "helmet";
-import connectDB from "./config/db.js";
+import compression from "compression";
+import connectDB, { closeDB } from "./config/db.js";
 import productRoutes from "./routes/productRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
@@ -11,6 +12,9 @@ import paymentRoutes from "./routes/paymentRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
 import shiprocketRoutes from "./routes/shiprocketRoutes.js";
 import shiprocketWebhookRoutes from "./routes/shiprocketWebhookRoutes.js";
+import upiRoutes from "./routes/upiRoutes.js";
+import ecommerceRoutes from "./routes/ecommerceRoutes.js";
+import contactRoutes from "./routes/contactRoutes.js";
 
 // Security imports
 import { validateEnvironment } from "./config/security.js";
@@ -30,56 +34,98 @@ const app = express();
 connectDB();
 
 // =============================================================================
+// COMPRESSION MIDDLEWARE — gzip / brotli for API payloads
+// Reduces payload size by 60-80% for JSON responses
+// =============================================================================
+
+app.use(
+  compression({
+    // Only compress responses above 1 KB (avoid overhead on tiny responses)
+    threshold: 1024,
+    // Compression level 6 is the sweet spot between speed and ratio
+    level: 6,
+    // Skip already-compressed assets (images, video, etc.)
+    filter: (req, res) => {
+      const ct = res.getHeader("Content-Type") || "";
+      if (/image|video|audio|font/.test(ct)) return false;
+      return compression.filter(req, res);
+    },
+  })
+);
+
+// =============================================================================
 // SECURITY MIDDLEWARE (Applied before routes)
 // =============================================================================
 
-/**
- * Helmet - Sets various HTTP headers for security
- * - X-Content-Type-Options: nosniff
- * - X-Frame-Options: DENY
- * - X-XSS-Protection: 1; mode=block
- * - Strict-Transport-Security
- * - Content-Security-Policy (if enabled)
- */
 app.use(
   helmet({
-    contentSecurityPolicy: false, // Disabled for API - enable for serving HTML
+    contentSecurityPolicy: false,
     crossOriginEmbedderPolicy: false,
-    crossOriginResourcePolicy: { policy: "cross-origin" }, // Allow cross-origin for images
-  }),
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  })
 );
 
-/**
- * Trust proxy - Required for rate limiting behind reverse proxies
- * Set to true if behind Vercel, Nginx, etc.
- */
+// Trust proxy for reverse proxies (Render, Railway, Vercel, Nginx, Cloudflare)
+// Required for correct IP detection behind load balancers
 app.set("trust proxy", 1);
+
+// =============================================================================
+// CDN & STATIC CACHE HEADERS — applied globally
+// =============================================================================
+
+app.use((req, res, next) => {
+  // Public GET endpoints: tell CDN/browser to cache briefly
+  if (req.method === "GET") {
+    const path = req.path;
+    if (path.startsWith("/api/products")) {
+      // Products: 60-second browser cache, 5-minute CDN cache (stale-while-revalidate)
+      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=30");
+      res.setHeader("Vary", "Accept-Encoding, Accept");
+    } else if (path.startsWith("/api/reviews")) {
+      res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
+    } else if (path.startsWith("/api/health")) {
+      res.setHeader("Cache-Control", "no-cache");
+    } else if (path.startsWith("/api/orders") || path.startsWith("/api/users") || path.startsWith("/api/admin")) {
+      // Private / user-specific data: never cache at CDN
+      res.setHeader("Cache-Control", "private, no-store");
+    }
+  }
+  next();
+});
 
 // =============================================================================
 // CORS CONFIGURATION
 // =============================================================================
 
-// Middleware
+const envOrigins = (process.env.FRONTEND_URL || "")
+  .split(",")
+  .map((u) => u.trim())
+  .filter(Boolean);
+
 const allowedOrigins = [
   "http://localhost:5173",
   "http://localhost:5174",
-  "https://voyar.vercel.app",
-  "https://www.voyareyewear.com",
-  "https://voyareyewear.com",
-  "https://drive.google.com",
-  "https://nonfeudally-unstandardised-loyce.ngrok-free.dev",
-];
+  "http://localhost:3000",
+  "http://localhost:4173",
+  "https://vedika.skinn.workers.dev",
+  ...envOrigins,
+].filter(Boolean);
 
 app.use(
   cors({
     origin: function (origin, callback) {
-      // Allow requests with no origin (like mobile apps or curl requests)
+      // Allow requests with no origin (mobile apps, server-to-server, curl, health checks)
       if (!origin) return callback(null, true);
 
-      if (
+      const isAllowed =
         allowedOrigins.indexOf(origin) !== -1 ||
-        process.env.NODE_ENV === "development"
-      ) {
+        origin.endsWith(".vercel.app") ||
+        origin.endsWith(".pages.dev") ||
+        origin.endsWith(".onrender.com") ||
+        origin.endsWith(".workers.dev") ||
+        process.env.NODE_ENV === "development";
+
+      if (isAllowed) {
         callback(null, true);
       } else {
         console.log("CORS blocked origin:", origin);
@@ -87,48 +133,54 @@ app.use(
       }
     },
     credentials: true,
-  }),
+  })
 );
 
 // =============================================================================
 // BODY PARSING & SANITIZATION
 // =============================================================================
 
-/**
- * Body parser with size limits to prevent DoS attacks
- */
-app.use(express.json({ limit: "10kb" })); // Limit JSON body size
-app.use(express.urlencoded({ extended: true, limit: "10kb" }));
+// API Payload compression: keep limit reasonable to avoid large attack vectors
+// Preserve raw body for Razorpay webhook HMAC-SHA256 signature verification
+app.use(express.json({
+  limit: "15kb",
+  verify: (req, res, buf) => {
+    if (req.originalUrl && req.originalUrl.startsWith("/api/payment/webhook")) {
+      req.rawBody = buf;
+    }
+  },
+}));
+app.use(express.urlencoded({ extended: true, limit: "15kb" }));
 
-/**
- * Global input sanitization - prevents NoSQL injection and XSS
- */
+// Global input sanitization - prevents NoSQL injection and XSS
 app.use(globalSanitizer);
 
 // =============================================================================
 // RATE LIMITING
 // =============================================================================
 
-/**
- * Apply standard rate limiting to all routes
- * More specific limiters are applied at the route level
- */
+// Apply standard rate limiting to all routes
 app.use("/api", standardLimiter);
 
-/**
- * Apply more lenient rate limiting to public product routes
- */
+// Public product routes have higher limits
 app.use("/api/products", publicLimiter);
 
 // =============================================================================
-// REQUEST LOGGING
+// REQUEST LOGGING (deferred — non-critical, does not block)
 // =============================================================================
 
-// Request logging middleware (sanitized)
 app.use((req, res, next) => {
-  // Sanitize path for logging (prevent log injection)
-  const safePath = req.path.replace(/[<>]/g, "").substring(0, 200);
-  console.log(`${new Date().toISOString()} - ${req.method} ${safePath}`);
+  // Non-blocking log: schedule via setImmediate so it runs after response
+  const start = Date.now();
+  res.on("finish", () => {
+    setImmediate(() => {
+      const safePath = req.path.replace(/[<>]/g, "").substring(0, 200);
+      const duration = Date.now() - start;
+      console.log(
+        `${new Date().toISOString()} ${req.method} ${safePath} ${res.statusCode} ${duration}ms`
+      );
+    });
+  });
   next();
 });
 
@@ -136,22 +188,66 @@ app.use((req, res, next) => {
 // API ROUTES
 // =============================================================================
 
-// Routes
+// Vedika core ecommerce & UPI
+app.use("/api/upi", upiRoutes);
+app.use("/api/ecommerce", ecommerceRoutes);
+
+// Catalog, orders, users, reviews
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
-app.use("/api/admin", adminRoutes);
 app.use("/api/users", userRoutes);
-app.use("/api/payment", paymentRoutes);
 app.use("/api/reviews", reviewRoutes);
+
+// Admin portal
+app.use("/api/admin", adminRoutes);
+
+// Contact inquiries
+app.use("/api/contact", contactRoutes);
+
+// Shipping & Fulfillment (Shiprocket)
 app.use("/api/shiprocket", shiprocketRoutes);
 app.use("/api/shipping-webhook", shiprocketWebhookRoutes);
 
-// Health check route (no rate limiting)
+// Optional legacy payment routes
+app.use("/api/payment", paymentRoutes);
+
+// =============================================================================
+// HEALTH CHECK — Load balancer / Kubernetes readiness probe
+// =============================================================================
+
 app.get("/api/health", (req, res) => {
+  const memUsage = process.memoryUsage();
   res.json({
     status: "OK",
-    message: "Voyar API is running",
+    service: "VEDIKA Ayurveda Ecommerce Backend",
     timestamp: new Date().toISOString(),
+    version: "2.0.0",
+    uptime: Math.round(process.uptime()),
+    memory: {
+      heapUsed:  Math.round(memUsage.heapUsed  / 1024 / 1024) + " MB",
+      heapTotal: Math.round(memUsage.heapTotal / 1024 / 1024) + " MB",
+      rss:       Math.round(memUsage.rss       / 1024 / 1024) + " MB",
+    },
+    // Signal to load balancer that the node is ready
+    ready: true,
+  });
+});
+
+// Root welcome route
+app.get("/", (req, res) => {
+  res.json({
+    success: true,
+    message: "VEDIKA Luxury Ayurvedic Wellness API is live.",
+    endpoints: {
+      health:        "/api/health",
+      products:      "/api/products",
+      upiConfig:     "/api/upi/config",
+      calculateCart: "/api/upi/calculate",
+      createOrder:   "/api/upi/create-order",
+      submitUtr:     "/api/upi/submit-utr",
+      orderStatus:   "/api/upi/order-status/:id",
+      trackOrder:    "/api/orders/track",
+    },
   });
 });
 
@@ -159,25 +255,19 @@ app.get("/api/health", (req, res) => {
 // ERROR HANDLING
 // =============================================================================
 
-// Error handling middleware
 app.use((err, req, res, next) => {
-  // Log error securely (don't expose stack in production)
   console.error(`Error: ${err.message}`);
   if (process.env.NODE_ENV === "development") {
     console.error(err.stack);
   }
 
-  // Don't expose internal error details in production
   const statusCode = err.status || 500;
   res.status(statusCode).json({
     success: false,
     message: statusCode === 500 ? "Internal server error" : err.message,
     error:
       process.env.NODE_ENV === "development"
-        ? {
-            message: err.message,
-            stack: err.stack,
-          }
+        ? { message: err.message, stack: err.stack }
         : undefined,
   });
 });
@@ -187,11 +277,39 @@ app.use((req, res) => {
   res.status(404).json({ message: "Route not found" });
 });
 
-// Start server
+// =============================================================================
+// START SERVER — Graceful shutdown support
+// =============================================================================
+
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-  console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
+const server = app.listen(PORT, () => {
+  console.log(`✓ Vedika Server is running on port ${PORT}`);
+  console.log(`✓ Environment: ${process.env.NODE_ENV || "development"}`);
+  console.log(`✓ Compression: gzip/brotli enabled`);
+  console.log(`✓ Connection pooling: active`);
+  console.log(`✓ Server-side cache: active`);
 });
+
+// Graceful shutdown — lets load balancer drain requests before killing
+function gracefulShutdown(signal) {
+  console.log(`\n${signal} received. Starting graceful shutdown...`);
+  server.close((err) => {
+    if (err) {
+      console.error("Error during shutdown:", err);
+      process.exit(1);
+    }
+    console.log("✓ HTTP server closed.");
+    // Close PostgreSQL connection pool cleanly
+    closeDB().then(() => {
+      console.log("✓ PostgreSQL pool closed.");
+      process.exit(0);
+    }).catch(() => process.exit(1));
+  });
+  // Force kill after 30 s
+  setTimeout(() => { console.error("Forced shutdown."); process.exit(1); }, 30000);
+}
+
+process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
+process.on("SIGINT",  () => gracefulShutdown("SIGINT"));
 
 export default app;

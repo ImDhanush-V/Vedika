@@ -15,10 +15,14 @@ import { sensitiveLimiter, publicLimiter } from '../middleware/rateLimiter.js';
 import {
     validateProduct,
     validateMongoId,
+    validateProductIdentifier,
     validateSearch,
     validatePagination,
     allowedFields
 } from '../middleware/validation.js';
+
+// Cache middleware
+import { cacheMiddleware, TTL } from '../config/cache.js';
 
 const router = express.Router();
 
@@ -28,21 +32,19 @@ const router = express.Router();
 
 /**
  * @route   GET /api/products
- * @desc    Get all products with pagination
+ * @desc    Get all products with pagination + server-side caching
  * @access  Public
- * @security Rate limited (public), Query validated
  */
 router.get('/',
     publicLimiter,
     validatePagination,
-    getAllProducts
+    getAllProducts  // controller handles its own caching internally
 );
 
 /**
  * @route   GET /api/products/search
- * @desc    Search products
+ * @desc    Search products — debounced on client, cached on server
  * @access  Public
- * @security Rate limited (public), Query validated
  */
 router.get('/search',
     publicLimiter,
@@ -52,32 +54,34 @@ router.get('/search',
 
 /**
  * @route   GET /api/products/stats/summary
- * @desc    Get product statistics (admin)
+ * @desc    Get product statistics (admin) — 2-min cache
  * @access  Private
  */
-router.get('/stats/summary', authMiddleware, getProductStats);
+router.get('/stats/summary',
+    authMiddleware,
+    cacheMiddleware(TTL.PRODUCT_STATS),
+    getProductStats
+);
 
 /**
  * @route   GET /api/products/:id
- * @desc    Get product by ID
+ * @desc    Get product by ID — 10-min cache per ID
  * @access  Public
- * @security Rate limited (public), ID validated
  */
 router.get('/:id',
     publicLimiter,
-    validateMongoId,
+    validateProductIdentifier,
     getProductById
 );
 
 // =============================================================================
-// ADMIN ROUTES (PROTECTED)
+// ADMIN ROUTES (PROTECTED) — write ops bypass cache, controller invalidates
 // =============================================================================
 
 /**
  * @route   POST /api/products
  * @desc    Create new product
  * @access  Private (Admin)
- * @security Rate limited (sensitive), Input validated
  */
 router.post('/',
     authMiddleware,
@@ -85,7 +89,9 @@ router.post('/',
     allowedFields([
         'name', 'category', 'price', 'image', 'images', 'description',
         'detailedDescription', 'features', 'specifications', 'colors',
-        'stock', 'inStock', 'brand'
+        'stock', 'inStock', 'brand', 'legacyId', 'theme', 'headline',
+        'subheadline', 'badge', 'volumeText', 'botanicalAccent', 'bgGradient',
+        'scrollyFeatures', 'rating', 'reviews'
     ]),
     validateProduct,
     createProduct
@@ -95,7 +101,6 @@ router.post('/',
  * @route   PUT /api/products/:id
  * @desc    Update product
  * @access  Private (Admin)
- * @security Rate limited (sensitive), Input validated
  */
 router.put('/:id',
     authMiddleware,
@@ -104,7 +109,9 @@ router.put('/:id',
     allowedFields([
         'name', 'category', 'price', 'image', 'images', 'description',
         'detailedDescription', 'features', 'specifications', 'colors',
-        'stock', 'inStock', 'brand'
+        'stock', 'inStock', 'brand', 'legacyId', 'theme', 'headline',
+        'subheadline', 'badge', 'volumeText', 'botanicalAccent', 'bgGradient',
+        'scrollyFeatures', 'rating', 'reviews'
     ]),
     updateProduct
 );
@@ -113,7 +120,6 @@ router.put('/:id',
  * @route   DELETE /api/products/:id
  * @desc    Delete product
  * @access  Private (Admin)
- * @security Rate limited (sensitive), ID validated
  */
 router.delete('/:id',
     authMiddleware,

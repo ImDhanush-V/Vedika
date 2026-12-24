@@ -1,5 +1,6 @@
 import express from 'express';
 import {
+    getPaymentConfig,
     createRazorpayOrder,
     verifyPayment,
     handlePaymentFailure,
@@ -9,11 +10,11 @@ import {
     getRefundStatus,
     getPaymentTimeline
 } from '../controllers/paymentController.js';
-import { protect, authMiddleware, protectOrAdmin } from '../middleware/auth.js';
+import { optionalProtect, protectOrAdmin } from '../middleware/auth.js';
 
 // Security imports
 import { paymentLimiter } from '../middleware/rateLimiter.js';
-import { validateOrder, allowedFields } from '../middleware/validation.js';
+import { allowedFields } from '../middleware/validation.js';
 
 const router = express.Router();
 
@@ -22,17 +23,25 @@ const router = express.Router();
 // =============================================================================
 
 /**
+ * @route   GET /api/payment/config
+ * @desc    Get active payment gateway capabilities (Razorpay, Direct UPI, COD)
+ * @access  Public
+ */
+router.get('/config', getPaymentConfig);
+
+/**
  * @route   POST /api/payment/create-order
- * @desc    Create Razorpay order
- * @access  Private
+ * @desc    Create Razorpay order (guest or authenticated user)
+ * @access  Public / Optional Auth
  * @security Rate limited (payment), Input validated
  */
 router.post('/create-order',
-    protect,
+    optionalProtect,
     paymentLimiter,
     allowedFields([
         'items', 'totalAmount', 'customerName', 'customerEmail',
-        'customerPhone', 'shippingAddress', 'userId'
+        'customerPhone', 'shippingAddress', 'couponCode', 'userId',
+        'guestVerificationToken'
     ]),
     createRazorpayOrder
 );
@@ -40,11 +49,11 @@ router.post('/create-order',
 /**
  * @route   POST /api/payment/verify
  * @desc    Verify payment after Razorpay checkout
- * @access  Private
+ * @access  Public / Optional Auth
  * @security Rate limited (payment)
  */
 router.post('/verify',
-    protect,
+    optionalProtect,
     paymentLimiter,
     allowedFields([
         'razorpay_payment_id', 'razorpay_order_id', 'razorpay_signature',
@@ -56,13 +65,13 @@ router.post('/verify',
 /**
  * @route   POST /api/payment/failure
  * @desc    Handle payment failure
- * @access  Private
+ * @access  Public / Optional Auth
  * @security Rate limited (payment)
  */
 router.post('/failure',
-    protect,
+    optionalProtect,
     paymentLimiter,
-    allowedFields(['orderId', 'paymentToken', 'error']),
+    allowedFields(['orderId', 'paymentToken', 'error', 'reason']),
     handlePaymentFailure
 );
 
@@ -93,8 +102,13 @@ router.post('/webhook',
  * @security Rate limited (payment)
  */
 router.post('/cod',
-    protect,
+    optionalProtect,
     paymentLimiter,
+    allowedFields([
+        'items', 'totalAmount', 'customerName', 'customerEmail',
+        'customerPhone', 'shippingAddress', 'couponCode', 'userId',
+        'guestVerificationToken'
+    ]),
     createCODOrder
 );
 

@@ -14,7 +14,7 @@ export const BotanicalLayer: React.FC<BotanicalLayerProps> = ({ className = '' }
             >
                 {/* Soft botanical leaf top-left */}
                 <svg
-                    className="absolute -top-12 -left-16 w-64 h-64 text-[#304A2D]/10 filter blur-[2px] transform -rotate-12"
+                    className="absolute -top-8 -left-10 w-36 h-36 sm:w-64 sm:h-64 sm:-top-12 sm:-left-16 text-[#304A2D]/10 filter blur-[2px] transform -rotate-12"
                     viewBox="0 0 100 100"
                     fill="currentColor"
                 >
@@ -24,7 +24,7 @@ export const BotanicalLayer: React.FC<BotanicalLayerProps> = ({ className = '' }
 
                 {/* Soft floral silhouette bottom-right */}
                 <svg
-                    className="absolute -bottom-16 -right-16 w-80 h-80 text-[#A87528]/10 filter blur-[3px] transform rotate-45"
+                    className="absolute -bottom-10 -right-10 w-44 h-44 sm:w-80 sm:h-80 sm:-bottom-16 sm:-right-16 text-[#A87528]/10 filter blur-[3px] transform rotate-45"
                     viewBox="0 0 100 100"
                     fill="currentColor"
                 >
@@ -43,7 +43,7 @@ export const BotanicalLayer: React.FC<BotanicalLayerProps> = ({ className = '' }
             >
                 {/* Saffron thread motif top-right */}
                 <svg
-                    className="absolute top-24 right-1/4 w-36 h-36 text-[#87322A]/25 transform rotate-12"
+                    className="absolute top-20 right-4 sm:top-24 sm:right-1/4 w-24 h-24 sm:w-36 sm:h-36 text-[#87322A]/25 transform rotate-12"
                     viewBox="0 0 100 100"
                     fill="none"
                     stroke="currentColor"
@@ -59,7 +59,7 @@ export const BotanicalLayer: React.FC<BotanicalLayerProps> = ({ className = '' }
 
                 {/* Delicate Ayurvedic herb branch left */}
                 <svg
-                    className="absolute top-1/2 left-8 -translate-y-1/2 w-48 h-48 text-[#3E5732]/20 transform -rotate-45"
+                    className="absolute top-1/2 left-2 sm:left-8 -translate-y-1/2 w-28 h-28 sm:w-48 sm:h-48 text-[#3E5732]/20 transform -rotate-45"
                     viewBox="0 0 120 120"
                     fill="currentColor"
                 >
@@ -78,16 +78,16 @@ export const BotanicalLayer: React.FC<BotanicalLayerProps> = ({ className = '' }
                 className="absolute inset-0 pointer-events-none will-change-transform z-30"
             >
                 {/* Floating gold leaf bottom-left */}
-                <div className="absolute bottom-16 left-12 transform rotate-12 opacity-40">
-                    <svg className="w-20 h-20 text-[#C69745]" viewBox="0 0 60 60" fill="currentColor">
+                <div className="absolute bottom-12 left-4 sm:bottom-16 sm:left-12 transform rotate-12 opacity-40">
+                    <svg className="w-14 h-14 sm:w-20 sm:h-20 text-[#C69745]" viewBox="0 0 60 60" fill="currentColor">
                         <path d="M10,50 Q30,10 50,15 Q40,40 10,50 Z" />
                         <path d="M10,50 Q32,28 50,15" stroke="#FAF5EE" strokeWidth="1" fill="none" />
                     </svg>
                 </div>
 
                 {/* Saffron stamen floating bottom-right */}
-                <div className="absolute bottom-24 right-20 transform -rotate-25 opacity-35">
-                    <svg className="w-16 h-16 text-[#72251F]" viewBox="0 0 50 50" fill="none" stroke="currentColor" strokeWidth="2">
+                <div className="absolute bottom-16 right-4 sm:bottom-24 sm:right-20 transform -rotate-25 opacity-35">
+                    <svg className="w-12 h-12 sm:w-16 sm:h-16 text-[#72251F]" viewBox="0 0 50 50" fill="none" stroke="currentColor" strokeWidth="2">
                         <path d="M10,40 Q25,10 40,15" />
                         <circle cx="40" cy="15" r="3" fill="currentColor" />
                     </svg>

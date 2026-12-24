@@ -4,9 +4,20 @@ import type { Product, CartItem, LensConfiguration } from '@/types/product'
 import { API_URL } from '@/config/api'
 import { safeLocalStorage } from '@/lib/storage'
 
+interface AddToCartOptions {
+    openDrawer?: boolean
+}
+
 interface CartContextType {
     items: CartItem[]
-    addToCart: (product: Product, quantity?: number, selectedColor?: string, selectedColorPrice?: number, lensConfig?: LensConfiguration) => Promise<{ success: boolean; message?: string; availableStock?: number }>
+    addToCart: (
+        product: Product,
+        quantity?: number,
+        selectedColor?: string,
+        selectedColorPrice?: number,
+        lensConfig?: LensConfiguration,
+        options?: AddToCartOptions
+    ) => Promise<{ success: boolean; message?: string; availableStock?: number }>
     removeFromCart: (productId: number | string, cartItemId?: string) => void
     updateQuantity: (productId: number | string, quantity: number, cartItemId?: string) => Promise<{ success: boolean; message?: string; availableStock?: number }>
     clearCart: () => void
@@ -15,6 +26,9 @@ interface CartContextType {
     syncCartWithServer: () => Promise<void>
     loading: boolean
     getAvailableStock: (product: Product, selectedColor?: string) => number
+    isCartOpen: boolean
+    openCart: () => void
+    closeCart: () => void
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined)
@@ -27,6 +41,28 @@ export const useCart = () => {
     return context
 }
 
+/**
+ * Match two product references across static numeric `id` (`1..5`), Mongo `legacyId`,
+ * Mongo `_id`, or exact product name.
+ */
+const isSameProduct = (a: Partial<Product>, b: Partial<Product>): boolean => {
+    if (a._id && b._id && a._id === b._id) return true
+    if (a.id !== undefined && b.id !== undefined && String(a.id) === String(b.id)) return true
+    if (a.legacyId !== undefined && b.id !== undefined && String(a.legacyId) === String(b.id)) return true
+    if (a.id !== undefined && b.legacyId !== undefined && String(a.id) === String(b.legacyId)) return true
+    if (a.name && b.name && a.name.trim().toLowerCase() === b.name.trim().toLowerCase()) return true
+    return false
+}
+
+const matchesProductId = (item: CartItem, productId: number | string): boolean => {
+    const target = String(productId)
+    return (
+        (item._id !== undefined && String(item._id) === target) ||
+        (item.id !== undefined && String(item.id) === target) ||
+        (item.legacyId !== undefined && String(item.legacyId) === target)
+    )
+}
+
 interface CartProviderProps {
     children: ReactNode
 }
@@ -34,32 +70,38 @@ interface CartProviderProps {
 export const CartProvider = ({ children }: CartProviderProps) => {
     const [items, setItems] = useState<CartItem[]>(() => {
         const saved = safeLocalStorage.getItem('cart')
-        return saved ? JSON.parse(saved) : []
+        try {
+            return saved ? JSON.parse(saved) : []
+        } catch {
+            return []
+        }
     })
     const [loading, setLoading] = useState(false)
+    const [isCartOpen, setIsCartOpen] = useState(false)
 
-    // Save to localStorage whenever items change
+    const openCart = useCallback(() => setIsCartOpen(true), [])
+    const closeCart = useCallback(() => setIsCartOpen(false), [])
+
+    // Persist cart locally whenever items change
     useEffect(() => {
         safeLocalStorage.setItem('cart', JSON.stringify(items))
     }, [items])
 
-    // Get token from localStorage
     const getToken = () => safeLocalStorage.getItem('userToken')
 
-    // Sync cart with server (called on login)
+    // Sync local cart with backend user cart (called on login)
     const syncCartWithServer = useCallback(async () => {
         const token = getToken()
         if (!token) return
 
         setLoading(true)
         try {
-            // Get local cart items
-            const localCart = JSON.parse(safeLocalStorage.getItem('cart') || '[]')
+            const localCart: CartItem[] = JSON.parse(safeLocalStorage.getItem('cart') || '[]')
 
             if (localCart.length > 0) {
-                // Sync local cart to server
                 const syncItems = localCart.map((item: CartItem) => ({
-                    productId: item._id || item.id,
+                    productId: item._id || item.id || item.legacyId,
+                    productName: item.name,
                     quantity: item.quantity,
                     selectedColor: item.selectedColor,
                 }))
@@ -74,7 +116,6 @@ export const CartProvider = ({ children }: CartProviderProps) => {
                 })
             }
 
-            // Fetch updated cart from server
             const response = await fetch(`${API_URL}/users/cart`, {
                 headers: {
                     Authorization: `Bearer ${token}`,
@@ -83,14 +124,15 @@ export const CartProvider = ({ children }: CartProviderProps) => {
 
             if (response.ok) {
                 const data = await response.json()
-                // Transform server cart to local format
-                const serverCart: CartItem[] = data.cart.map((item: { product: Product; quantity: number; selectedColor?: string }) => ({
-                    ...item.product,
-                    quantity: item.quantity,
-                    selectedColor: item.selectedColor,
-                }))
+                const serverCart: CartItem[] = (data.cart || [])
+                    .filter((item: { product: Product | null }) => Boolean(item.product))
+                    .map((item: { product: Product; quantity: number; selectedColor?: string }) => ({
+                        ...item.product,
+                        quantity: item.quantity,
+                        selectedColor: item.selectedColor,
+                    }))
                 setItems(serverCart)
-                localStorage.setItem('cart', JSON.stringify(serverCart))
+                safeLocalStorage.setItem('cart', JSON.stringify(serverCart))
             }
         } catch (error) {
             console.error('Failed to sync cart with server:', error)
@@ -99,98 +141,93 @@ export const CartProvider = ({ children }: CartProviderProps) => {
         }
     }, [])
 
-    const addToCart = async (product: Product, quantity = 1, selectedColor?: string, selectedColorPrice?: number, lensConfig?: LensConfiguration): Promise<{ success: boolean; message?: string; availableStock?: number }> => {
-        const token = getToken()
-
-        // Calculate available stock
-        let availableStock = 0
+    const getAvailableStock = (product: Product, selectedColor?: string): number => {
         if (selectedColor && product.colors && product.colors.length > 0) {
             const colorVariant = product.colors.find(c => c.name === selectedColor)
-            availableStock = colorVariant?.quantity || 0
-        } else {
-            availableStock = product.stock || 0
+            return colorVariant?.quantity ?? 0
         }
+        return product.stock ?? 50
+    }
 
-        // Get current cart quantity for this product
-        const existingItem = items.find(item =>
-            (item._id && item._id === product._id) || (item.id && item.id === product.id)
+    const addToCart = async (
+        product: Product,
+        quantity = 1,
+        selectedColor?: string,
+        selectedColorPrice?: number,
+        lensConfig?: LensConfiguration,
+        options: AddToCartOptions = { openDrawer: true }
+    ): Promise<{ success: boolean; message?: string; availableStock?: number }> => {
+        const token = getToken()
+        const availableStock = getAvailableStock(product, selectedColor)
+
+        const existingItem = items.find(
+            item => isSameProduct(item, product) && (item.selectedColor || undefined) === (selectedColor || undefined) && !item.lensConfig
         )
         const currentCartQty = existingItem?.quantity || 0
 
-        // Check if we can add the requested quantity
         if (currentCartQty + quantity > availableStock) {
             const canAdd = availableStock - currentCartQty
             if (canAdd <= 0) {
                 return {
                     success: false,
                     message: `Maximum quantity already in cart. Only ${availableStock} available.`,
-                    availableStock
+                    availableStock,
                 }
             }
             return {
                 success: false,
                 message: `Cannot add ${quantity} item(s). Only ${canAdd} more available.`,
-                availableStock
+                availableStock,
             }
         }
 
-        // Update local state first for instant feedback
+        // Snapshot previous state for rollback if backend stock check rejects
+        const previousItems = items
+
         setItems(currentItems => {
-            // For items with lens config, each lens configuration should be unique
             if (lensConfig) {
-                // Check if exact same item with same lens config exists
                 const existingWithSameLens = currentItems.find(item => {
-                    const sameProduct = (item._id && item._id === product._id) || (item.id && item.id === product.id)
+                    const sameProd = isSameProduct(item, product)
                     const sameColor = item.selectedColor === selectedColor
                     const sameLensConfig = item.lensConfig &&
                         item.lensConfig.lensType === lensConfig.lensType &&
                         item.lensConfig.powerType === lensConfig.powerType &&
                         item.lensConfig.lensColor === lensConfig.lensColor &&
                         item.lensConfig.powerRange === lensConfig.powerRange
-                    return sameProduct && sameColor && sameLensConfig
+                    return sameProd && sameColor && sameLensConfig
                 })
 
                 if (existingWithSameLens) {
-                    // Update quantity of existing item with same lens config
-                    return currentItems.map(item => {
-                        const sameProduct = (item._id && item._id === product._id) || (item.id && item.id === product.id)
-                        const sameColor = item.selectedColor === selectedColor
-                        const sameLensConfig = item.lensConfig &&
-                            item.lensConfig.lensType === lensConfig.lensType &&
-                            item.lensConfig.powerType === lensConfig.powerType &&
-                            item.lensConfig.lensColor === lensConfig.lensColor &&
-                            item.lensConfig.powerRange === lensConfig.powerRange
-                        if (sameProduct && sameColor && sameLensConfig) {
-                            return { ...item, quantity: item.quantity + quantity }
-                        }
-                        return item
-                    })
+                    return currentItems.map(item =>
+                        item.cartItemId === existingWithSameLens.cartItemId
+                            ? { ...item, quantity: item.quantity + quantity }
+                            : item
+                    )
                 }
 
-                // Add as new item with unique lens config
-                // Generate a unique cart item ID for lens config items
-                const uniqueCartId = `${product._id || product.id}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+                const uniqueCartId = `${product._id || product.id}_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`
                 return [...currentItems, { ...product, quantity, selectedColor, selectedColorPrice, lensConfig, cartItemId: uniqueCartId }]
             }
 
-            // For items without lens config, merge by product ID
-            const existingItem = currentItems.find(item =>
-                ((item._id && item._id === product._id) || (item.id && item.id === product.id)) && !item.lensConfig
+            const existing = currentItems.find(
+                item => isSameProduct(item, product) && (item.selectedColor || undefined) === (selectedColor || undefined) && !item.lensConfig
             )
 
-            if (existingItem) {
+            if (existing) {
                 return currentItems.map(item =>
-                    (((item._id && item._id === product._id) || (item.id && item.id === product.id)) && !item.lensConfig)
+                    isSameProduct(item, product) && (item.selectedColor || undefined) === (selectedColor || undefined) && !item.lensConfig
                         ? { ...item, quantity: item.quantity + quantity }
                         : item
                 )
             }
 
-            // Add as new item without lens config
-            return [...currentItems, { ...product, quantity, selectedColor, selectedColorPrice, lensConfig }]
+            return [...currentItems, { ...product, quantity, selectedColor, selectedColorPrice }]
         })
 
-        // Sync with server if logged in
+        if (options.openDrawer !== false) {
+            setIsCartOpen(true)
+        }
+
         if (token) {
             try {
                 const response = await fetch(`${API_URL}/users/cart`, {
@@ -200,28 +237,16 @@ export const CartProvider = ({ children }: CartProviderProps) => {
                         Authorization: `Bearer ${token}`,
                     },
                     body: JSON.stringify({
-                        productId: product._id || product.id,
+                        productId: product._id || product.id || product.legacyId,
                         quantity,
                         selectedColor,
                     }),
                 })
 
                 if (!response.ok) {
-                    const data = await response.json()
+                    const data = await response.json().catch(() => ({}))
                     if (data.insufficientStock) {
-                        // Revert local state change
-                        setItems(currentItems => {
-                            if (existingItem) {
-                                return currentItems.map(item =>
-                                    ((item._id && item._id === product._id) || (item.id && item.id === product.id))
-                                        ? { ...item, quantity: item.quantity - quantity }
-                                        : item
-                                )
-                            }
-                            return currentItems.filter(item =>
-                                !((item._id && item._id === product._id) || (item.id && item.id === product.id))
-                            )
-                        })
+                        setItems(previousItems)
                         return { success: false, message: data.message, availableStock: data.availableStock }
                     }
                 }
@@ -236,15 +261,13 @@ export const CartProvider = ({ children }: CartProviderProps) => {
     const removeFromCart = async (productId: number | string, cartItemId?: string) => {
         const token = getToken()
 
-        // Update local state - use cartItemId if provided (for lens config items)
         setItems(currentItems => currentItems.filter(item => {
             if (cartItemId && item.cartItemId) {
                 return item.cartItemId !== cartItemId
             }
-            return (typeof productId === 'string' ? item._id !== productId : item.id !== productId) || !!item.cartItemId
+            return !matchesProductId(item, productId) || !!item.cartItemId
         }))
 
-        // Sync with server if logged in (only for non-lens-config items)
         if (token && !cartItemId) {
             try {
                 await fetch(`${API_URL}/users/cart/${productId}`, {
@@ -259,55 +282,49 @@ export const CartProvider = ({ children }: CartProviderProps) => {
         }
     }
 
-    const updateQuantity = async (productId: number | string, quantity: number, cartItemId?: string): Promise<{ success: boolean; message?: string; availableStock?: number }> => {
+    const updateQuantity = async (
+        productId: number | string,
+        quantity: number,
+        cartItemId?: string
+    ): Promise<{ success: boolean; message?: string; availableStock?: number }> => {
         const token = getToken()
 
         if (quantity <= 0) {
-            removeFromCart(productId, cartItemId)
+            await removeFromCart(productId, cartItemId)
             return { success: true }
         }
 
-        // Find the item to get product details for stock check
-        const item = items.find(item => {
-            if (cartItemId && item.cartItemId) {
-                return item.cartItemId === cartItemId
+        const item = items.find(i => {
+            if (cartItemId && i.cartItemId) {
+                return i.cartItemId === cartItemId
             }
-            return (typeof productId === 'string' ? item._id === productId : item.id === productId) && !item.cartItemId
+            return matchesProductId(i, productId) && !i.cartItemId
         })
 
         if (item) {
-            // Calculate available stock
-            let availableStock = 0
-            if (item.selectedColor && item.colors && item.colors.length > 0) {
-                const colorVariant = item.colors.find(c => c.name === item.selectedColor)
-                availableStock = colorVariant?.quantity || 0
-            } else {
-                availableStock = item.stock || 0
-            }
-
-            // Check if requested quantity exceeds stock
+            const availableStock = getAvailableStock(item, item.selectedColor)
             if (quantity > availableStock) {
                 return {
                     success: false,
                     message: `Only ${availableStock} available in stock.`,
-                    availableStock
+                    availableStock,
                 }
             }
         }
 
-        // Update local state - use cartItemId if provided
+        const previousItems = items
+
         setItems(currentItems =>
-            currentItems.map(item => {
-                if (cartItemId && item.cartItemId) {
-                    return item.cartItemId === cartItemId ? { ...item, quantity } : item
+            currentItems.map(i => {
+                if (cartItemId && i.cartItemId) {
+                    return i.cartItemId === cartItemId ? { ...i, quantity } : i
                 }
-                return ((typeof productId === 'string' ? item._id === productId : item.id === productId) && !item.cartItemId)
-                    ? { ...item, quantity }
-                    : item
+                return matchesProductId(i, productId) && !i.cartItemId
+                    ? { ...i, quantity }
+                    : i
             })
         )
 
-        // Sync with server if logged in (only for non-lens-config items)
         if (token && !cartItemId) {
             try {
                 const response = await fetch(`${API_URL}/users/cart/${productId}`, {
@@ -320,16 +337,9 @@ export const CartProvider = ({ children }: CartProviderProps) => {
                 })
 
                 if (!response.ok) {
-                    const data = await response.json()
+                    const data = await response.json().catch(() => ({}))
                     if (data.insufficientStock) {
-                        // Revert to previous quantity
-                        setItems(currentItems =>
-                            currentItems.map(item =>
-                                (typeof productId === 'string' ? item._id === productId : item.id === productId)
-                                    ? { ...item, quantity: item.quantity }
-                                    : item
-                            )
-                        )
+                        setItems(previousItems)
                         return { success: false, message: data.message, availableStock: data.availableStock }
                     }
                 }
@@ -343,10 +353,8 @@ export const CartProvider = ({ children }: CartProviderProps) => {
 
     const clearCart = async () => {
         const token = getToken()
-
         setItems([])
 
-        // Sync with server if logged in
         if (token) {
             try {
                 await fetch(`${API_URL}/users/cart`, {
@@ -368,15 +376,6 @@ export const CartProvider = ({ children }: CartProviderProps) => {
         return sum + (itemPrice + lensPrice) * item.quantity
     }, 0)
 
-    // Helper function to get available stock for a product
-    const getAvailableStock = (product: Product, selectedColor?: string): number => {
-        if (selectedColor && product.colors && product.colors.length > 0) {
-            const colorVariant = product.colors.find(c => c.name === selectedColor)
-            return colorVariant?.quantity || 0
-        }
-        return product.stock || 0
-    }
-
     return (
         <CartContext.Provider
             value={{
@@ -389,7 +388,10 @@ export const CartProvider = ({ children }: CartProviderProps) => {
                 totalPrice,
                 syncCartWithServer,
                 loading,
-                getAvailableStock
+                getAvailableStock,
+                isCartOpen,
+                openCart,
+                closeCart,
             }}
         >
             {children}

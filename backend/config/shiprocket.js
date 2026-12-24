@@ -224,10 +224,12 @@ export const createShiprocketOrder = async (order, pickupAddress = null) => {
     // Generate unique order ID with timestamp to avoid duplicates
     const uniqueOrderId = `${order._id.toString()}-${Date.now()}`;
 
-    // Calculate subtotal from items
+    // Calculate subtotal and total parcel weight (min 0.5 kg)
     const calculatedSubtotal = order.items.reduce((sum, item) => {
         return sum + (parseFloat(item.price) * (item.quantity || 1));
     }, 0);
+    const totalUnits = order.items.reduce((sum, item) => sum + (parseInt(item.quantity, 10) || 1), 0);
+    const parcelWeightKg = Math.max(0.5, Number((totalUnits * 0.3).toFixed(2)));
 
     const orderData = {
         // Order identification
@@ -274,11 +276,11 @@ export const createShiprocketOrder = async (order, pickupAddress = null) => {
         transaction_charges: 0,
         total_discount: 0,
 
-        // Package dimensions (default for eyewear)
+        // Package dimensions (default for ayurvedic products)
         length: 15,
         breadth: 10,
         height: 5,
-        weight: 0.5
+        weight: parcelWeightKg
     };
 
     console.log('Creating Shiprocket order:', {

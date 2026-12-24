@@ -1,322 +1,80 @@
-import mongoose from 'mongoose';
+import { createPgModel } from '../db/pgModel.js';
 
-const orderSchema = new mongoose.Schema({
-    userId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'User'
+const Order = createPgModel({
+    modelName: 'Order',
+    tableName: 'orders',
+    fieldMap: {
+        orderNumber: 'order_number',
+        userId: 'user_id',
+        customerName: 'customer_name',
+        customerEmail: 'customer_email',
+        customerPhone: 'customer_phone',
+        items: 'items',
+        totalAmount: 'total_amount',
+        subtotal: 'subtotal',
+        shippingFee: 'shipping_fee',
+        discount: 'discount',
+        couponCode: 'coupon_code',
+        status: 'status',
+        shippingAddress: 'shipping_address',
+        paymentMethod: 'payment_method',
+        upiPaymentStatus: 'upi_payment_status',
+        upiUtr: 'upi_utr',
+        upiScreenshotUrl: 'upi_screenshot_url',
+        upiUtrSubmittedAt: 'upi_utr_submitted_at',
+        upiVerifiedAt: 'upi_verified_at',
+        upiVerifiedBy: 'upi_verified_by',
+        upiRejectedAt: 'upi_rejected_at',
+        upiRejectedBy: 'upi_rejected_by',
+        upiRejectionReason: 'upi_rejection_reason',
+        paymentStatus: 'payment_status',
+        paymentId: 'payment_id',
+        razorpayOrderId: 'razorpay_order_id',
+        razorpayPaymentId: 'razorpay_payment_id',
+        razorpaySignature: 'razorpay_signature',
+        refundStatus: 'refund_status',
+        refundId: 'refund_id',
+        refundAmount: 'refund_amount',
+        refundInitiatedAt: 'refund_initiated_at',
+        refundCompletedAt: 'refund_completed_at',
+        refundNotes: 'refund_notes',
+        paymentToken: 'payment_token',
+        paymentTokenExpires: 'payment_token_expires',
+        stockReserved: 'stock_reserved',
+        stockDeductedAt: 'stock_deducted_at',
+        notes: 'notes',
+        adminNotes: 'admin_notes',
+        emailsSent: 'emails_sent',
+        hiddenFromUser: 'hidden_from_user',
+        webhookEvents: 'webhook_events',
+        paymentTimeline: 'payment_timeline',
+        shiprocket: 'shiprocket',
+        createdAt: 'created_at',
+        updatedAt: 'updated_at',
     },
-    customerName: {
-        type: String,
-        required: true
+    jsonbFields: ['items', 'shippingAddress', 'emailsSent', 'webhookEvents', 'paymentTimeline', 'shiprocket'],
+    numberFields: ['totalAmount', 'subtotal', 'shippingFee', 'discount', 'refundAmount'],
+    defaults: {
+        customerEmail: '',
+        items: [],
+        subtotal: 0,
+        shippingFee: 0,
+        discount: 0,
+        status: 'pending',
+        shippingAddress: {},
+        paymentMethod: 'upi',
+        paymentStatus: 'pending',
+        refundStatus: 'not_applicable',
+        stockReserved: false,
+        emailsSent: {},
+        hiddenFromUser: false,
+        webhookEvents: [],
+        paymentTimeline: [],
+        shiprocket: { shipmentStatus: 'not_created', trackingHistory: [] },
     },
-    customerEmail: {
-        type: String,
-        required: true
+    populates: {
+        'items.product': { model: 'Product' },
     },
-    customerPhone: {
-        type: String
-    },
-    items: [{
-        product: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: 'Product',
-            required: true
-        },
-        productName: String,
-        productImage: String,
-        quantity: {
-            type: Number,
-            required: true,
-            min: 1
-        },
-        price: {
-            type: Number,
-            required: true
-        },
-        selectedColor: String,
-        // Lens configuration for glasses
-        lensConfig: {
-            lensType: {
-                type: String,
-                enum: ['withPower', 'zeroPower', 'frameOnly']
-            },
-            powerType: {
-                type: String,
-                enum: ['antiGlare', 'blueBlock', 'photochromic', 'colour']
-            },
-            lensColor: String,
-            powerRange: {
-                type: String,
-                enum: ['upto5', 'upto10']
-            },
-            prescription: {
-                rightEye: {
-                    sph: String,
-                    cyl: String,
-                    axis: String
-                },
-                leftEye: {
-                    sph: String,
-                    cyl: String,
-                    axis: String
-                }
-            },
-            prescriptionMethod: {
-                type: String,
-                enum: ['upload', 'manual', 'emailLater']
-            },
-            prescriptionFile: String,
-            lensPrice: {
-                type: Number,
-                default: 0
-            }
-        }
-    }],
-    totalAmount: {
-        type: Number,
-        required: true
-    },
-    status: {
-        type: String,
-        enum: ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'],
-        default: 'pending'
-    },
-    shippingAddress: {
-        name: String,
-        phone: String,
-        street: String,
-        landmark: String, // Optional landmark for better delivery
-        city: String,
-        state: String,
-        zipCode: String, // Shiprocket uses pincode
-        pincode: String, // Alias for zipCode - Shiprocket compatible
-        country: {
-            type: String,
-            default: 'India'
-        }
-    },
-    paymentMethod: {
-        type: String,
-        enum: ['card', 'paypal', 'cash', 'demo', 'razorpay', 'cod'],
-        default: 'razorpay'
-    },
-    paymentStatus: {
-        type: String,
-        enum: ['pending', 'paid', 'failed', 'refunded'],
-        default: 'pending'
-    },
-    paymentId: {
-        type: String
-    },
-    // Razorpay specific fields
-    razorpayOrderId: {
-        type: String
-    },
-    razorpayPaymentId: {
-        type: String
-    },
-    razorpaySignature: {
-        type: String
-    },
-    // Refund tracking fields
-    refundStatus: {
-        type: String,
-        enum: ['not_applicable', 'pending', 'processing', 'completed', 'failed'],
-        default: 'not_applicable'
-    },
-    refundId: {
-        type: String
-    },
-    refundAmount: {
-        type: Number
-    },
-    refundInitiatedAt: {
-        type: Date
-    },
-    refundCompletedAt: {
-        type: Date
-    },
-    refundNotes: {
-        type: String
-    },
-    // Payment token for accessing order via link (valid for limited time)
-    paymentToken: {
-        type: String
-    },
-    paymentTokenExpires: {
-        type: Date
-    },
-    // Stock reservation flag
-    stockReserved: {
-        type: Boolean,
-        default: false
-    },
-    // Track when stock was deducted
-    stockDeductedAt: {
-        type: Date
-    },
-    notes: String,
-    // Admin notes
-    adminNotes: String,
-    // Email notification tracking
-    emailsSent: {
-        orderReceived: { type: Boolean, default: false },
-        orderConfirmed: { type: Boolean, default: false },
-        orderProcessing: { type: Boolean, default: false },
-        orderShipped: { type: Boolean, default: false },
-        orderDelivered: { type: Boolean, default: false },
-        orderCancelled: { type: Boolean, default: false },
-        billGenerated: { type: Boolean, default: false }
-    },
-    // Soft delete for user - order hidden from user but visible to admin
-    hiddenFromUser: {
-        type: Boolean,
-        default: false
-    },
-    // Razorpay webhook events tracking
-    webhookEvents: [{
-        event: String,
-        timestamp: Date,
-        paymentId: String,
-        refundId: String,
-        amount: Number,
-        errorCode: String,
-        errorDescription: String,
-        reason: String,
-        speed: String
-    }],
-    // Detailed payment timeline for customer-facing display (like Razorpay dashboard)
-    paymentTimeline: [{
-        event: {
-            type: String,
-            enum: ['payment_created', 'payment_authorized', 'payment_captured', 'payment_failed',
-                'settlement_processed', 'refund_created', 'refund_processed', 'refund_failed'],
-            required: true
-        },
-        title: String,
-        description: String,
-        timestamp: Date,
-        completed: {
-            type: Boolean,
-            default: false
-        },
-        // Additional details
-        details: {
-            paymentId: String,
-            refundId: String,
-            settlementId: String,
-            amount: Number,
-            netAmount: Number,
-            method: String,
-            bank: String,
-            vpa: String,
-            wallet: String,
-            cardLast4: String,
-            utr: String,
-            arn: String,
-            errorCode: String,
-            errorDescription: String
-        }
-    }],
-    // Shiprocket shipment tracking fields
-    shiprocket: {
-        orderId: {
-            type: Number
-        },
-        shipmentId: {
-            type: Number
-        },
-        awbCode: {
-            type: String
-        },
-        courierCompanyId: {
-            type: Number
-        },
-        courierName: {
-            type: String
-        },
-        pickupScheduledDate: {
-            type: Date
-        },
-        pickupTokenNumber: {
-            type: String
-        },
-        labelUrl: {
-            type: String
-        },
-        manifestUrl: {
-            type: String
-        },
-        invoiceUrl: {
-            type: String
-        },
-        // Current shipment status
-        shipmentStatus: {
-            type: String,
-            enum: [
-                'not_created',
-                'new',           // Shiprocket status: NEW
-                'created',       // When order is first created in Shiprocket
-                'awb_assigned',
-                'label_generated',
-                'pickup_scheduled',
-                'pickup_queued',
-                'pickup_generated',
-                'manifest_generated',
-                'picked_up',
-                'shipped',
-                'in_transit',
-                'out_for_delivery',
-                'delivered',
-                'rto_initiated',
-                'rto_in_transit',
-                'rto_delivered',
-                'cancelled',
-                'undelivered',
-                'lost',
-                'damaged',
-                'pending',
-                'processing'
-            ],
-            default: 'not_created'
-        },
-        shipmentStatusId: {
-            type: Number
-        },
-        estimatedDeliveryDate: {
-            type: Date
-        },
-        // Tracking history
-        trackingHistory: [{
-            date: Date,
-            status: String,
-            statusCode: String,
-            activity: String,
-            location: String,
-            srStatus: String,
-            srStatusLabel: String
-        }],
-        // Last tracking update
-        lastTrackedAt: {
-            type: Date
-        },
-        // Webhook data
-        lastWebhookUpdate: {
-            type: Date
-        }
-    }
-}, {
-    timestamps: true
 });
-
-// Index for payment token lookups
-orderSchema.index({ paymentToken: 1 });
-orderSchema.index({ razorpayOrderId: 1 });
-// Index for Shiprocket lookups
-orderSchema.index({ 'shiprocket.orderId': 1 });
-orderSchema.index({ 'shiprocket.awbCode': 1 });
-orderSchema.index({ 'shiprocket.shipmentId': 1 });
-
-const Order = mongoose.model('Order', orderSchema);
 
 export default Order;

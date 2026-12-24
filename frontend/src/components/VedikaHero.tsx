@@ -47,7 +47,10 @@ function SaffronBotanicalAmbient() {
             color: string
         }
 
-        const particles: Particle[] = Array.from({ length: 36 }, (_, i) => ({
+        const isSmallScreen = window.innerWidth < 768
+        const particleCount = isSmallScreen ? 18 : 36
+
+        const particles: Particle[] = Array.from({ length: particleCount }, (_, i) => ({
             type: i % 3 === 0 ? 'strand' : 'glow',
             x: Math.random() * (W || 1200),
             y: Math.random() * (H || 800),
@@ -149,6 +152,17 @@ export const VedikaHero: React.FC = () => {
 
     /* ── 1. Preloader Progression (1–100%) ── */
     useEffect(() => {
+        if (!preloaderDone) {
+            document.body.style.overflow = 'hidden'
+        } else {
+            document.body.style.overflow = ''
+        }
+        return () => {
+            document.body.style.overflow = ''
+        }
+    }, [preloaderDone])
+
+    useEffect(() => {
         const timer = setInterval(() => {
             setPct((prev) => {
                 if (prev >= 100) {
@@ -171,20 +185,21 @@ export const VedikaHero: React.FC = () => {
                     duration: 1.15,
                     ease: 'expo.inOut',
                     onStart: () => {
+                        const isPhone = window.innerWidth < 768
                         // Smooth animation: Jar glides up gracefully from below as curtain rises
                         if (jarWrapperRef.current) {
                             gsap.fromTo(
                                 jarWrapperRef.current,
-                                { scale: 0.72, y: 90, opacity: 0, filter: 'blur(16px)' },
-                                { scale: 1.0, y: 0, opacity: 1, filter: 'blur(0px)', duration: 1.45, delay: 0.1, ease: 'power3.out' }
+                                { scale: 0.78, y: isPhone ? 55 : 90, opacity: 0, filter: isPhone ? 'none' : 'blur(16px)' },
+                                { scale: 1.0, y: 0, opacity: 1, filter: 'blur(0px)', duration: 1.25, delay: 0.1, ease: 'power3.out' }
                             )
                         }
                         // VEDIKA heading glides gently down into view above the jar
                         if (heroHeaderRef.current) {
                             gsap.fromTo(
                                 heroHeaderRef.current,
-                                { opacity: 0, y: -28, filter: 'blur(6px)' },
-                                { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1.2, delay: 0.3, ease: 'power3.out' }
+                                { opacity: 0, y: -22, filter: isPhone ? 'none' : 'blur(6px)' },
+                                { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1.05, delay: 0.25, ease: 'power3.out' }
                             )
                         }
                         // Antique gold lid catches specular sheen sweep right as it settles
@@ -207,7 +222,10 @@ export const VedikaHero: React.FC = () => {
                             )
                         }
                     },
-                    onComplete: () => setPreloaderDone(true),
+                    onComplete: () => {
+                        setPreloaderDone(true)
+                        requestAnimationFrame(() => ScrollTrigger.refresh())
+                    },
                 })
             }
         }, 150)
@@ -221,12 +239,14 @@ export const VedikaHero: React.FC = () => {
         const stage = stageRef.current
         if (!container || !stage) return
 
-        const ctx = gsap.context(() => {
-            const isMobile = window.innerWidth < 768
+        ScrollTrigger.config({ ignoreMobileResize: true })
+        const mm = gsap.matchMedia()
 
+        const buildTimeline = (isMobile: boolean) => {
             /* Initial Setup for Scroll (Jar is settled below heading) */
             gsap.set(jarWrapperRef.current, {
                 scale: 1.0,
+                x: 0,
                 y: 0,
                 rotation: 0,
                 opacity: 1.0,
@@ -236,6 +256,7 @@ export const VedikaHero: React.FC = () => {
 
             gsap.set(jarInnerRef.current, {
                 rotateY: 0,
+                rotateX: 0,
                 transformPerspective: 1200,
             })
 
@@ -247,6 +268,7 @@ export const VedikaHero: React.FC = () => {
             gsap.set(heroHeaderRef.current, {
                 opacity: 1,
                 y: 0,
+                filter: 'blur(0px)',
             })
 
             // Watermark stays ethereal and light, never dark
@@ -264,9 +286,10 @@ export const VedikaHero: React.FC = () => {
                 if (el) {
                     gsap.set(el, {
                         opacity: 0,
-                        x: -30,
+                        x: isMobile ? 0 : -30,
+                        y: isMobile ? 16 : 0,
                         scale: 0.96,
-                        filter: 'blur(5px)',
+                        filter: isMobile ? 'none' : 'blur(5px)',
                     })
                 }
             })
@@ -283,9 +306,9 @@ export const VedikaHero: React.FC = () => {
                 scrollTrigger: {
                     trigger: container,
                     start: 'top top',
-                    end: '+=330%',
+                    end: isMobile ? '+=260%' : '+=330%',
                     pin: stage,
-                    scrub: 1.0,
+                    scrub: isMobile ? 0.8 : 1.0,
                     anticipatePin: 1,
                 },
             })
@@ -294,22 +317,21 @@ export const VedikaHero: React.FC = () => {
             tl.to(heroHeaderRef.current, {
                 opacity: 0,
                 y: -25,
-                filter: 'blur(5px)',
+                filter: isMobile ? 'none' : 'blur(5px)',
                 ease: 'power2.in',
                 duration: 0.14,
             }, 0)
 
-
             /* ── 14%–32%: 3D Turn & Gold Lid Sheen Catch ── */
             tl.to(jarInnerRef.current, {
-                rotateY: 12,
+                rotateY: isMobile ? 8 : 12,
                 rotateX: 2,
                 duration: 0.18,
                 ease: 'power1.inOut',
             }, 0.14)
 
             tl.to(jarWrapperRef.current, {
-                scale: 1.05,
+                scale: isMobile ? 1.03 : 1.05,
                 duration: 0.18,
                 ease: 'power1.inOut',
             }, 0.14)
@@ -325,20 +347,21 @@ export const VedikaHero: React.FC = () => {
                 duration: 0.05,
             }, 0.31)
 
-            /* ── 32%–46%: Product shifts smoothly to side ── */
+            /* ── 32%–46%: Product shifts smoothly (to right on desktop, to upper stage on phone) ── */
             const shiftX = isMobile ? 0 : (window.innerWidth * 0.22)
-            const shiftY = isMobile ? -50 : 0
+            const shiftY = isMobile ? -Math.round(stage.clientHeight * 0.23) : 0
 
             tl.to(jarWrapperRef.current, {
                 x: shiftX,
                 y: shiftY,
-                scale: isMobile ? 0.90 : 1.0,
+                scale: isMobile ? 0.62 : 1.0,
                 duration: 0.14,
                 ease: 'power2.out',
             }, 0.32)
 
             tl.to(jarInnerRef.current, {
-                rotateY: 4,
+                rotateY: isMobile ? 0 : 4,
+                rotateX: 0,
                 duration: 0.14,
                 ease: 'power2.out',
             }, 0.32)
@@ -357,6 +380,7 @@ export const VedikaHero: React.FC = () => {
                 tl.to(el, {
                     opacity: 1,
                     x: 0,
+                    y: 0,
                     scale: 1,
                     filter: 'blur(0px)',
                     duration: 0.08,
@@ -366,9 +390,11 @@ export const VedikaHero: React.FC = () => {
 
             /* ── 74%–100%: Jar settles with depth & saffron sweep ── */
             const deepX = isMobile ? 0 : (shiftX + 45)
+            const deepY = isMobile ? shiftY - 6 : 0
             tl.to(jarWrapperRef.current, {
                 x: deepX,
-                scale: isMobile ? 0.86 : 0.94,
+                y: deepY,
+                scale: isMobile ? 0.58 : 0.94,
                 rotation: 2,
                 duration: 0.22,
                 ease: 'power1.inOut',
@@ -389,14 +415,21 @@ export const VedikaHero: React.FC = () => {
 
             // Soft transition out toward next section
             tl.to(valuesListRef.current, {
-                opacity: 0.6,
+                opacity: isMobile ? 0.85 : 0.6,
                 duration: 0.12,
                 ease: 'power1.in',
             }, 0.90)
+        }
 
-        }, containerRef)
+        mm.add('(min-width: 768px)', () => {
+            buildTimeline(false)
+        })
 
-        return () => ctx.revert()
+        mm.add('(max-width: 767px)', () => {
+            buildTimeline(true)
+        })
+
+        return () => mm.revert()
     }, [preloaderDone])
 
     return (
@@ -404,7 +437,7 @@ export const VedikaHero: React.FC = () => {
             {/* ── 1%–100% Luxury Loading Page ── */}
             <div
                 ref={preloaderRef}
-                className="fixed inset-0 z-[100] flex flex-col items-center justify-between py-12 px-8 select-none"
+                className={`fixed inset-0 z-[100] flex flex-col items-center justify-between py-10 px-5 sm:py-12 sm:px-8 select-none ${preloaderDone ? 'pointer-events-none hidden' : ''}`}
                 style={{
                     background: 'radial-gradient(ellipse at 50% 30%, #F9F2E7 0%, #F5ECE0 60%, #EBDCC8 100%)',
                     willChange: 'transform',
@@ -444,15 +477,13 @@ export const VedikaHero: React.FC = () => {
             </div>
 
             {/* ── Scroll Container (Normal comfortable viewing pace) ── */}
-            <div ref={containerRef} className="relative w-full" style={{ height: '380vh' }}>
+            <div ref={containerRef} className="relative w-full h-[300vh] md:h-[380vh]">
 
                 {/* ── Pinned Viewport Stage ── */}
                 <div
                     ref={stageRef}
-                    className="relative w-full overflow-hidden select-none"
+                    className="relative w-full h-[100svh] min-h-[540px] sm:min-h-[640px] overflow-hidden select-none"
                     style={{
-                        height: '100svh',
-                        minHeight: 640,
                         backgroundColor: '#FAF5EE',
                     }}
                 >
@@ -514,15 +545,15 @@ export const VedikaHero: React.FC = () => {
                         </span>
                     </div>
 
-                    {/* ── HERO HEADER (Clearly visible above thae image) ── */}
+                    {/* ── HERO HEADER (Clearly visible above the image) ── */}
                     <div
                         ref={heroHeaderRef}
-                        className="absolute top-[12%] sm:top-[13%] md:top-[14%] inset-x-0 z-[25] flex flex-col items-center text-center pointer-events-none px-6"
+                        className="absolute top-[74px] sm:top-[13%] md:top-[14%] inset-x-0 z-[25] flex flex-col items-center text-center pointer-events-none px-6"
                         style={{ willChange: 'transform, opacity, filter' }}
                     >
                         <h1
                             className="font-serif text-[#191614] tracking-[0.16em] uppercase font-light leading-none"
-                            style={{ fontSize: 'clamp(36px, 5vw, 68px)' }}
+                            style={{ fontSize: 'clamp(34px, 5vw, 68px)' }}
                         >
                             VEDIKA
                         </h1>
@@ -535,41 +566,39 @@ export const VedikaHero: React.FC = () => {
                         </p>
                     </div>
 
-                    {/* ── VALUES (Headings Only, Enter on Left Side on Scroll) ── */}
+                    {/* ── VALUES (Bottom stack on phone, Left column on desktop) ── */}
                     <div
                         ref={valuesListRef}
-                        className="absolute z-[30] pointer-events-none left-[4%] md:left-[7%] lg:left-[9%] top-1/2 -translate-y-1/2 max-w-[340px] md:max-w-[420px]"
+                        className="absolute z-[30] pointer-events-none left-4 right-4 bottom-[9%] top-auto md:bottom-auto md:right-auto md:left-[7%] lg:left-[9%] md:top-1/2 md:-translate-y-1/2 md:max-w-[420px]"
                         style={{ opacity: 0, willChange: 'opacity' }}
                     >
-                        <div className="mb-4">
+                        <div className="mb-2.5 md:mb-4 text-center md:text-left">
                             <span className="text-[9px] uppercase tracking-[0.28em] text-[#87322A] font-bold">
                                 OUR CORE FOUNDATION
                             </span>
                             <h2
-                                className="font-serif text-[#191614] font-light leading-tight mt-1"
-                                style={{ fontSize: 'clamp(20px, 2.2vw, 30px)' }}
+                                className="font-serif text-[#191614] font-light leading-tight mt-0.5 md:mt-1"
+                                style={{ fontSize: 'clamp(19px, 2.2vw, 30px)' }}
                             >
                                 Conscious Formulations
                             </h2>
-                            <div className="w-12 h-[1.5px] bg-[#C69745]/70 mt-2" />
+                            <div className="w-12 h-[1.5px] bg-[#C69745]/70 mt-1.5 md:mt-2 mx-auto md:mx-0" />
                         </div>
 
-                        <div className="flex flex-col gap-2.5 md:gap-3.5">
+                        <div className="flex flex-col gap-1.5 sm:gap-2 md:gap-3.5">
                             {VALUES.map((item, index) => (
                                 <div
                                     key={item.id}
                                     ref={(el) => { valueRowRefs.current[index] = el }}
-                                    className="flex items-center px-4 py-3 rounded-xl border border-[#C69745]/25 bg-[#FAF5EE]/85 backdrop-blur-md shadow-[0_4px_22px_rgba(135,50,42,0.07)] hover:border-[#C69745]/45 transition-colors"
+                                    className="flex items-center justify-center md:justify-start px-3.5 py-2 sm:py-2.5 md:px-4 md:py-3 rounded-xl border border-[#C69745]/25 bg-[#FAF5EE]/90 backdrop-blur-md shadow-[0_4px_22px_rgba(135,50,42,0.07)] hover:border-[#C69745]/45 transition-colors"
                                     style={{
                                         opacity: 0,
-                                        transform: 'translateX(-30px)',
-                                        filter: 'blur(5px)',
                                         willChange: 'transform, opacity, filter',
                                     }}
                                 >
                                     <h3
                                         className="font-serif text-[#191614] font-medium leading-snug tracking-tight"
-                                        style={{ fontSize: 'clamp(15px, 1.4vw, 20px)' }}
+                                        style={{ fontSize: 'clamp(14px, 1.4vw, 20px)' }}
                                     >
                                         {item.title}
                                     </h3>
@@ -581,16 +610,14 @@ export const VedikaHero: React.FC = () => {
                     {/* ── HERO PRODUCT (Sized proportionally, overlapping below the VEDIKA heading) ── */}
                     <div
                         ref={jarWrapperRef}
-                        className="absolute inset-0 z-[15] flex items-center justify-center pt-28 sm:pt-32 md:pt-36 pointer-events-none"
+                        className="absolute inset-0 z-[15] flex items-center justify-center pt-20 sm:pt-28 md:pt-36 pointer-events-none"
                         style={{ willChange: 'transform, opacity, filter' }}
                     >
                         {/* Scaled container that elegantly overlaps below the heading */}
                         <div
                             ref={jarInnerRef}
-                            className="relative flex items-center justify-center"
+                            className="relative flex items-center justify-center w-[clamp(220px,62vw,320px)] md:w-[clamp(320px,45vw,680px)] max-w-[88vw]"
                             style={{
-                                width: 'clamp(300px, 45vw, 680px)',
-                                maxWidth: '90vw',
                                 willChange: 'transform',
                             }}
                         >
@@ -646,14 +673,14 @@ export const VedikaHero: React.FC = () => {
 
                     {/* ── Bottom Scroll Indicator ── */}
                     <div
-                        className="absolute bottom-6 left-1/2 -translate-x-1/2 z-[40] flex flex-col items-center gap-2 pointer-events-none"
+                        className="absolute bottom-3 sm:bottom-6 left-1/2 -translate-x-1/2 z-[40] flex flex-col items-center gap-1.5 sm:gap-2 pointer-events-none"
                         aria-hidden="true"
                     >
-                        <span className="text-[9px] uppercase tracking-[0.32em] text-[#87322A]/75 font-semibold">
+                        <span className="text-[9px] uppercase tracking-[0.32em] text-[#87322A]/75 font-semibold whitespace-nowrap">
                             Scroll to explore
                         </span>
                         <div
-                            className="w-px h-8 rounded-full"
+                            className="w-px h-5 sm:h-8 rounded-full"
                             style={{
                                 background: 'linear-gradient(to bottom, rgba(135,50,42,0.7), transparent)',
                                 animation: 'heroScrollPulse 1.9s ease-in-out infinite',

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
-import { Instagram, Youtube, Mail, Sparkles } from 'lucide-react'
+import { Instagram, Youtube, Mail, Phone, Sparkles } from 'lucide-react'
 
 const socialLinks = [
     { icon: Instagram, href: 'https://www.instagram.com/vedika_pure_ayur?stkn=emRzOTlkMHpudnVv', label: 'Instagram' },
@@ -71,18 +71,18 @@ export const Footer = () => {
                                 Welcome to the Vedika circle. Your ritual guide is on its way.
                             </motion.p>
                         ) : (
-                            <form onSubmit={handleSubscribe} className="flex w-full lg:w-auto">
+                            <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row w-full lg:w-auto gap-2.5 sm:gap-0">
                                 <input
                                     type="email"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     placeholder="Enter your email address"
-                                    className="flex-1 lg:w-[320px] px-5 py-3.5 bg-white/5 border border-[#C69745]/30 text-white placeholder:text-white/40 text-sm outline-none focus:border-[#C69745] transition-colors rounded-l-xl"
+                                    className="flex-1 lg:w-[320px] px-4 sm:px-5 py-3.5 bg-white/5 border border-[#C69745]/30 text-white placeholder:text-white/40 text-base sm:text-sm outline-none focus:border-[#C69745] transition-colors rounded-xl sm:rounded-l-xl sm:rounded-r-none"
                                     required
                                 />
                                 <button
                                     type="submit"
-                                    className="px-6 py-3.5 bg-[#C69745] text-[#191614] text-[12px] font-semibold tracking-[0.15em] uppercase hover:bg-[#FAF5EE] transition-colors shrink-0 rounded-r-xl"
+                                    className="px-6 py-3.5 bg-[#C69745] text-[#191614] text-[12px] font-semibold tracking-[0.15em] uppercase hover:bg-[#FAF5EE] transition-colors shrink-0 rounded-xl sm:rounded-r-xl sm:rounded-l-none"
                                 >
                                     Subscribe
                                 </button>
@@ -186,16 +186,19 @@ export const Footer = () => {
             {/* Bottom Bar */}
             <div className="border-t border-white/10">
                 <div className="max-w-[1400px] mx-auto px-5 sm:px-8 lg:px-10 py-6">
-                    <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <div className="flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left">
                         <p className="text-xs text-[#FAF5EE]/40 font-light">
                             © 2026 VEDIKA Ayurveda. Ancient Ayurvedic wisdom. Modern beauty rituals. All rights reserved.
                         </p>
-                        <div className="flex items-center gap-6 text-xs text-[#FAF5EE]/40">
-                            <Link to="/privacy" className="hover:text-[#C69745] transition-colors">Purity Pledge</Link>
-                            <Link to="/terms" className="hover:text-[#C69745] transition-colors">Terms of Care</Link>
-                            <a href="mailto:care@vedikaayurveda.com" className="flex items-center gap-1 hover:text-[#C69745] transition-colors">
-                                <Mail className="h-3 w-3" />
-                                care@vedikaayurveda.com
+                        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-[#FAF5EE]/40">
+                            <Link to="/contact" className="hover:text-[#C69745] transition-colors">Client Care</Link>
+                            <a href="tel:+919380164882" className="flex items-center gap-1.5 hover:text-[#C69745] transition-colors">
+                                <Phone className="h-3 w-3 shrink-0" />
+                                <span>+91 93801 64882</span>
+                            </a>
+                            <a href="mailto:pureayurvedicvedika@gmail.com" className="flex items-center gap-1.5 hover:text-[#C69745] transition-colors break-all">
+                                <Mail className="h-3 w-3 shrink-0" />
+                                <span>pureayurvedicvedika@gmail.com</span>
                             </a>
                         </div>
                     </div>

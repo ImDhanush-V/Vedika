@@ -1,4 +1,5 @@
 import Order from '../models/Order.js';
+import { isValidId } from '../db/idUtils.js';
 import { sendOrderStatusEmail } from '../config/email.js';
 import dotenv from 'dotenv';
 
@@ -88,13 +89,13 @@ export const handleShipmentWebhook = async (req, res) => {
         }
 
         // Find order by Shiprocket order ID, AWB code, or extracted MongoDB ID
-        let order = await Order.findOne({
-            $or: [
-                { 'shiprocket.orderId': sr_order_id },
-                ...(awb ? [{ 'shiprocket.awbCode': awb }] : []),
-                ...(mongoOrderId ? [{ _id: mongoOrderId }] : [])
-            ]
-        });
+        const orConditions = [
+            { 'shiprocket.orderId': sr_order_id },
+            ...(awb ? [{ 'shiprocket.awbCode': awb }] : []),
+            ...(mongoOrderId && isValidId(mongoOrderId) ? [{ _id: mongoOrderId }] : []),
+            ...(order_id ? [{ orderNumber: order_id }] : []),
+        ];
+        let order = await Order.findOne({ $or: orConditions });
 
         if (!order) {
             console.log(`⚠️ Order not found for SR Order ID: ${sr_order_id}, AWB: ${awb || 'N/A'}, MongoDB ID: ${mongoOrderId || 'N/A'}`);

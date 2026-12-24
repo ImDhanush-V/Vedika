@@ -590,11 +590,24 @@ export const validateReview = [
 ];
 
 /**
- * MongoDB ID parameter validation
+ * PostgreSQL UUID parameter validation
  */
 export const validateMongoId = [
     param('id')
-        .isMongoId().withMessage('Invalid ID format'),
+        .isUUID().withMessage('Invalid ID format'),
+
+    handleValidationErrors
+];
+
+/**
+ * Flexible product identifier validation (supports MongoId, numeric legacyId, or theme slug)
+ */
+export const validateProductIdentifier = [
+    param('id')
+        .trim()
+        .notEmpty().withMessage('Product identifier is required')
+        .isLength({ min: 1, max: 100 }).withMessage('Invalid product identifier')
+        .matches(/^[a-zA-Z0-9_-]+$/).withMessage('Product identifier contains invalid characters'),
 
     handleValidationErrors
 ];
@@ -654,7 +667,13 @@ export const validateSearch = [
 export const validateCartItem = [
     body('productId')
         .notEmpty().withMessage('Product ID is required')
-        .isMongoId().withMessage('Invalid product ID'),
+        .custom((val) => {
+            const str = String(val).trim();
+            if (!str || str.length > 100) {
+                throw new Error('Invalid product ID');
+            }
+            return true;
+        }),
 
     body('quantity')
         .optional()
@@ -912,6 +931,7 @@ export default {
     validateOrder,
     validateReview,
     validateMongoId,
+    validateProductIdentifier,
     validatePagination,
     validateSearch,
     validateCartItem,

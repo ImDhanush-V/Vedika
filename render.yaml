@@ -1,0 +1,56 @@
+services:
+  - type: web
+    name: vedika-ayurveda-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        sync: false
+      - key: REQUIRE_EMAIL_VERIFICATION
+        value: "true"
+      - key: REQUIRE_GUEST_EMAIL_OTP
+        value: "true"
+      - key: GUEST_OTP_MODE
+        value: all
+      - key: UPI_ID
+        sync: false
+      - key: UPI_DISPLAY_NAME
+        value: Vedika Ayurveda
+      - key: UPI_QR_IMAGE
+        value: /images/vedika-upi-qr.jpeg
+      - key: ENABLE_COD
+        value: "true"
+      - key: COD_MAX_AMOUNT
+        value: "5000"
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: EMAIL_ID
+        sync: false
+      - key: EMAIL_PASSWORD
+        sync: false
+      - key: SHIPROCKET_EMAIL
+        sync: false
+      - key: SHIPROCKET_PASSWORD
+        sync: false
+      - key: SHIPROCKET_PICKUP_LOCATION
+        value: Primary
+      - key: PICKUP_PINCODE
+        sync: false
+      - key: SHIPROCKET_WEBHOOK_TOKEN
+        generateValue: true

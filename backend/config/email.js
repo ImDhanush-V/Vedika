@@ -1,5 +1,13 @@
 import nodemailer from 'nodemailer';
 
+const escapeHtml = (str = '') =>
+  String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 // Create transporter
 const createTransporter = () => {
   // Check if email credentials are configured
@@ -34,9 +42,9 @@ export const sendVerificationEmail = async (email, name, token) => {
   const verificationUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/verify-email?token=${token}`;
 
   const mailOptions = {
-    from: `"Voyar Eyewear" <${process.env.EMAIL_ID}>`,
+    from: `"VEDIKA Ayurveda" <${process.env.EMAIL_ID}>`,
     to: email,
-    subject: 'Verify Your Email - Voyar Eyewear',
+    subject: 'Verify Your Email - VEDIKA Ayurveda',
     html: `
       <!DOCTYPE html>
       <html>
@@ -44,32 +52,32 @@ export const sendVerificationEmail = async (email, name, token) => {
           <style>
             body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
             .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-            .header { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-            .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
-            .button { display: inline-block; background: #f59e0b; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+            .header { background: linear-gradient(135deg, #87322A 0%, #C69745 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+            .content { background: #FAF5EE; padding: 30px; border-radius: 0 0 10px 10px; }
+            .button { display: inline-block; background: #87322A; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin: 20px 0; }
             .footer { text-align: center; margin-top: 20px; color: #6b7280; font-size: 12px; }
           </style>
         </head>
         <body>
           <div class="container">
             <div class="header">
-              <h1>Welcome to Voyar!</h1>
+              <h1>Welcome to VEDIKA!</h1>
             </div>
             <div class="content">
               <h2>Hi ${name},</h2>
-              <p>Thank you for signing up with Voyar Eyewear! We're excited to have you join our community.</p>
-              <p>To complete your registration and start shopping for premium eyewear, please verify your email address by clicking the button below:</p>
+              <p>Thank you for signing up with VEDIKA Ayurveda! We're excited to have you join our wellness community.</p>
+              <p>To complete your registration and start shopping our Ayurvedic rituals, please verify your email address by clicking the button below:</p>
               <center>
                 <a href="${verificationUrl}" class="button">Verify Email Address</a>
               </center>
               <p>Or copy and paste this link into your browser:</p>
               <p style="word-break: break-all; color: #6b7280;">${verificationUrl}</p>
               <p><strong>Note:</strong> This verification link will expire in 24 hours.</p>
-              <p>If you didn't create an account with Voyar, please ignore this email.</p>
-              <p>Best regards,<br>The Voyar Team</p>
+              <p>If you didn't create an account with VEDIKA, please ignore this email.</p>
+              <p>Best regards,<br>The VEDIKA Ayurveda Team</p>
             </div>
             <div class="footer">
-              <p>&copy; 2025 Voyar Eyewear. All rights reserved.</p>
+              <p>&copy; ${new Date().getFullYear()} VEDIKA Ayurveda. All rights reserved.</p>
             </div>
           </div>
         </body>
@@ -98,9 +106,9 @@ export const sendPasswordResetEmail = async (email, name, token) => {
   const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset-password?token=${token}`;
 
   const mailOptions = {
-    from: `"Voyar Eyewear" <${process.env.EMAIL_ID}>`,
+    from: `"VEDIKA Ayurveda" <${process.env.EMAIL_ID}>`,
     to: email,
-    subject: 'Reset Your Password - Voyar Eyewear',
+    subject: 'Reset Your Password - VEDIKA Ayurveda',
     html: `
       <!DOCTYPE html>
       <html>
@@ -108,9 +116,9 @@ export const sendPasswordResetEmail = async (email, name, token) => {
           <style>
             body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
             .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-            .header { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-            .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
-            .button { display: inline-block; background: #f59e0b; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+            .header { background: linear-gradient(135deg, #87322A 0%, #C69745 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+            .content { background: #FAF5EE; padding: 30px; border-radius: 0 0 10px 10px; }
+            .button { display: inline-block; background: #87322A; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin: 20px 0; }
             .footer { text-align: center; margin-top: 20px; color: #6b7280; font-size: 12px; }
           </style>
         </head>
@@ -121,18 +129,18 @@ export const sendPasswordResetEmail = async (email, name, token) => {
             </div>
             <div class="content">
               <h2>Hi ${name},</h2>
-              <p>You recently requested to reset your password for your Voyar account. Click the button below to reset it:</p>
+              <p>You recently requested to reset your password for your VEDIKA Ayurveda account. Click the button below to reset it:</p>
               <center>
                 <a href="${resetUrl}" class="button">Reset Password</a>
               </center>
               <p>Or copy and paste this link into your browser:</p>
               <p style="word-break: break-all; color: #6b7280;">${resetUrl}</p>
               <p><strong>Note:</strong> This password reset link will expire in 1 hour.</p>
-              <p>If you didn't request a password reset, please ignore this email or contact us if you have concerns.</p>
-              <p>Best regards,<br>The Voyar Team</p>
+              <p>If you didn't request a password reset, please ignore this email or contact us at pureayurvedicvedika@gmail.com if you have concerns.</p>
+              <p>Best regards,<br>The VEDIKA Ayurveda Team</p>
             </div>
             <div class="footer">
-              <p>&copy; 2025 Voyar Eyewear. All rights reserved.</p>
+              <p>&copy; ${new Date().getFullYear()} VEDIKA Ayurveda. All rights reserved.</p>
             </div>
           </div>
         </body>
@@ -161,9 +169,9 @@ export const sendAdminPasswordResetEmail = async (email, username, token) => {
   const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/admin/reset-password?token=${token}`;
 
   const mailOptions = {
-    from: `"Voyar Admin" <${process.env.EMAIL_ID}>`,
+    from: `"VEDIKA Admin" <${process.env.EMAIL_ID}>`,
     to: email,
-    subject: 'Admin Password Reset Request - Voyar',
+    subject: 'Admin Password Reset Request - VEDIKA Ayurveda',
     html: `
       <!DOCTYPE html>
       <html>
@@ -171,9 +179,9 @@ export const sendAdminPasswordResetEmail = async (email, username, token) => {
           <style>
             body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
             .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-            .header { background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-            .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
-            .button { display: inline-block; background: #7c3aed; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+            .header { background: linear-gradient(135deg, #87322A 0%, #C69745 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+            .content { background: #FAF5EE; padding: 30px; border-radius: 0 0 10px 10px; }
+            .button { display: inline-block; background: #87322A; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin: 20px 0; }
             .footer { text-align: center; margin-top: 20px; color: #6b7280; font-size: 12px; }
             .warning { background: #fef3c7; border: 1px solid #f59e0b; padding: 15px; border-radius: 5px; margin: 15px 0; }
           </style>
@@ -185,7 +193,7 @@ export const sendAdminPasswordResetEmail = async (email, username, token) => {
             </div>
             <div class="content">
               <h2>Hi ${username},</h2>
-              <p>A password reset was requested for your Voyar admin account. Click the button below to reset your password:</p>
+              <p>A password reset was requested for your VEDIKA Ayurveda admin account. Click the button below to reset your password:</p>
               <center>
                 <a href="${resetUrl}" class="button">Reset Admin Password</a>
               </center>
@@ -194,10 +202,10 @@ export const sendAdminPasswordResetEmail = async (email, username, token) => {
               <div class="warning">
                 <strong>⚠️ Security Notice:</strong> This link will expire in 1 hour. If you didn't request this password reset, please ignore this email and ensure your account is secure.
               </div>
-              <p>Best regards,<br>The Voyar System</p>
+              <p>Best regards,<br>The VEDIKA Ayurveda System</p>
             </div>
             <div class="footer">
-              <p>&copy; 2025 Voyar Eyewear Admin Panel. All rights reserved.</p>
+              <p>&copy; ${new Date().getFullYear()} VEDIKA Ayurveda Admin Panel. All rights reserved.</p>
             </div>
           </div>
         </body>
@@ -229,9 +237,9 @@ export const sendBillEmail = async (customerEmail, customerName, order) => {
   const total = subtotal;
 
   const mailOptions = {
-    from: `"Voyar Eyewear" <${process.env.EMAIL_ID}>`,
+    from: `"VEDIKA Ayurveda" <${process.env.EMAIL_ID}>`,
     to: customerEmail,
-    subject: `Invoice for Order #${order._id.toString().slice(-8)} - Voyar Eyewear`,
+    subject: `Invoice for Order #${order.orderNumber || order._id.toString().slice(-8)} - VEDIKA Ayurveda`,
     html: `
       <!DOCTYPE html>
       <html>
@@ -239,15 +247,15 @@ export const sendBillEmail = async (customerEmail, customerName, order) => {
           <style>
             body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
             .container { max-width: 800px; margin: 0 auto; padding: 20px; }
-            .header { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-            .invoice-details { background: #f9fafb; padding: 20px; border-radius: 0 0 10px 10px; }
+            .header { background: linear-gradient(135deg, #87322A 0%, #C69745 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+            .invoice-details { background: #FAF5EE; padding: 20px; border-radius: 0 0 10px 10px; }
             .bill-to { background: #fff; padding: 15px; border-radius: 8px; margin: 20px 0; border: 1px solid #e5e7eb; }
             .items-table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-            .items-table th { background: #f59e0b; color: white; padding: 12px; text-align: left; }
+            .items-table th { background: #87322A; color: white; padding: 12px; text-align: left; }
             .items-table td { padding: 12px; border-bottom: 1px solid #e5e7eb; }
-            .total-section { background: #fff; padding: 15px; border-radius: 8px; margin: 20px 0; border: 2px solid #f59e0b; }
+            .total-section { background: #fff; padding: 15px; border-radius: 8px; margin: 20px 0; border: 2px solid #C69745; }
             .total-row { display: flex; justify-content: space-between; margin: 8px 0; }
-            .grand-total { font-size: 1.5em; font-weight: bold; color: #f59e0b; border-top: 2px solid #f59e0b; padding-top: 10px; margin-top: 10px; }
+            .grand-total { font-size: 1.5em; font-weight: bold; color: #87322A; border-top: 2px solid #C69745; padding-top: 10px; margin-top: 10px; }
             .footer { text-align: center; margin-top: 30px; color: #6b7280; font-size: 12px; padding: 20px; border-top: 1px solid #e5e7eb; }
           </style>
         </head>
@@ -255,13 +263,13 @@ export const sendBillEmail = async (customerEmail, customerName, order) => {
           <div class="container">
             <div class="header">
               <h1>INVOICE</h1>
-              <p style="margin: 10px 0;">Voyar Eyewear</p>
+              <p style="margin: 10px 0;">VEDIKA Ayurveda</p>
             </div>
             <div class="invoice-details">
               <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
                 <div>
-                  <p><strong>Invoice Number:</strong> INV-${order._id.toString().slice(-8)}</p>
-                  <p><strong>Order ID:</strong> ${order._id}</p>
+                  <p><strong>Invoice Number:</strong> INV-${order.orderNumber || order._id.toString().slice(-8)}</p>
+                  <p><strong>Order ID:</strong> ${order.orderNumber || order._id}</p>
                   <p><strong>Date:</strong> ${new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
                 </div>
                 <div style="text-align: right;">
@@ -271,12 +279,12 @@ export const sendBillEmail = async (customerEmail, customerName, order) => {
               </div>
 
               <div class="bill-to">
-                <h3 style="margin-top: 0; color: #f59e0b;">Bill To:</h3>
+                <h3 style="margin-top: 0; color: #87322A;">Bill To:</h3>
                 <p><strong>${customerName}</strong></p>
                 <p>${customerEmail}</p>
                 ${order.shippingAddress ? `
                   <p>${order.shippingAddress.street}</p>
-                  <p>${order.shippingAddress.city}, ${order.shippingAddress.state} - ${order.shippingAddress.zipCode}</p>
+                  <p>${order.shippingAddress.city}, ${order.shippingAddress.state} - ${order.shippingAddress.zipCode || order.shippingAddress.pincode || ''}</p>
                   <p>${order.shippingAddress.country}</p>
                   ${order.shippingAddress.phone ? `<p>Phone: ${order.shippingAddress.phone}</p>` : ''}
                 ` : ''}
@@ -296,7 +304,7 @@ export const sendBillEmail = async (customerEmail, customerName, order) => {
                     <tr>
                       <td>
                         <strong>${item.productName}</strong>
-                        ${item.selectedColor ? `<br><small>Color: ${item.selectedColor}</small>` : ''}
+                        ${item.selectedColor ? `<br><small>Variant: ${item.selectedColor}</small>` : ''}
                       </td>
                       <td>${item.quantity}</td>
                       <td>₹${item.price.toFixed(2)}</td>
@@ -317,20 +325,20 @@ export const sendBillEmail = async (customerEmail, customerName, order) => {
                 </div>
               </div>
 
-              <div style="background: #fef3c7; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #f59e0b;">
+              <div style="background: #fef3c7; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #C69745;">
                 <p style="margin: 0;"><strong>Payment Method:</strong> ${order.paymentMethod || 'N/A'}</p>
-                ${order.paymentId ? `<p style="margin: 5px 0 0 0;"><strong>Transaction ID:</strong> ${order.paymentId}</p>` : ''}
+                ${(order.upiUtr || order.paymentId) ? `<p style="margin: 5px 0 0 0;"><strong>Transaction / UTR ID:</strong> ${order.upiUtr || order.paymentId}</p>` : ''}
               </div>
 
               <div style="margin: 20px 0; padding: 15px; background: #f0fdf4; border-radius: 8px; border-left: 4px solid #10b981;">
                 <p style="margin: 0;"><strong>Thank you for your purchase!</strong></p>
-                <p style="margin: 5px 0 0 0;">If you have any questions about this invoice, please contact us at support@voyar.com</p>
+                <p style="margin: 5px 0 0 0;">If you have any questions about this invoice, please contact us at pureayurvedicvedika@gmail.com or +91 93801 64882</p>
               </div>
             </div>
             <div class="footer">
-              <p><strong>Voyar Eyewear</strong></p>
-              <p>Premium Eyewear Collection</p>
-              <p>&copy; 2025 Voyar Eyewear. All rights reserved.</p>
+              <p><strong>VEDIKA Ayurveda</strong></p>
+              <p>Ancient Ayurvedic wisdom. Modern beauty rituals.</p>
+              <p>&copy; ${new Date().getFullYear()} VEDIKA Ayurveda. All rights reserved.</p>
             </div>
           </div>
         </body>
@@ -369,15 +377,16 @@ const getEmailTemplate = (title, headerColor, content) => `
       <div class="container">
         <div class="header">
           <h1>${title}</h1>
-          <p style="margin: 10px 0;">Voyar Eyewear</p>
+          <p style="margin: 10px 0;">VEDIKA Ayurveda</p>
         </div>
         <div class="content">
           ${content}
         </div>
         <div class="footer">
-          <p><strong>Voyar Eyewear</strong></p>
-          <p>Premium Eyewear Collection</p>
-          <p>&copy; ${new Date().getFullYear()} Voyar Eyewear. All rights reserved.</p>
+          <p><strong>VEDIKA Ayurveda</strong></p>
+          <p>Ancient Ayurvedic wisdom. Modern beauty rituals.</p>
+          <p>Email: pureayurvedicvedika@gmail.com | Phone: +91 93801 64882</p>
+          <p>&copy; ${new Date().getFullYear()} VEDIKA Ayurveda. All rights reserved.</p>
         </div>
       </div>
     </body>
@@ -396,8 +405,8 @@ export const sendOrderReceivedEmail = async (customerEmail, customerName, order)
   const itemsHtml = order.items.map(item => `
     <div style="display: flex; align-items: center; padding: 15px 0; border-bottom: 1px solid #e5e7eb;">
       <div style="flex: 1;">
-        <strong>${item.productName}</strong>
-        ${item.selectedColor ? `<br><small style="color: #6b7280;">Color: ${item.selectedColor}</small>` : ''}
+        <strong>${escapeHtml(item.productName)}</strong>
+        ${item.selectedColor ? `<br><small style="color: #6b7280;">Color: ${escapeHtml(item.selectedColor)}</small>` : ''}
         <br><small>Qty: ${item.quantity} × ₹${item.price.toFixed(2)}</small>
       </div>
       <div style="font-weight: bold; color: #f59e0b;">₹${(item.price * item.quantity).toFixed(2)}</div>
@@ -405,7 +414,7 @@ export const sendOrderReceivedEmail = async (customerEmail, customerName, order)
   `).join('');
 
   const content = `
-    <h2>Hi ${customerName},</h2>
+    <h2>Hi ${escapeHtml(customerName)},</h2>
     <p>Thank you for your order! We've received your order and it's being processed.</p>
     
     <div style="background: #d1fae5; padding: 15px; border-radius: 8px; margin: 20px 0; text-align: center;">
@@ -413,9 +422,10 @@ export const sendOrderReceivedEmail = async (customerEmail, customerName, order)
     </div>
 
     <div class="order-box">
-      <p><strong>Order ID:</strong> ${order._id}</p>
+      <p><strong>Order Number:</strong> ${escapeHtml(order.orderNumber || order._id)}</p>
       <p><strong>Order Date:</strong> ${new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-      <p><strong>Payment Status:</strong> <span style="color: #10b981; font-weight: bold;">${order.paymentStatus.toUpperCase()}</span></p>
+      <p><strong>Payment Method:</strong> ${escapeHtml((order.paymentMethod || 'upi').toUpperCase())}</p>
+      <p><strong>Payment Status:</strong> <span style="color: ${order.paymentStatus === 'paid' ? '#10b981' : '#d97706'}; font-weight: bold;">${escapeHtml(order.paymentStatus.toUpperCase())}</span></p>
     </div>
 
     <div class="order-box">
@@ -432,11 +442,11 @@ export const sendOrderReceivedEmail = async (customerEmail, customerName, order)
     ${order.shippingAddress ? `
       <div class="order-box">
         <h3 style="margin-top: 0; color: #f59e0b;">Shipping Address</h3>
-        <p><strong>${order.shippingAddress.name}</strong></p>
-        <p>${order.shippingAddress.street}</p>
-        <p>${order.shippingAddress.city}, ${order.shippingAddress.state} - ${order.shippingAddress.zipCode}</p>
-        <p>${order.shippingAddress.country}</p>
-        ${order.shippingAddress.phone ? `<p>Phone: ${order.shippingAddress.phone}</p>` : ''}
+        <p><strong>${escapeHtml(order.shippingAddress.name)}</strong></p>
+        <p>${escapeHtml(order.shippingAddress.street)}</p>
+        <p>${escapeHtml(order.shippingAddress.city)}, ${escapeHtml(order.shippingAddress.state)} - ${escapeHtml(order.shippingAddress.zipCode || order.shippingAddress.pincode)}</p>
+        <p>${escapeHtml(order.shippingAddress.country)}</p>
+        ${order.shippingAddress.phone ? `<p>Phone: ${escapeHtml(order.shippingAddress.phone)}</p>` : ''}
       </div>
     ` : ''}
 
@@ -445,15 +455,15 @@ export const sendOrderReceivedEmail = async (customerEmail, customerName, order)
     </div>
 
     <p style="color: #6b7280; font-size: 14px;">
-      We'll send you another email when your order status is updated. If you have any questions, please contact us at support@voyar.com
+      We'll send you another email when your order status is updated. If you have any questions, please contact us at pureayurvedicvedika@gmail.com or +91 93801 64882.
     </p>
   `;
 
   const mailOptions = {
-    from: `"Voyar Eyewear" <${process.env.EMAIL_ID}>`,
+    from: `"VEDIKA Ayurveda" <${process.env.EMAIL_ID}>`,
     to: customerEmail,
-    subject: `Order Confirmed! Order #${order._id.toString().slice(-8)} - Voyar Eyewear`,
-    html: getEmailTemplate('Order Confirmed! 🎉', 'linear-gradient(135deg, #10b981 0%, #059669 100%)', content),
+    subject: `Order Received! Order #${order.orderNumber || order._id.toString().slice(-8)} - VEDIKA Ayurveda`,
+    html: getEmailTemplate('Order Received! 🎉', 'linear-gradient(135deg, #87322A 0%, #C69745 100%)', content),
   };
 
   try {
@@ -496,7 +506,7 @@ export const sendOrderStatusEmail = async (customerEmail, customerName, order, n
     delivered: {
       title: 'Order Delivered! 🎉',
       color: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-      message: 'Your order has been delivered successfully. We hope you love your new eyewear!',
+      message: 'Your order has been delivered successfully. We hope you love your Ayurvedic beauty rituals!',
       icon: '🎉'
     },
     cancelled: {
@@ -556,14 +566,14 @@ export const sendOrderStatusEmail = async (customerEmail, customerName, order, n
     ` : ''}
 
     <p style="color: #6b7280; font-size: 14px;">
-      If you have any questions, please contact us at support@voyar.com
+      If you have any questions, please contact us at pureayurvedicvedika@gmail.com or +91 93801 64882.
     </p>
   `;
 
   const mailOptions = {
-    from: `"Voyar Eyewear" <${process.env.EMAIL_ID}>`,
+    from: `"VEDIKA Ayurveda" <${process.env.EMAIL_ID}>`,
     to: customerEmail,
-    subject: `${config.title} - Order #${order._id.toString().slice(-8)}`,
+    subject: `${config.title} - Order #${order.orderNumber || order._id.toString().slice(-8)}`,
     html: getEmailTemplate(config.title, config.color, content),
   };
 
@@ -612,14 +622,14 @@ export const sendPaymentFailureEmail = async (customerEmail, customerName, order
     </div>
 
     <p style="color: #6b7280; font-size: 14px;">
-      If you continue to face issues, please contact your bank or reach out to our support team at support@voyar.com
+      If you continue to face issues, please contact your bank or reach out to our support team at pureayurvedicvedika@gmail.com or +91 93801 64882.
     </p>
   `;
 
   const mailOptions = {
-    from: `"Voyar Eyewear" <${process.env.EMAIL_ID}>`,
+    from: `"VEDIKA Ayurveda" <${process.env.EMAIL_ID}>`,
     to: customerEmail,
-    subject: `Payment Failed - Voyar Eyewear`,
+    subject: `Payment Failed - VEDIKA Ayurveda`,
     html: getEmailTemplate('Payment Failed', 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)', content),
   };
 
@@ -643,30 +653,30 @@ export const send2FAOTPEmail = async (email, name, otp) => {
 
   const content = `
     <h2>Hi ${name},</h2>
-    <p>You are attempting to log in to your Voyar account. To complete the login process, please use the One-Time Password (OTP) below:</p>
+    <p>You are attempting to log in to your VEDIKA Ayurveda account. To complete the login process, please use the One-Time Password (OTP) below:</p>
     
-    <div style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; padding: 30px; text-align: center; border-radius: 10px; margin: 30px 0; font-size: 32px; font-weight: bold; letter-spacing: 8px;">
+    <div style="background: linear-gradient(135deg, #87322A 0%, #C69745 100%); color: white; padding: 30px; text-align: center; border-radius: 10px; margin: 30px 0; font-size: 32px; font-weight: bold; letter-spacing: 8px;">
       ${otp}
     </div>
 
     <p><strong>This OTP will expire in 10 minutes.</strong></p>
 
-    <div style="background: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; margin: 20px 0; border-radius: 5px;">
+    <div style="background: #fef3c7; border-left: 4px solid #C69745; padding: 15px; margin: 20px 0; border-radius: 5px;">
       <p style="margin: 0; color: #92400e;">
-        <strong>Security Notice:</strong> Never share this OTP with anyone. Voyar support will never ask for your OTP.
+        <strong>Security Notice:</strong> Never share this OTP with anyone. VEDIKA Ayurveda support will never ask for your OTP.
       </p>
     </div>
 
     <p>If you didn't attempt to log in, please secure your account immediately by changing your password.</p>
     
-    <p>Best regards,<br>The Voyar Team</p>
+    <p>Best regards,<br>The VEDIKA Ayurveda Team</p>
   `;
 
   const mailOptions = {
-    from: `"Voyar Eyewear" <${process.env.EMAIL_ID}>`,
+    from: `"VEDIKA Ayurveda" <${process.env.EMAIL_ID}>`,
     to: email,
-    subject: 'Your 2FA Login Code - Voyar Eyewear',
-    html: getEmailTemplate('Two-Factor Authentication', 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', content),
+    subject: 'Your 2FA Login Code - VEDIKA Ayurveda',
+    html: getEmailTemplate('Two-Factor Authentication', 'linear-gradient(135deg, #87322A 0%, #C69745 100%)', content),
   };
 
   try {
@@ -676,5 +686,199 @@ export const send2FAOTPEmail = async (email, name, otp) => {
     console.error('Error sending 2FA OTP email:', error);
     throw new Error('Failed to send 2FA OTP email');
   }
+};
+
+// ── Admin Notification: New UTR Submitted ──────────────────────────────────────
+/**
+ * Sends an email to the admin when a customer submits a UTR reference.
+ * The admin should then open the dashboard → Orders to verify the payment.
+ */
+export const sendAdminOrderNotification = async (order) => {
+  const transporter = createTransporter();
+
+  // Admin email: prefer ADMIN_EMAIL env, else EMAIL_ID (sender account)
+  const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_ID;
+  if (!transporter || !adminEmail) {
+    console.warn('Admin notification skipped: transporter or admin email not configured.');
+    return;
+  }
+
+  const itemsList = (order.items || []).map(item =>
+    `<tr>
+      <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">${escapeHtml(item.productName)}</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:center;">${item.quantity}</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right;">₹${(item.price * item.quantity).toFixed(2)}</td>
+    </tr>`
+  ).join('');
+
+  const dashboardUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/admin/dashboard`;
+
+  const isRazorpay = order.paymentMethod === 'razorpay';
+  const isCod = order.paymentMethod === 'cod';
+  const isUpi = !isRazorpay && !isCod;
+
+  const headerTitle = isRazorpay
+    ? 'New Paid Order (Razorpay)'
+    : isCod
+      ? 'New Cash on Delivery Order'
+      : 'New UPI Payment — Verification Required';
+
+  const introText = isRazorpay
+    ? 'A customer has completed an online payment via Razorpay. The payment is verified and the order is ready for packing & Shiprocket dispatch.'
+    : isCod
+      ? 'A customer has placed a Cash on Delivery (COD) order. Please confirm and prepare the parcel for Shiprocket COD pickup.'
+      : 'A customer has completed UPI payment and submitted their UTR reference. Please verify the payment in the Admin Dashboard.';
+
+  const paymentRefRow = isRazorpay
+    ? `<tr><td style="padding:6px 0;color:#6b7280;">Razorpay Payment ID</td><td style="padding:6px 0;font-weight:bold;color:#16a34a;">${order.razorpayPaymentId || order.paymentId || 'N/A'}</td></tr>`
+    : isCod
+      ? `<tr><td style="padding:6px 0;color:#6b7280;">Payment Method</td><td style="padding:6px 0;font-weight:bold;color:#d97706;">Cash on Delivery (Collect ₹${order.totalAmount?.toFixed(2)})</td></tr>`
+      : `<tr><td style="padding:6px 0;color:#6b7280;">UTR Reference</td><td style="padding:6px 0;font-weight:bold;color:#87322A;font-size:16px;">${order.upiUtr || 'N/A'}</td></tr>`;
+
+  const actionHtml = isUpi
+    ? `1. Open your UPI app / bank account and search for UTR: <strong>${order.upiUtr || 'N/A'}</strong><br>
+       2. Confirm the amount ₹${order.totalAmount?.toFixed(2)} is received.<br>
+       3. Go to the Admin Dashboard → Orders → Find this order → Click "Verify Payment".`
+    : `1. Open the Admin Dashboard → Orders → Find <strong>${order.orderNumber}</strong>.<br>
+       2. Pack the items and click <strong>Quick Ship (Shiprocket)</strong> to generate the AWB label and schedule courier pickup.`;
+
+  const subjectLine = isRazorpay
+    ? `✅ Paid Order (Razorpay): ₹${order.totalAmount?.toFixed(2)} — ${order.orderNumber}`
+    : isCod
+      ? `📦 New COD Order: ₹${order.totalAmount?.toFixed(2)} — ${order.orderNumber}`
+      : `💰 New UPI Payment: ₹${order.totalAmount?.toFixed(2)} — ${order.orderNumber} — UTR: ${order.upiUtr || 'Submitted'}`;
+
+  const content = `
+    <h2 style="color:#87322A;margin-top:0;">🔔 ${headerTitle}</h2>
+    <p>${introText}</p>
+
+    <div style="background:#fef9f0;border:2px solid #C69745;border-radius:10px;padding:20px;margin:20px 0;">
+      <h3 style="margin-top:0;color:#191614;">Order Details</h3>
+      <table style="width:100%;border-collapse:collapse;font-size:14px;">
+        <tr><td style="padding:6px 0;color:#6b7280;width:140px;">Order Number</td><td style="padding:6px 0;font-weight:bold;color:#191614;">${escapeHtml(order.orderNumber || order._id)}</td></tr>
+        <tr><td style="padding:6px 0;color:#6b7280;">Customer Name</td><td style="padding:6px 0;">${escapeHtml(order.customerName)}</td></tr>
+        <tr><td style="padding:6px 0;color:#6b7280;">Customer Phone</td><td style="padding:6px 0;">${escapeHtml(order.customerPhone || 'N/A')}</td></tr>
+        <tr><td style="padding:6px 0;color:#6b7280;">Customer Email</td><td style="padding:6px 0;">${escapeHtml(order.customerEmail || 'N/A')}</td></tr>
+        ${paymentRefRow}
+        <tr><td style="padding:6px 0;color:#6b7280;">Amount</td><td style="padding:6px 0;font-weight:bold;font-size:18px;color:#16a34a;">₹${order.totalAmount?.toFixed(2)}</td></tr>
+        <tr><td style="padding:6px 0;color:#6b7280;">Order Date</td><td style="padding:6px 0;">${new Date(order.createdAt || Date.now()).toLocaleString('en-IN')}</td></tr>
+      </table>
+    </div>
+
+    <div style="margin:20px 0;">
+      <h3 style="color:#191614;margin-bottom:10px;">Items Ordered</h3>
+      <table style="width:100%;border-collapse:collapse;font-size:14px;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;">
+        <thead>
+          <tr style="background:#f3f4f6;">
+            <th style="padding:10px 12px;text-align:left;color:#374151;">Product</th>
+            <th style="padding:10px 12px;text-align:center;color:#374151;">Qty</th>
+            <th style="padding:10px 12px;text-align:right;color:#374151;">Amount</th>
+          </tr>
+        </thead>
+        <tbody>${itemsList}</tbody>
+      </table>
+    </div>
+
+    <div style="background:#fef2f2;border-left:4px solid #87322A;padding:15px;border-radius:0 8px 8px 0;margin:20px 0;">
+      <p style="margin:0;font-weight:bold;color:#87322A;">Next Steps:</p>
+      <p style="margin:8px 0 0 0;color:#374151;font-size:14px;">
+        ${actionHtml}
+      </p>
+    </div>
+
+    <div style="text-align:center;margin:30px 0;">
+      <a href="${dashboardUrl}" style="display:inline-block;background:linear-gradient(135deg,#87322A,#C69745);color:white;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:16px;">
+        Go to Admin Dashboard
+      </a>
+    </div>
+
+    <p style="color:#6b7280;font-size:13px;">This is an automated notification from Vedika Ayurveda. Do not reply to this email.</p>
+  `;
+
+  const mailOptions = {
+    from: `"Vedika Ayurveda Store" <${process.env.EMAIL_ID}>`,
+    to: adminEmail,
+    subject: subjectLine,
+    html: getEmailTemplate(headerTitle, 'linear-gradient(135deg, #87322A 0%, #C69745 100%)', content),
+  };
+
+  try {
+    await transporter.sendMail(mailOptions);
+    console.log(`Admin notification sent to ${adminEmail} for order ${order.orderNumber}`);
+  } catch (error) {
+    console.error('Error sending admin notification:', error.message);
+    // Don't throw — admin notification failure should not break the customer flow
+  }
+};
+
+// ── Contact Inquiry Email (to store + auto-acknowledgment) ───────────────────
+export const sendContactInquiryEmail = async (inquiry) => {
+  const transporter = createTransporter();
+  if (!transporter) {
+    console.warn('Email transporter not available. Contact inquiry saved to DB only.');
+    return false;
+  }
+
+  const supportRecipient = process.env.CONTACT_EMAIL || process.env.ADMIN_EMAIL || process.env.EMAIL_ID || 'pureayurvedicvedika@gmail.com';
+  const safeName = escapeHtml(inquiry.name);
+  const safeEmail = escapeHtml(inquiry.email);
+  const safePhone = escapeHtml(inquiry.phone || 'Not provided');
+  const safeSubject = escapeHtml(inquiry.subject);
+  const safeMessage = escapeHtml(inquiry.message).replace(/\n/g, '<br>');
+
+  const adminContent = `
+    <h2 style="color:#87322A;margin-top:0;">New Contact Message</h2>
+    <p>A customer has submitted a message via the VEDIKA Contact page:</p>
+    <div class="order-box">
+      <p><strong>Name:</strong> ${safeName}</p>
+      <p><strong>Email:</strong> ${safeEmail}</p>
+      <p><strong>Phone:</strong> ${safePhone}</p>
+      <p><strong>Subject:</strong> ${safeSubject}</p>
+      <hr style="border:none;border-top:1px solid #e5e7eb;margin:12px 0;" />
+      <p style="margin-bottom:4px;"><strong>Message:</strong></p>
+      <p style="margin-top:0;color:#374151;">${safeMessage}</p>
+    </div>
+  `;
+
+  await transporter.sendMail({
+    from: `"VEDIKA Ayurveda Website" <${process.env.EMAIL_ID}>`,
+    to: supportRecipient,
+    replyTo: inquiry.email,
+    subject: `[VEDIKA Contact] ${inquiry.subject} — ${inquiry.name}`,
+    html: getEmailTemplate('New Customer Inquiry', 'linear-gradient(135deg, #87322A 0%, #C69745 100%)', adminContent),
+  });
+
+  return true;
+};
+
+// ── Guest Checkout Email OTP Verification ────────────────────────────────────
+export const sendGuestCheckoutOTPEmail = async (email, name, otp) => {
+  const transporter = createTransporter();
+  if (!transporter) {
+    throw new Error('Email service is not configured on the server.');
+  }
+
+  const safeName = escapeHtml(name || 'Guest');
+  const content = `
+    <h2 style="color:#87322A;margin-top:0;">Verify Your Email to Complete Checkout</h2>
+    <p>Hi ${safeName},</p>
+    <p>Use this one-time 6-digit code to verify your email address for your VEDIKA Ayurveda guest order (no account signup required):</p>
+    <div style="background:#fef9f0;border:2px solid #C69745;border-radius:12px;padding:24px;text-align:center;margin:24px 0;">
+      <div style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#87322A;font-family:monospace;">
+        ${escapeHtml(otp)}
+      </div>
+      <p style="margin:10px 0 0 0;font-size:12px;color:#6b7280;">Valid for 10 minutes. Do not share this code with anyone.</p>
+    </div>
+    <p style="font-size:13px;color:#6b7280;">If you didn't request this verification code, you can safely ignore this email.</p>
+  `;
+
+  await transporter.sendMail({
+    from: `"VEDIKA Ayurveda" <${process.env.EMAIL_ID}>`,
+    to: email,
+    subject: `${otp} is your VEDIKA Ayurveda Checkout Verification Code`,
+    html: getEmailTemplate('Checkout Verification Code', 'linear-gradient(135deg, #87322A 0%, #C69745 100%)', content),
+  });
+
+  return true;
 };
 

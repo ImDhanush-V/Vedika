@@ -1,0 +1,113 @@
+import { createPgModel } from '../db/pgModel.js';
+
+export const Coupon = createPgModel({
+    modelName: 'Coupon',
+    tableName: 'coupons',
+    fieldMap: {
+        code: 'code',
+        discountType: 'discount_type',
+        discountValue: 'discount_value',
+        minimumOrder: 'minimum_order',
+        maximumDiscount: 'maximum_discount',
+        usageLimit: 'usage_limit',
+        perUserLimit: 'per_user_limit',
+        usedCount: 'used_count',
+        usedBy: 'used_by',
+        startsAt: 'starts_at',
+        expiresAt: 'expires_at',
+        active: 'active',
+        description: 'description',
+        createdAt: 'created_at',
+        updatedAt: 'updated_at',
+    },
+    jsonbFields: ['usedBy'],
+    numberFields: ['discountValue', 'minimumOrder', 'maximumDiscount', 'usageLimit', 'perUserLimit', 'usedCount'],
+    defaults: {
+        minimumOrder: 0,
+        perUserLimit: 1,
+        usedCount: 0,
+        usedBy: [],
+        startsAt: () => new Date(),
+        active: true,
+    },
+});
+
+export const Return = createPgModel({
+    modelName: 'Return',
+    tableName: 'returns',
+    fieldMap: {
+        orderId: 'order_id',
+        orderNumber: 'order_number',
+        userId: 'user_id',
+        customerName: 'customer_name',
+        customerEmail: 'customer_email',
+        customerPhone: 'customer_phone',
+        reason: 'reason',
+        description: 'description',
+        images: 'images',
+        status: 'status',
+        adminNotes: 'admin_notes',
+        processedBy: 'processed_by',
+        processedAt: 'processed_at',
+        trackingDetails: 'tracking_details',
+        refundId: 'refund_id',
+        createdAt: 'created_at',
+        updatedAt: 'updated_at',
+    },
+    jsonbFields: ['images'],
+    defaults: {
+        images: [],
+        status: 'REQUESTED',
+    },
+});
+
+export const Refund = createPgModel({
+    modelName: 'Refund',
+    tableName: 'refunds',
+    fieldMap: {
+        orderId: 'order_id',
+        orderNumber: 'order_number',
+        returnId: 'return_id',
+        userId: 'user_id',
+        customerName: 'customer_name',
+        customerEmail: 'customer_email',
+        refundAmount: 'refund_amount',
+        refundMethod: 'refund_method',
+        refundStatus: 'refund_status',
+        refundReference: 'refund_reference',
+        bankDetails: 'bank_details',
+        processedBy: 'processed_by',
+        processedAt: 'processed_at',
+        notes: 'notes',
+        failureReason: 'failure_reason',
+        createdAt: 'created_at',
+        updatedAt: 'updated_at',
+    },
+    jsonbFields: ['bankDetails'],
+    numberFields: ['refundAmount'],
+    defaults: {
+        refundStatus: 'PENDING',
+        bankDetails: {},
+    },
+});
+
+export const AuditLog = createPgModel({
+    modelName: 'AuditLog',
+    tableName: 'audit_logs',
+    fieldMap: {
+        adminUsername: 'admin_username',
+        action: 'action',
+        orderId: 'order_id',
+        orderNumber: 'order_number',
+        previousStatus: 'previous_status',
+        newStatus: 'new_status',
+        metadata: 'metadata',
+        ipAddress: 'ip_address',
+        createdAt: 'created_at',
+        updatedAt: 'updated_at',
+    },
+    jsonbFields: ['metadata'],
+    defaults: {
+        metadata: {},
+    },
+});

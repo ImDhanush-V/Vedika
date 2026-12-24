@@ -1,24 +1,29 @@
 {
-  "name": "voyar-backend",
+  "name": "vedika-backend",
   "version": "1.0.0",
-  "description": "Backend API for Voyar Eyewear E-commerce",
+  "description": "Production Backend API for VEDIKA Luxury Ayurvedic Wellness Ecommerce",
   "main": "server.js",
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon server.js",
+    "dev": "node --watch server.js",
     "seed": "node seedProducts.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node tests/pgE2E.test.mjs"
   },
   "keywords": [
-    "eyewear",
+    "vedika",
+    "ayurveda",
     "ecommerce",
-    "api"
+    "upi",
+    "shiprocket",
+    "express",
+    "postgresql"
   ],
-  "author": "",
+  "author": "Vedika Ayurveda",
   "license": "ISC",
   "dependencies": {
     "bcryptjs": "^3.0.3",
+    "compression": "^1.8.2",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.2.1",
@@ -27,13 +32,15 @@
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.3",
     "mongo-sanitize": "^1.1.0",
-    "mongoose": "^9.0.0",
+    "morgan": "^1.12.1",
+    "node-cache": "^5.1.2",
     "nodemailer": "^7.0.11",
+    "pg": "^8.23.1",
     "razorpay": "^2.9.6",
-    "validator": "^13.15.26",
     "xss-filters": "^1.2.7"
   },
   "devDependencies": {
-    "nodemon": "^3.1.11"
+    "nodemon": "^3.1.11",
+    "pg-mem": "^3.0.14"
   }
 }

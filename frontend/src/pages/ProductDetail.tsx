@@ -324,7 +324,10 @@ export const ProductDetail = () => {
     const getCurrentCartQty = (): number => {
         if (!product) return 0
         const cartItem = items.find(item =>
-            (item._id && item._id === product._id) || (item.id && item.id === product.id)
+            (item._id && product._id && item._id === product._id) ||
+            (item.id !== undefined && product.id !== undefined && String(item.id) === String(product.id)) ||
+            (item.legacyId !== undefined && product.id !== undefined && String(item.legacyId) === String(product.id)) ||
+            (item.id !== undefined && product.legacyId !== undefined && String(item.id) === String(product.legacyId))
         )
         return cartItem?.quantity || 0
     }
@@ -641,7 +644,7 @@ export const ProductDetail = () => {
                                             onChange={(e) => setReviewForm({ ...reviewForm, title: e.target.value })}
                                             placeholder="Summarize your review"
                                             required
-                                            className="w-full px-4 py-3 border border-amber-200 dark:border-amber-900/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/50 bg-white dark:bg-gray-800 text-black dark:text-white"
+                                            className="w-full px-4 py-3 text-base sm:text-sm border border-amber-200 dark:border-amber-900/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/50 bg-white dark:bg-gray-800 text-black dark:text-white"
                                         />
                                     </div>
 
@@ -656,7 +659,7 @@ export const ProductDetail = () => {
                                             placeholder="Tell us about your experience with this product"
                                             required
                                             rows={4}
-                                            className="w-full px-4 py-3 border border-amber-200 dark:border-amber-900/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/50 resize-none bg-white dark:bg-gray-800 text-black dark:text-white"
+                                            className="w-full px-4 py-3 text-base sm:text-sm border border-amber-200 dark:border-amber-900/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/50 resize-none bg-white dark:bg-gray-800 text-black dark:text-white"
                                         />
                                     </div>
 
@@ -822,3 +825,5 @@ export const ProductDetail = () => {
         </div>
     )
 }
+
+export default ProductDetail;

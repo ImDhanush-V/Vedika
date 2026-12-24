@@ -1,26 +1,35 @@
-import Razorpay from 'razorpay';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
 import Order from '../models/Order.js';
-import Product from '../models/Product.js';
-import { sendOrderReceivedEmail, sendOrderStatusEmail } from '../config/email.js';
+import { isValidId } from '../db/idUtils.js';
+import { sendOrderReceivedEmail, sendOrderStatusEmail, sendAdminOrderNotification } from '../config/email.js';
+import { calculateServerTotal } from '../modules/pricing/pricingService.js';
+import { deductOrderStock } from '../modules/inventory/inventoryService.js';
+import {
+    generateOrderNumber,
+    validateCheckoutCustomer,
+    normalizeShippingAddress,
+    recordCouponUsage,
+} from '../modules/orders/orderFactory.js';
+import {
+    getRazorpayCredentials,
+    getPublicGatewayStatus,
+    getRazorpayClient,
+    createGatewayOrder,
+    verifyCheckoutSignature,
+    verifyWebhookSignature,
+} from '../modules/payments/razorpayGateway.js';
+import { assertGuestVerifiedIfRequired } from '../modules/auth/guestVerificationService.js';
 
 // Load environment variables
 dotenv.config();
 
-// Initialize Razorpay instance lazily
-let razorpay = null;
-const getRazorpayInstance = () => {
-    if (!razorpay) {
-        if (!process.env.Live_Key_ID || !process.env.Live_Key_Secret) {
-            throw new Error('Razorpay credentials not found in environment variables');
-        }
-        razorpay = new Razorpay({
-            key_id: process.env.Live_Key_ID,
-            key_secret: process.env.Live_Key_Secret
-        });
-    }
-    return razorpay;
+// Public payment gateway capabilities (tells Checkout which methods are active)
+export const getPaymentConfig = (req, res) => {
+    res.json({
+        success: true,
+        ...getPublicGatewayStatus(),
+    });
 };
 
 // Helper function to add timeline event
@@ -51,91 +60,95 @@ const generatePaymentToken = () => {
     return crypto.randomBytes(32).toString('hex');
 };
 
-// Create Razorpay order
+// Create Razorpay order (supports both authenticated and guest checkout, server-authoritative pricing)
 export const createRazorpayOrder = async (req, res) => {
     try {
-        const { items, totalAmount, customerName, customerEmail, customerPhone, shippingAddress, userId } = req.body;
+        const { items, customerName, customerEmail, customerPhone, shippingAddress, couponCode, userId, guestVerificationToken } = req.body;
 
-        // Validate stock availability for all items
-        for (const item of items) {
-            const product = await Product.findById(item.product);
-            if (!product) {
-                return res.status(404).json({ message: `Product not found: ${item.productName}` });
-            }
+        const normalized = validateCheckoutCustomer({ customerName, customerPhone, shippingAddress });
+        assertGuestVerifiedIfRequired({
+            reqUser: req.user,
+            customerEmail,
+            guestVerificationToken,
+            paymentMethod: 'razorpay',
+        });
+        const { validatedItems, subtotal, shippingFee, discount, total, appliedCoupon } = await calculateServerTotal(items, couponCode);
 
-            if (item.selectedColor && product.colors && product.colors.length > 0) {
-                const colorVariant = product.colors.find(c => c.name === item.selectedColor);
-                if (colorVariant && colorVariant.quantity < item.quantity) {
-                    return res.status(400).json({
-                        message: `Insufficient stock for ${product.name} (${item.selectedColor}). Available: ${colorVariant.quantity}`,
-                        insufficientStock: true,
-                        productId: product._id,
-                        availableStock: colorVariant.quantity
-                    });
-                }
-            } else {
-                if (product.stock < item.quantity) {
-                    return res.status(400).json({
-                        message: `Insufficient stock for ${product.name}. Available: ${product.stock}`,
-                        insufficientStock: true,
-                        productId: product._id,
-                        availableStock: product.stock
-                    });
-                }
-            }
-        }
-
-        // Create Razorpay order
-        const razorpayOrderOptions = {
-            amount: Math.round(totalAmount * 100), // Amount in paise
-            currency: 'INR',
-            receipt: `order_${Date.now()}`,
+        const orderNumber = generateOrderNumber();
+        const razorpayOrder = await createGatewayOrder({
+            amountInr: total,
+            receipt: orderNumber,
             notes: {
-                customerEmail,
-                customerName
-            }
-        };
-
-        const razorpayInstance = getRazorpayInstance();
-        const razorpayOrder = await razorpayInstance.orders.create(razorpayOrderOptions);
+                orderNumber,
+                customerEmail: customerEmail || '',
+                customerName: normalized.customerName,
+            },
+        });
 
         // Generate payment token (valid for 30 minutes)
         const paymentToken = generatePaymentToken();
         const paymentTokenExpires = new Date(Date.now() + 30 * 60 * 1000);
+        const resolvedUserId = req.user?._id || (userId && isValidId(userId) ? userId : null);
 
-        // Create order in database with pending status
+        // Create order in database with pending status (stock deducted on payment verify/capture)
         const order = new Order({
-            userId,
-            customerName,
-            customerEmail,
-            customerPhone,
-            items,
-            totalAmount,
-            shippingAddress,
+            userId: resolvedUserId,
+            customerName: normalized.customerName,
+            customerEmail: customerEmail?.trim() || '',
+            customerPhone: normalized.customerPhone,
+            items: validatedItems,
+            totalAmount: total,
+            subtotal,
+            shippingFee,
+            discount,
+            couponCode: appliedCoupon?.code || null,
+            shippingAddress: normalizeShippingAddress(shippingAddress, normalized.customerName, normalized.customerPhone),
             paymentMethod: 'razorpay',
             paymentStatus: 'pending',
             status: 'pending',
+            orderNumber,
             razorpayOrderId: razorpayOrder.id,
             paymentToken,
             paymentTokenExpires,
-            stockReserved: false
+            stockReserved: false,
         });
 
         await order.save();
+        await recordCouponUsage(appliedCoupon, {
+            userId: resolvedUserId,
+            customerEmail,
+            orderId: order._id,
+        });
+
+        const { keyId } = getRazorpayCredentials();
 
         res.status(201).json({
             success: true,
             orderId: order._id,
+            orderNumber: order.orderNumber,
             razorpayOrderId: razorpayOrder.id,
             amount: razorpayOrder.amount,
             currency: razorpayOrder.currency,
-            key: process.env.Live_Key_ID,
-            paymentToken
+            key: keyId,
+            paymentToken,
+            order: {
+                _id: order._id,
+                orderNumber: order.orderNumber,
+                totalAmount: order.totalAmount,
+                subtotal: order.subtotal,
+                shippingFee: order.shippingFee,
+                discount: order.discount,
+            },
         });
 
     } catch (error) {
         console.error('Error creating Razorpay order:', error);
-        res.status(500).json({ message: error.message || 'Failed to create payment order' });
+        const statusCode = error.statusCode || 500;
+        res.status(statusCode).json({
+            success: false,
+            message: error.message || 'Failed to create payment order',
+            ...(error.meta || {}),
+        });
     }
 };
 
@@ -149,17 +162,13 @@ export const verifyPayment = async (req, res) => {
             orderId
         } = req.body;
 
-        // Generate signature for verification
-        const body = razorpay_order_id + '|' + razorpay_payment_id;
-        const expectedSignature = crypto
-            .createHmac('sha256', process.env.Live_Key_Secret)
-            .update(body.toString())
-            .digest('hex');
-
-        const isValidSignature = expectedSignature === razorpay_signature;
+        const isValidSignature = verifyCheckoutSignature({
+            razorpayOrderId: razorpay_order_id,
+            razorpayPaymentId: razorpay_payment_id,
+            razorpaySignature: razorpay_signature,
+        });
 
         if (!isValidSignature) {
-            // Payment failed - signature mismatch
             await Order.findByIdAndUpdate(orderId, {
                 paymentStatus: 'failed',
                 status: 'cancelled'
@@ -177,6 +186,22 @@ export const verifyPayment = async (req, res) => {
             return res.status(404).json({ message: 'Order not found' });
         }
 
+        // Idempotent guard: if webhook or previous call already confirmed this payment, return success
+        if (order.paymentStatus === 'paid' && order.stockReserved) {
+            return res.json({
+                success: true,
+                message: 'Payment already verified',
+                orderId: order._id,
+                order: {
+                    _id: order._id,
+                    orderNumber: order.orderNumber,
+                    status: order.status,
+                    paymentStatus: order.paymentStatus,
+                    totalAmount: order.totalAmount,
+                },
+            });
+        }
+
         // Update order with payment details
         order.razorpayPaymentId = razorpay_payment_id;
         order.razorpaySignature = razorpay_signature;
@@ -184,40 +209,26 @@ export const verifyPayment = async (req, res) => {
         order.paymentStatus = 'paid';
         order.status = 'confirmed';
 
-        // Deduct stock
-        for (const item of order.items) {
-            const product = await Product.findById(item.product);
-            if (!product) continue;
-
-            if (item.selectedColor && product.colors && product.colors.length > 0) {
-                const colorIndex = product.colors.findIndex(c => c.name === item.selectedColor);
-                if (colorIndex !== -1) {
-                    product.colors[colorIndex].quantity = Math.max(0, product.colors[colorIndex].quantity - item.quantity);
-                    product.colors[colorIndex].inStock = product.colors[colorIndex].quantity > 0;
-                }
-                const totalColorStock = product.colors.reduce((sum, c) => sum + c.quantity, 0);
-                product.stock = totalColorStock;
-                product.inStock = totalColorStock > 0;
-            } else {
-                product.stock = Math.max(0, product.stock - item.quantity);
-                product.inStock = product.stock > 0;
-            }
-
-            await product.save();
+        // Deduct stock if not already reserved
+        if (!order.stockReserved) {
+            await deductOrderStock(order.items);
+            order.stockReserved = true;
+            order.stockDeductedAt = new Date();
         }
-
-        order.stockReserved = true;
-        order.stockDeductedAt = new Date();
         await order.save();
 
-        // Send order confirmation email
-        try {
-            await sendOrderReceivedEmail(order.customerEmail, order.customerName, order);
-            order.emailsSent.orderReceived = true;
-            await order.save();
-        } catch (emailError) {
-            console.error('Failed to send order confirmation email:', emailError);
+        // Send order confirmation email & admin notification (best effort)
+        if (order.customerEmail) {
+            try {
+                await sendOrderReceivedEmail(order.customerEmail, order.customerName, order);
+                order.emailsSent = order.emailsSent || {};
+                order.emailsSent.orderReceived = true;
+                await order.save();
+            } catch (emailError) {
+                console.error('Failed to send order confirmation email:', emailError);
+            }
         }
+        sendAdminOrderNotification(order).catch(() => {});
 
         res.json({
             success: true,
@@ -225,6 +236,7 @@ export const verifyPayment = async (req, res) => {
             orderId: order._id,
             order: {
                 _id: order._id,
+                orderNumber: order.orderNumber,
                 status: order.status,
                 paymentStatus: order.paymentStatus,
                 totalAmount: order.totalAmount
@@ -240,17 +252,28 @@ export const verifyPayment = async (req, res) => {
 // Handle payment failure
 export const handlePaymentFailure = async (req, res) => {
     try {
-        const { orderId, razorpay_order_id, reason } = req.body;
+        const { orderId, paymentToken, reason, error: paymentError } = req.body;
 
         const order = await Order.findById(orderId);
         if (!order) {
             return res.status(404).json({ message: 'Order not found' });
         }
 
+        // Verify caller owns the order (either authenticated owner or holds valid paymentToken)
+        const isOwner = Boolean(req.user && order.userId?.toString() === req.user.id);
+        const hasValidToken = Boolean(paymentToken && order.paymentToken && paymentToken === order.paymentToken);
+        if (!isOwner && !hasValidToken) {
+            return res.status(403).json({ message: 'Not authorized to update this payment' });
+        }
+
+        if (order.paymentStatus === 'paid') {
+            return res.status(400).json({ message: 'Paid orders cannot be marked as failed' });
+        }
+
         // Update order status to failed
         order.paymentStatus = 'failed';
         order.status = 'cancelled';
-        order.notes = reason || 'Payment failed';
+        order.notes = reason || paymentError?.description || 'Payment failed';
         await order.save();
 
         // No stock was deducted for failed payments, so no restoration needed
@@ -309,10 +332,11 @@ export const razorpayWebhook = async (req, res) => {
         // Log webhook receipt (sanitized for security)
         console.log(`[Webhook] Received at ${new Date().toISOString()}`);
 
-        // Get the raw body for signature verification
-        // If body is a Buffer (from express.raw), convert to string
+        // Get the raw body for signature verification (preserved by express.json verify hook or express.raw)
         let rawBody;
-        if (Buffer.isBuffer(req.body)) {
+        if (Buffer.isBuffer(req.rawBody)) {
+            rawBody = req.rawBody.toString('utf8');
+        } else if (Buffer.isBuffer(req.body)) {
             rawBody = req.body.toString('utf8');
         } else if (typeof req.body === 'string') {
             rawBody = req.body;
@@ -323,41 +347,26 @@ export const razorpayWebhook = async (req, res) => {
         // Parse the body if it's a string
         let event;
         try {
-            event = typeof rawBody === 'string' ? JSON.parse(rawBody) : req.body;
+            event = typeof req.body === 'object' && !Buffer.isBuffer(req.body) ? req.body : JSON.parse(rawBody);
         } catch (parseError) {
             console.error('[Webhook] Failed to parse body:', parseError.message);
             return res.status(400).json({ message: 'Invalid JSON body' });
         }
 
         // Verify webhook signature (REQUIRED in production)
-        if (webhookSecret) {
-            const signature = req.headers['x-razorpay-signature'];
-
-            if (!signature) {
+        const sigCheck = verifyWebhookSignature(rawBody, req.headers['x-razorpay-signature']);
+        if (!sigCheck.skipped) {
+            if (!req.headers['x-razorpay-signature']) {
                 console.error('[Webhook] Missing signature header');
                 return res.status(400).json({ message: 'Missing webhook signature' });
             }
-
-            // Generate expected signature using HMAC SHA256
-            const expectedSignature = crypto
-                .createHmac('sha256', webhookSecret)
-                .update(rawBody)
-                .digest('hex');
-
-            // Use timing-safe comparison to prevent timing attacks
-            const isValidSignature = crypto.timingSafeEqual(
-                Buffer.from(signature),
-                Buffer.from(expectedSignature)
-            );
-
-            if (!isValidSignature) {
+            if (!sigCheck.verified) {
                 console.error('[Webhook] Invalid signature');
                 return res.status(400).json({ message: 'Invalid webhook signature' });
             }
-
             console.log('[Webhook] Signature verified successfully');
         } else {
-            console.warn('[Webhook] WARNING: Webhook secret not configured - skipping signature verification');
+            console.warn('[Webhook] WARNING: RAZORPAY_WEBHOOK_SECRET not configured - skipping signature verification');
         }
 
         const { payload } = event;
@@ -473,25 +482,7 @@ export const razorpayWebhook = async (req, res) => {
 
                     // Deduct stock if not already done
                     if (!order.stockReserved) {
-                        for (const item of order.items) {
-                            const product = await Product.findById(item.product);
-                            if (!product) continue;
-
-                            if (item.selectedColor && product.colors && product.colors.length > 0) {
-                                const colorIndex = product.colors.findIndex(c => c.name === item.selectedColor);
-                                if (colorIndex !== -1) {
-                                    product.colors[colorIndex].quantity = Math.max(0, product.colors[colorIndex].quantity - item.quantity);
-                                    product.colors[colorIndex].inStock = product.colors[colorIndex].quantity > 0;
-                                }
-                                const totalColorStock = product.colors.reduce((sum, c) => sum + c.quantity, 0);
-                                product.stock = totalColorStock;
-                                product.inStock = totalColorStock > 0;
-                            } else {
-                                product.stock = Math.max(0, product.stock - item.quantity);
-                                product.inStock = product.stock > 0;
-                            }
-                            await product.save();
-                        }
+                        await deductOrderStock(order.items);
                         order.stockReserved = true;
                         order.stockDeductedAt = new Date();
                         await order.save();
@@ -963,92 +954,96 @@ export const razorpayWebhook = async (req, res) => {
     }
 };
 
-// Cash on Delivery (COD) order handler
+// Cash on Delivery (COD) order handler (server-authoritative pricing & stock deduction)
 export const createCODOrder = async (req, res) => {
     try {
-        const { items, totalAmount, customerName, customerEmail, customerPhone, shippingAddress, userId } = req.body;
+        const { items, customerName, customerEmail, customerPhone, shippingAddress, couponCode, userId, guestVerificationToken } = req.body;
 
-        // Validate stock availability
-        for (const item of items) {
-            const product = await Product.findById(item.product);
-            if (!product) {
-                return res.status(404).json({ message: `Product not found: ${item.productName}` });
-            }
+        const codEnabled = process.env.ENABLE_COD !== 'false';
+        if (!codEnabled) {
+            return res.status(403).json({ success: false, message: 'Cash on Delivery is currently disabled.' });
+        }
 
-            if (item.selectedColor && product.colors && product.colors.length > 0) {
-                const colorVariant = product.colors.find(c => c.name === item.selectedColor);
-                if (colorVariant && colorVariant.quantity < item.quantity) {
-                    return res.status(400).json({
-                        message: `Insufficient stock for ${product.name} (${item.selectedColor}). Available: ${colorVariant.quantity}`,
-                        insufficientStock: true
-                    });
-                }
-            } else if (product.stock < item.quantity) {
-                return res.status(400).json({
-                    message: `Insufficient stock for ${product.name}. Available: ${product.stock}`,
-                    insufficientStock: true
-                });
-            }
+        const normalized = validateCheckoutCustomer({ customerName, customerPhone, shippingAddress });
+        assertGuestVerifiedIfRequired({
+            reqUser: req.user,
+            customerEmail,
+            guestVerificationToken,
+            paymentMethod: 'cod',
+        });
+        const { validatedItems, subtotal, shippingFee, discount, total, appliedCoupon } = await calculateServerTotal(items, couponCode);
+
+        const codMax = Number(process.env.COD_MAX_AMOUNT ?? 5000);
+        if (total > codMax) {
+            return res.status(400).json({
+                success: false,
+                message: `Cash on Delivery is available for orders up to ₹${codMax}. Please pay online via UPI or Razorpay.`,
+            });
         }
 
         // Deduct stock
-        for (const item of items) {
-            const product = await Product.findById(item.product);
-            if (!product) continue;
+        await deductOrderStock(validatedItems);
 
-            if (item.selectedColor && product.colors && product.colors.length > 0) {
-                const colorIndex = product.colors.findIndex(c => c.name === item.selectedColor);
-                if (colorIndex !== -1) {
-                    product.colors[colorIndex].quantity = Math.max(0, product.colors[colorIndex].quantity - item.quantity);
-                    product.colors[colorIndex].inStock = product.colors[colorIndex].quantity > 0;
-                }
-                const totalColorStock = product.colors.reduce((sum, c) => sum + c.quantity, 0);
-                product.stock = totalColorStock;
-                product.inStock = totalColorStock > 0;
-            } else {
-                product.stock = Math.max(0, product.stock - item.quantity);
-                product.inStock = product.stock > 0;
-            }
-            await product.save();
-        }
+        const orderNumber = generateOrderNumber();
+        const resolvedUserId = req.user?._id || (userId && isValidId(userId) ? userId : null);
 
         // Create order with COD payment method
         const order = new Order({
-            userId,
-            customerName,
-            customerEmail,
-            customerPhone,
-            items,
-            totalAmount,
-            shippingAddress,
+            userId: resolvedUserId,
+            customerName: normalized.customerName,
+            customerEmail: customerEmail?.trim() || '',
+            customerPhone: normalized.customerPhone,
+            items: validatedItems,
+            totalAmount: total,
+            subtotal,
+            shippingFee,
+            discount,
+            couponCode: appliedCoupon?.code || null,
+            shippingAddress: normalizeShippingAddress(shippingAddress, normalized.customerName, normalized.customerPhone),
             paymentMethod: 'cod',
             paymentStatus: 'pending',
             status: 'confirmed',
-            paymentId: 'COD_' + Date.now(),
+            orderNumber,
+            paymentId: `COD_${orderNumber}`,
             stockReserved: true,
             stockDeductedAt: new Date()
         });
 
         await order.save();
+        await recordCouponUsage(appliedCoupon, {
+            userId: resolvedUserId,
+            customerEmail,
+            orderId: order._id,
+        });
 
-        // Send order confirmation email
-        try {
-            await sendOrderReceivedEmail(customerEmail, customerName, order);
-            order.emailsSent.orderReceived = true;
-            await order.save();
-        } catch (emailError) {
-            console.error('Failed to send order confirmation email:', emailError);
+        // Send order confirmation email & admin notification (best effort)
+        if (order.customerEmail) {
+            try {
+                await sendOrderReceivedEmail(order.customerEmail, order.customerName, order);
+                order.emailsSent = order.emailsSent || {};
+                order.emailsSent.orderReceived = true;
+                await order.save();
+            } catch (emailError) {
+                console.error('Failed to send order confirmation email:', emailError);
+            }
         }
+        sendAdminOrderNotification(order).catch(() => {});
 
         res.status(201).json({
             success: true,
             orderId: order._id,
+            orderNumber: order.orderNumber,
             order
         });
 
     } catch (error) {
         console.error('Error creating COD order:', error);
-        res.status(500).json({ message: error.message || 'Failed to create order' });
+        const statusCode = error.statusCode || 500;
+        res.status(statusCode).json({
+            success: false,
+            message: error.message || 'Failed to create order',
+            ...(error.meta || {}),
+        });
     }
 };
 
@@ -1078,7 +1073,7 @@ export const initiateRefund = async (order) => {
             };
         }
 
-        const razorpayInstance = getRazorpayInstance();
+        const razorpayInstance = getRazorpayClient();
 
         // Create refund with full amount (in paise)
         const refundOptions = {
@@ -1137,6 +1132,10 @@ export const getRefundStatus = async (req, res) => {
             return res.status(404).json({ message: 'Order not found' });
         }
 
+        if (!req.isAdmin && order.userId?.toString() !== req.user?.id) {
+            return res.status(403).json({ message: 'Not authorized to view refund status for this order' });
+        }
+
         if (!order.refundId) {
             return res.json({
                 success: true,
@@ -1183,11 +1182,15 @@ export const getPaymentTimeline = async (req, res) => {
             return res.status(404).json({ message: 'Order not found' });
         }
 
+        if (!req.isAdmin && order.userId?.toString() !== req.user?.id) {
+            return res.status(403).json({ message: 'Not authorized to view payment timeline for this order' });
+        }
+
         // Auto-sync with Razorpay API if refund is processing (to catch missed webhooks)
         let syncedFromApi = false;
         if (order.refundStatus === 'processing' && order.refundId) {
             try {
-                const razorpayInstance = getRazorpayInstance();
+                const razorpayInstance = getRazorpayClient();
                 const refund = await razorpayInstance.refunds.fetch(order.refundId);
 
                 if (refund && refund.status === 'processed') {

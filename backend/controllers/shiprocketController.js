@@ -1,4 +1,5 @@
 import Order from '../models/Order.js';
+import { isValidId } from '../db/idUtils.js';
 import { SiteSettings } from '../models/Admin.js';
 import {
     createShiprocketOrder,
@@ -21,6 +22,34 @@ import {
     updateOrderPickupLocation
 } from '../config/shiprocket.js';
 import { sendOrderStatusEmail } from '../config/email.js';
+import { checkPincodeServiceability } from '../modules/shipping/shippingService.js';
+
+/**
+ * Public: Check delivery serviceability, COD eligibility & estimated delivery days for a pincode.
+ * GET /api/shiprocket/serviceability/:pincode?weight=0.5&cod=false
+ */
+export const checkDeliveryServiceability = async (req, res) => {
+    try {
+        const { pincode } = req.params;
+        const weightKg = Number(req.query.weight) || 0.5;
+        const cod = req.query.cod === 'true';
+
+        const result = await checkPincodeServiceability({
+            deliveryPincode: pincode,
+            weightKg,
+            cod,
+        });
+
+        res.json(result);
+    } catch (error) {
+        const status = error.statusCode || 400;
+        res.status(status).json({
+            success: false,
+            serviceable: false,
+            message: error.message || 'Unable to verify pincode serviceability',
+        });
+    }
+};
 
 /**
  * Test Shiprocket connection and credentials
@@ -330,7 +359,7 @@ export const getAvailableCouriers = async (req, res) => {
         const couriers = await getCourierServiceability(
             pickupPincode,
             deliveryPincode,
-            0.5, // Default weight for eyewear
+            0.5, // Default weight for ayurvedic products
             isCOD
         );
 
@@ -723,9 +752,11 @@ export const handleWebhook = async (req, res) => {
         }
         if (!order && webhookData.order_id) {
             // Try by channel order ID (our order ID)
-            const orderIdParts = webhookData.order_id.split('_');
+            const orderIdParts = String(webhookData.order_id).split(/[_-]/);
             const ourOrderId = orderIdParts[0];
-            order = await Order.findById(ourOrderId);
+            if (isValidId(ourOrderId)) {
+                order = await Order.findById(ourOrderId);
+            }
         }
 
         if (!order) {

@@ -16,8 +16,8 @@ export const FinalCTA: React.FC = () => {
     }
 
     const handleBuyNow = (product: typeof vedikaProducts[0]) => {
-        addToCart(product, 1)
-        navigate('/cart')
+        addToCart(product, 1, undefined, undefined, undefined, { openDrawer: false })
+        navigate('/checkout')
     }
 
     return (
@@ -27,8 +27,8 @@ export const FinalCTA: React.FC = () => {
 
             {/* Sacred geometry circles */}
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-15">
-                <div className="w-[520px] h-[520px] rounded-full border border-[#C69745]/30" />
-                <div className="absolute w-[740px] h-[740px] rounded-full border border-[#C69745]/15" />
+                <div className="w-[300px] h-[300px] sm:w-[520px] sm:h-[520px] rounded-full border border-[#C69745]/30" />
+                <div className="absolute w-[440px] h-[440px] sm:w-[740px] sm:h-[740px] rounded-full border border-[#C69745]/15" />
             </div>
 
             <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 relative z-10">
@@ -64,7 +64,7 @@ export const FinalCTA: React.FC = () => {
                             {/* Subtle overlay gradient on bottom */}
                             <div className="absolute inset-0 bg-gradient-to-t from-[#191614]/80 via-transparent to-transparent pointer-events-none" />
 
-                            <div className="absolute bottom-4 left-4 right-4 p-4 rounded-2xl bg-[#191614]/90 backdrop-blur-md border border-[#C69745]/30 flex items-center justify-between">
+                            <div className="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 p-3 sm:p-4 rounded-2xl bg-[#191614]/90 backdrop-blur-md border border-[#C69745]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                                 <div>
                                     <p className="text-xs font-serif text-[#FAF5EE] font-medium">Pan-India Dispatch Active</p>
                                     <p className="text-[10px] text-[#C69745] uppercase tracking-wider">Handmade With Care In Small Batches</p>
@@ -73,7 +73,7 @@ export const FinalCTA: React.FC = () => {
                                     href="https://www.instagram.com/vedika_pure_ayur?stkn=emRzOTlkMHpudnVv"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#C69745]/20 hover:bg-[#C69745] hover:text-[#191614] text-[#FAF5EE] text-[10px] tracking-wider transition-colors border border-[#C69745]/40"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#C69745]/20 hover:bg-[#C69745] hover:text-[#191614] text-[#FAF5EE] text-[10px] tracking-wider transition-colors border border-[#C69745]/40 w-fit"
                                 >
                                     <Instagram className="w-3 h-3" />
                                     <span>@vedika_pure_ayur</span>
@@ -101,7 +101,7 @@ export const FinalCTA: React.FC = () => {
                         {vedikaProducts.map((prod) => (
                             <div
                                 key={prod.id}
-                                className="p-3.5 sm:p-4 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-[#C69745]/50 transition-all duration-300 flex items-center justify-between gap-4"
+                                className="p-3.5 sm:p-4 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-[#C69745]/50 transition-all duration-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
                             >
                                 {/* Thumbnail + Details */}
                                 <Link to={`/product/${prod.id}`} className="flex items-center gap-3.5 min-w-0 group">
@@ -112,7 +112,7 @@ export const FinalCTA: React.FC = () => {
                                             className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                                         />
                                     </div>
-                                    <div className="min-w-0">
+                                    <div className="min-w-0 flex-1">
                                         <h4 className="text-sm sm:text-base font-serif text-[#FAF5EE] group-hover:text-[#C69745] transition-colors truncate">
                                             {prod.name}
                                         </h4>
@@ -125,29 +125,29 @@ export const FinalCTA: React.FC = () => {
                                 </Link>
 
                                 {/* Action Buttons: Buy Now & Add to Cart */}
-                                <div className="flex items-center gap-2 shrink-0">
+                                <div className="flex items-center justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/10">
                                     <button
                                         onClick={() => handleAddToCart(prod)}
                                         aria-label={`Add ${prod.name} to cart`}
-                                        className="p-2 sm:px-3 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-[#FAF5EE] text-xs font-medium transition-colors border border-white/10 flex items-center gap-1.5"
+                                        className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-[#FAF5EE] text-xs font-medium transition-colors border border-white/10 flex items-center justify-center gap-1.5"
                                         title="Add to Cart"
                                     >
                                         {addedId === prod.id ? (
                                             <>
                                                 <Check className="w-3.5 h-3.5 text-emerald-400" />
-                                                <span className="hidden sm:inline text-[11px]">Added</span>
+                                                <span className="text-[11px]">Added</span>
                                             </>
                                         ) : (
                                             <>
                                                 <ShoppingBag className="w-3.5 h-3.5 text-[#C69745]" />
-                                                <span className="hidden sm:inline text-[11px]">Cart</span>
+                                                <span className="text-[11px]">Cart</span>
                                             </>
                                         )}
                                     </button>
 
                                     <button
                                         onClick={() => handleBuyNow(prod)}
-                                        className="px-3.5 py-2 sm:px-4 sm:py-2 rounded-xl bg-[#C69745] hover:bg-[#FAF5EE] text-[#191614] text-[11px] font-semibold uppercase tracking-wider transition-all duration-300 shadow-md flex items-center gap-1.5"
+                                        className="flex-1 sm:flex-none px-3.5 py-2 sm:px-4 sm:py-2 rounded-xl bg-[#C69745] hover:bg-[#FAF5EE] text-[#191614] text-[11px] font-semibold uppercase tracking-wider transition-all duration-300 shadow-md flex items-center justify-center gap-1.5"
                                     >
                                         <Zap className="w-3 h-3 fill-current" />
                                         <span>Buy Now</span>

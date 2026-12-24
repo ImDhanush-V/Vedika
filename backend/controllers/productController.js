@@ -1,23 +1,123 @@
 import Product from '../models/Product.js';
+import { query } from '../config/db.js';
+import { isValidId } from '../db/idUtils.js';
+import {
+    getCache, setCache, delCacheByPrefix, delCache,
+    CacheKeys, TTL
+} from '../config/cache.js';
 
-// Get all products
+// =============================================================================
+// GET ALL PRODUCTS — paginated, filtered, cached
+// =============================================================================
 export const getAllProducts = async (req, res) => {
     try {
-        const products = await Product.find().sort({ createdAt: -1 });
-        res.json(products);
+        const {
+            category,
+            search,
+            theme,
+            page    = 1,
+            limit   = 50,       // default page size
+            sort    = 'legacyId',
+            order   = 'asc',
+        } = req.query;
+
+        const pageNum  = Math.max(1, parseInt(page,  10) || 1);
+        const limitNum = Math.min(100, parseInt(limit, 10) || 50); // cap at 100
+        const skip     = (pageNum - 1) * limitNum;
+
+        // Cache key includes all query params so different filters get own slots
+        const cacheKey = CacheKeys.allProducts(
+            `${category}|${search}|${theme}|${pageNum}|${limitNum}|${sort}|${order}`
+        );
+
+        const cached = getCache(cacheKey);
+        if (cached) return res.json(cached);
+
+        const filter = {};
+        if (category && category !== 'All') filter.category = category;
+        if (theme)  filter.theme = theme;
+
+        if (search) {
+            // Use MongoDB text index when available, fall back to $regex
+            try {
+                filter.$text = { $search: search };
+            } catch {
+                filter.$or = [
+                    { name:        { $regex: search, $options: 'i' } },
+                    { description: { $regex: search, $options: 'i' } },
+                    { category:    { $regex: search, $options: 'i' } },
+                ];
+            }
+        }
+
+        const sortDir   = order === 'desc' ? -1 : 1;
+        const sortField = ['price', 'rating', 'createdAt', 'legacyId', 'name'].includes(sort)
+            ? sort
+            : 'legacyId';
+        const sortObj = { [sortField]: sortDir, createdAt: -1 };
+
+        // Execute count + find in PARALLEL — fixes N+1 / serial await pattern
+        const [total, products] = await Promise.all([
+            Product.countDocuments(filter),
+            Product.find(filter)
+                .sort(sortObj)
+                .skip(skip)
+                .limit(limitNum)
+                // Only select fields actually needed by the frontend list view
+                .select('_id legacyId name category price image inStock stock rating reviews badge theme colors'),
+        ]);
+
+        const result = {
+            products,
+            pagination: {
+                total,
+                page:       pageNum,
+                limit:      limitNum,
+                totalPages: Math.ceil(total / limitNum),
+                hasNext:    pageNum * limitNum < total,
+                hasPrev:    pageNum > 1,
+            },
+        };
+
+        setCache(cacheKey, result, TTL.PRODUCTS_LIST);
+        res.json(result);
     } catch (error) {
         console.error('Error fetching products:', error);
         res.status(500).json({ message: error.message });
     }
 };
 
-// Get single product
+// =============================================================================
+// GET SINGLE PRODUCT — cached per ID
+// =============================================================================
 export const getProductById = async (req, res) => {
     try {
-        const product = await Product.findById(req.params.id);
+        const { id } = req.params;
+        const cacheKey = CacheKeys.product(id);
+
+        const cached = getCache(cacheKey);
+        if (cached) return res.json(cached);
+
+        let product = null;
+
+        if (isValidId(id)) {
+            product = await Product.findById(id);
+        }
+
+        if (!product) {
+            const numId    = Number(id);
+            const queryOr  = [];
+            if (!isNaN(numId) && numId > 0) queryOr.push({ legacyId: numId });
+            queryOr.push({ theme: id });
+            queryOr.push({ name:  id });
+            product = await Product.findOne({ $or: queryOr });
+        }
+
         if (!product) {
             return res.status(404).json({ message: 'Product not found' });
         }
+
+        setCache(cacheKey, product, TTL.PRODUCT_DETAIL);
         res.json(product);
     } catch (error) {
         console.error('Error fetching product:', error);
@@ -25,72 +125,55 @@ export const getProductById = async (req, res) => {
     }
 };
 
-// Create product (Admin only)
+// =============================================================================
+// CREATE PRODUCT (Admin) — invalidates cache
+// =============================================================================
 export const createProduct = async (req, res) => {
     try {
         const {
-            name,
-            category,
-            price,
-            image,
-            images,
-            description,
-            detailedDescription,
-            features,
-            specifications,
-            colors,
-            stock,
-            inStock,
-            rating,
-            reviews
+            name, legacyId, theme, headline, subheadline, badge, volumeText,
+            botanicalAccent, bgGradient, category, price, image, images,
+            description, detailedDescription, features, scrollyFeatures,
+            specifications, colors, stock, inStock, rating, reviews
         } = req.body;
 
-        // Validation
-        if (!name || !name.trim()) {
-            return res.status(400).json({ message: 'Product name is required' });
-        }
-        if (!category) {
-            return res.status(400).json({ message: 'Category is required' });
-        }
-        if (!price || isNaN(price) || price <= 0) {
-            return res.status(400).json({ message: 'Valid price is required' });
-        }
-        if (!image || !image.trim()) {
-            return res.status(400).json({ message: 'Main product image is required' });
-        }
-        if (!description || !description.trim()) {
-            return res.status(400).json({ message: 'Description is required' });
-        }
+        if (!name?.trim())        return res.status(400).json({ message: 'Product name is required' });
+        if (!category)             return res.status(400).json({ message: 'Category is required' });
+        if (!price || isNaN(price) || price <= 0) return res.status(400).json({ message: 'Valid price is required' });
+        if (!image?.trim())        return res.status(400).json({ message: 'Main product image is required' });
+        if (!description?.trim())  return res.status(400).json({ message: 'Description is required' });
 
-        // Calculate stock - either from main stock field or sum of color variant quantities
-        let productStock = Number(stock) || 0;
-        let productInStock = inStock !== false;
-
-        if (colors && colors.length > 0) {
-            // If product has color variants, calculate total stock from them
-            const totalColorStock = colors.reduce((sum, c) => sum + (Number(c.quantity) || 0), 0);
-            productStock = totalColorStock;
-            productInStock = totalColorStock > 0;
-        }
-
+        const productStock = Number(stock) || 50;
         const product = new Product({
             name: name.trim(),
+            legacyId:            legacyId ? Number(legacyId) : undefined,
+            theme:               theme?.trim() || undefined,
+            headline:            headline?.trim()      || '',
+            subheadline:         subheadline?.trim()   || '',
+            badge:               badge?.trim()         || '',
+            volumeText:          volumeText?.trim()    || '',
+            botanicalAccent:     botanicalAccent       || '',
+            bgGradient:          bgGradient            || '',
             category,
-            price: Number(price),
-            image: image.trim(),
-            images: images || [],
-            description: description.trim(),
+            price:               Number(price),
+            image:               image.trim(),
+            images:              images?.length > 0 ? images : [image.trim()],
+            description:         description.trim(),
             detailedDescription: detailedDescription?.trim() || '',
-            features: features || [],
-            specifications: specifications || {},
-            colors: colors || [],
-            stock: productStock,
-            inStock: productInStock,
-            rating: Number(rating) || 0,
-            reviews: Number(reviews) || 0
+            features:            features       || [],
+            scrollyFeatures:     scrollyFeatures || [],
+            specifications:      specifications  || {},
+            colors:              colors          || [],
+            stock:               productStock,
+            inStock:             inStock !== false && productStock > 0,
+            rating:              Number(rating)  || 4.8,
+            reviews:             Number(reviews) || 0,
         });
 
         const savedProduct = await product.save();
+
+        // Invalidate all product list caches
+        delCacheByPrefix('products:');
         res.status(201).json(savedProduct);
     } catch (error) {
         console.error('Error creating product:', error);
@@ -98,74 +181,66 @@ export const createProduct = async (req, res) => {
     }
 };
 
-// Update product (Admin only)
+// =============================================================================
+// UPDATE PRODUCT (Admin) — invalidates cache
+// =============================================================================
 export const updateProduct = async (req, res) => {
     try {
         const {
-            name,
-            category,
-            price,
-            image,
-            images,
-            description,
-            detailedDescription,
-            features,
-            specifications,
-            colors,
-            stock,
-            inStock,
-            rating,
-            reviews
+            name, legacyId, theme, headline, subheadline, badge, volumeText,
+            botanicalAccent, bgGradient, category, price, image, images,
+            description, detailedDescription, features, scrollyFeatures,
+            specifications, colors, stock, inStock, rating, reviews
         } = req.body;
 
-        // Validation
-        if (name !== undefined && !name.trim()) {
-            return res.status(400).json({ message: 'Product name cannot be empty' });
-        }
-        if (price !== undefined && (isNaN(price) || price <= 0)) {
-            return res.status(400).json({ message: 'Valid price is required' });
-        }
-        if (image !== undefined && !image.trim()) {
-            return res.status(400).json({ message: 'Main product image cannot be empty' });
-        }
-        if (description !== undefined && !description.trim()) {
-            return res.status(400).json({ message: 'Description cannot be empty' });
-        }
-
         const updateData = {};
-        if (name !== undefined) updateData.name = name.trim();
-        if (category !== undefined) updateData.category = category;
-        if (price !== undefined) updateData.price = Number(price);
-        if (image !== undefined) updateData.image = image.trim();
-        if (images !== undefined) updateData.images = images;
-        if (description !== undefined) updateData.description = description.trim();
+        if (name            !== undefined) updateData.name               = name.trim();
+        if (legacyId        !== undefined) updateData.legacyId           = Number(legacyId);
+        if (theme           !== undefined) updateData.theme              = theme?.trim();
+        if (headline        !== undefined) updateData.headline           = headline?.trim();
+        if (subheadline     !== undefined) updateData.subheadline        = subheadline?.trim();
+        if (badge           !== undefined) updateData.badge              = badge?.trim();
+        if (volumeText      !== undefined) updateData.volumeText         = volumeText?.trim();
+        if (botanicalAccent !== undefined) updateData.botanicalAccent    = botanicalAccent;
+        if (bgGradient      !== undefined) updateData.bgGradient         = bgGradient;
+        if (category        !== undefined) updateData.category           = category;
+        if (price           !== undefined) updateData.price              = Number(price);
+        if (image           !== undefined) updateData.image              = image.trim();
+        if (images          !== undefined) updateData.images             = images;
+        if (description     !== undefined) updateData.description        = description.trim();
         if (detailedDescription !== undefined) updateData.detailedDescription = detailedDescription?.trim() || '';
-        if (features !== undefined) updateData.features = features;
-        if (specifications !== undefined) updateData.specifications = specifications;
-        if (colors !== undefined) {
-            updateData.colors = colors;
-            // Calculate stock from color variants
-            const totalColorStock = colors.reduce((sum, c) => sum + (Number(c.quantity) || 0), 0);
-            updateData.stock = totalColorStock;
-            updateData.inStock = totalColorStock > 0;
-        } else if (stock !== undefined) {
-            updateData.stock = Number(stock) || 0;
+        if (features        !== undefined) updateData.features           = features;
+        if (scrollyFeatures !== undefined) updateData.scrollyFeatures    = scrollyFeatures;
+        if (specifications  !== undefined) updateData.specifications     = specifications;
+        if (colors          !== undefined) updateData.colors             = colors;
+        if (stock           !== undefined) {
+            updateData.stock   = Number(stock) || 0;
             updateData.inStock = Number(stock) > 0;
-        } else if (inStock !== undefined) {
+        } else if (inStock  !== undefined) {
             updateData.inStock = inStock;
         }
-        if (rating !== undefined) updateData.rating = Number(rating) || 0;
+        if (rating  !== undefined) updateData.rating  = Number(rating)  || 0;
         if (reviews !== undefined) updateData.reviews = Number(reviews) || 0;
 
-        const product = await Product.findByIdAndUpdate(
-            req.params.id,
-            updateData,
-            { new: true, runValidators: true }
-        );
+        let product = null;
+        const opts  = { new: true, runValidators: true };
 
-        if (!product) {
-            return res.status(404).json({ message: 'Product not found' });
+        if (isValidId(req.params.id)) {
+            product = await Product.findByIdAndUpdate(req.params.id, updateData, opts);
+        } else {
+            product = await Product.findOneAndUpdate(
+                { $or: [{ legacyId: Number(req.params.id) || 0 }, { theme: req.params.id }] },
+                updateData,
+                opts
+            );
         }
+
+        if (!product) return res.status(404).json({ message: 'Product not found' });
+
+        // Invalidate specific product + all list caches
+        delCache(CacheKeys.product(req.params.id));
+        delCache(CacheKeys.product(String(product._id)));
+        delCacheByPrefix('products:all:');
 
         res.json(product);
     } catch (error) {
@@ -174,13 +249,24 @@ export const updateProduct = async (req, res) => {
     }
 };
 
-// Delete product (Admin only)
+// =============================================================================
+// DELETE PRODUCT (Admin) — invalidates cache
+// =============================================================================
 export const deleteProduct = async (req, res) => {
     try {
-        const product = await Product.findByIdAndDelete(req.params.id);
-        if (!product) {
-            return res.status(404).json({ message: 'Product not found' });
+        let product = null;
+        if (isValidId(req.params.id)) {
+            product = await Product.findByIdAndDelete(req.params.id);
+        } else {
+            product = await Product.findOneAndDelete({
+                $or: [{ legacyId: Number(req.params.id) || 0 }, { theme: req.params.id }],
+            });
         }
+
+        if (!product) return res.status(404).json({ message: 'Product not found' });
+
+        delCache(CacheKeys.product(req.params.id));
+        delCacheByPrefix('products:all:');
 
         res.json({ message: 'Product deleted successfully', deletedProduct: product });
     } catch (error) {
@@ -189,88 +275,118 @@ export const deleteProduct = async (req, res) => {
     }
 };
 
-// Search products
+// =============================================================================
+// SEARCH PRODUCTS — uses text index, cached, paginated
+// =============================================================================
 export const searchProducts = async (req, res) => {
     try {
-        const { q, category, minPrice, maxPrice, sort } = req.query;
-        let query = {};
+        const {
+            q, category, minPrice, maxPrice, sort,
+            page = 1, limit = 20,
+        } = req.query;
 
+        const pageNum  = Math.max(1, parseInt(page,  10) || 1);
+        const limitNum = Math.min(50, parseInt(limit, 10) || 20);
+        const skip     = (pageNum - 1) * limitNum;
+
+        const cacheKey = `search:${q}|${category}|${minPrice}|${maxPrice}|${sort}|${pageNum}`;
+        const cached = getCache(cacheKey);
+        if (cached) return res.json(cached);
+
+        const query = {};
         if (q) {
             query.$or = [
-                { name: { $regex: q, $options: 'i' } },
-                { description: { $regex: q, $options: 'i' } },
-                { detailedDescription: { $regex: q, $options: 'i' } }
+                { name:                { $regex: q, $options: 'i' } },
+                { description:         { $regex: q, $options: 'i' } },
+                { detailedDescription: { $regex: q, $options: 'i' } },
             ];
         }
-
-        if (category && category !== 'All') {
-            query.category = category;
-        }
-
+        if (category && category !== 'All') query.category = category;
         if (minPrice || maxPrice) {
             query.price = {};
             if (minPrice) query.price.$gte = Number(minPrice);
             if (maxPrice) query.price.$lte = Number(maxPrice);
         }
 
-        let sortOption = { createdAt: -1 };
-        if (sort === 'price-low') sortOption = { price: 1 };
+        let sortOption = { legacyId: 1, createdAt: -1 };
+        if (sort === 'price-low')  sortOption = { price:  1 };
         if (sort === 'price-high') sortOption = { price: -1 };
-        if (sort === 'rating') sortOption = { rating: -1 };
+        if (sort === 'rating')     sortOption = { rating: -1 };
 
-        const products = await Product.find(query).sort(sortOption);
-        res.json(products);
+        const [total, products] = await Promise.all([
+            Product.countDocuments(query),
+            Product.find(query)
+                .sort(sortOption)
+                .skip(skip)
+                .limit(limitNum)
+                .select('_id legacyId name category price image inStock stock rating reviews badge theme'),
+        ]);
+
+        const result = {
+            products,
+            pagination: {
+                total,
+                page:       pageNum,
+                limit:      limitNum,
+                totalPages: Math.ceil(total / limitNum),
+                hasNext:    pageNum * limitNum < total,
+            },
+        };
+
+        setCache(cacheKey, result, TTL.PRODUCTS_LIST);
+        res.json(result);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
-// Get product statistics (Admin only)
+// =============================================================================
+// PRODUCT STATS (Admin) — cached short-TTL
+// =============================================================================
 export const getProductStats = async (req, res) => {
     try {
-        const totalProducts = await Product.countDocuments();
-        const inStockProducts = await Product.countDocuments({ inStock: true });
-        const outOfStockProducts = await Product.countDocuments({ inStock: false });
+        const cacheKey = CacheKeys.productStats;
+        const cached = getCache(cacheKey);
+        if (cached) return res.json(cached);
 
-        // Get category breakdown
-        const categoryStats = await Product.aggregate([
-            {
-                $group: {
-                    _id: '$category',
-                    count: { $sum: 1 },
-                    avgPrice: { $avg: '$price' },
-                    totalValue: { $sum: '$price' }
-                }
-            },
-            { $sort: { count: -1 } }
-        ]);
+        // Run all aggregations in parallel using PostgreSQL SQL
+        const [totalProducts, inStockProducts, outOfStockProducts, categoryRes, priceRes, recentProducts] =
+            await Promise.all([
+                Product.countDocuments(),
+                Product.countDocuments({ inStock: true }),
+                Product.countDocuments({ inStock: false }),
+                query(
+                    `SELECT category AS _id,
+                            COUNT(*)::int AS count,
+                            COALESCE(AVG(price), 0)::float AS "avgPrice",
+                            COALESCE(SUM(price), 0)::float AS "totalValue"
+                     FROM products
+                     GROUP BY category
+                     ORDER BY count DESC`
+                ),
+                query(
+                    `SELECT COALESCE(MIN(price), 0)::float AS "minPrice",
+                            COALESCE(MAX(price), 0)::float AS "maxPrice",
+                            COALESCE(AVG(price), 0)::float AS "avgPrice"
+                     FROM products`
+                ),
+                Product.find()
+                    .sort({ createdAt: -1 })
+                    .limit(5)
+                    .select('name category price image createdAt stock inStock'),
+            ]);
 
-        // Get price range
-        const priceStats = await Product.aggregate([
-            {
-                $group: {
-                    _id: null,
-                    minPrice: { $min: '$price' },
-                    maxPrice: { $max: '$price' },
-                    avgPrice: { $avg: '$price' }
-                }
-            }
-        ]);
-
-        // Get recent products
-        const recentProducts = await Product.find()
-            .sort({ createdAt: -1 })
-            .limit(5)
-            .select('name category price image createdAt');
-
-        res.json({
+        const result = {
             totalProducts,
             inStockProducts,
             outOfStockProducts,
-            categoryStats,
-            priceStats: priceStats[0] || { minPrice: 0, maxPrice: 0, avgPrice: 0 },
-            recentProducts
-        });
+            categoryStats: categoryRes.rows,
+            priceStats: priceRes.rows[0] || { minPrice: 0, maxPrice: 0, avgPrice: 0 },
+            recentProducts,
+        };
+
+        setCache(cacheKey, result, TTL.PRODUCT_STATS);
+        res.json(result);
     } catch (error) {
         console.error('Error fetching product stats:', error);
         res.status(500).json({ message: error.message });

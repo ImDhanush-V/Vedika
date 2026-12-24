@@ -5,6 +5,7 @@ import Admin, { SiteSettings } from '../models/Admin.js';
 import User from '../models/User.js';
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
+import { query as dbQuery } from '../config/db.js';
 import { sendAdminPasswordResetEmail } from '../config/email.js';
 import { validatePasswordStrength, getClientIp, getSafeUserAgent } from '../config/security.js';
 
@@ -279,31 +280,11 @@ export const getDashboardAnalytics = async (req, res) => {
             Order.countDocuments({ status: 'cancelled' })
         ]);
 
-        // Revenue analytics
-        const revenueAggregation = await Order.aggregate([
-            { $match: { paymentStatus: 'paid' } },
-            {
-                $group: {
-                    _id: null,
-                    total: { $sum: '$totalAmount' },
-                    count: { $sum: 1 }
-                }
-            }
-        ]);
-
-        const monthlyRevenue = await Order.aggregate([
-            { $match: { paymentStatus: 'paid', createdAt: { $gte: startOfMonth } } },
-            { $group: { _id: null, total: { $sum: '$totalAmount' } } }
-        ]);
-
-        const lastMonthRevenue = await Order.aggregate([
-            {
-                $match: {
-                    paymentStatus: 'paid',
-                    createdAt: { $gte: startOfLastMonth, $lt: startOfMonth }
-                }
-            },
-            { $group: { _id: null, total: { $sum: '$totalAmount' } } }
+        // Revenue analytics (PostgreSQL SQL)
+        const [revRes, monthRevRes, lastMonthRevRes] = await Promise.all([
+            dbQuery(`SELECT COALESCE(SUM(total_amount), 0)::float AS total, COUNT(*)::int AS count FROM orders WHERE payment_status = 'paid'`),
+            dbQuery(`SELECT COALESCE(SUM(total_amount), 0)::float AS total FROM orders WHERE payment_status = 'paid' AND created_at >= $1`, [startOfMonth]),
+            dbQuery(`SELECT COALESCE(SUM(total_amount), 0)::float AS total FROM orders WHERE payment_status = 'paid' AND created_at >= $1 AND created_at < $2`, [startOfLastMonth, startOfMonth]),
         ]);
 
         // User analytics
@@ -317,22 +298,26 @@ export const getDashboardAnalytics = async (req, res) => {
         const [totalProducts, outOfStock, lowStock] = await Promise.all([
             Product.countDocuments(),
             Product.countDocuments({ inStock: false }),
-            Product.countDocuments({ inStock: true }) // Could add quantity field for real low stock
+            Product.countDocuments({ inStock: true })
         ]);
 
         // Top selling products
-        const topProducts = await Order.aggregate([
-            { $unwind: '$items' },
-            {
-                $group: {
-                    _id: '$items.productName',
-                    totalSold: { $sum: '$items.quantity' },
-                    revenue: { $sum: { $multiply: ['$items.price', '$items.quantity'] } }
-                }
-            },
-            { $sort: { totalSold: -1 } },
-            { $limit: 5 }
-        ]);
+        const allOrderItemsRes = await dbQuery(`SELECT items FROM orders`);
+        const productSalesMap = new Map();
+        for (const row of allOrderItemsRes.rows) {
+            for (const item of row.items || []) {
+                const name = item.productName || 'Product';
+                const qty = Number(item.quantity) || 0;
+                const rev = (Number(item.price) || 0) * qty;
+                const prev = productSalesMap.get(name) || { _id: name, totalSold: 0, revenue: 0 };
+                prev.totalSold += qty;
+                prev.revenue += rev;
+                productSalesMap.set(name, prev);
+            }
+        }
+        const topProducts = Array.from(productSalesMap.values())
+            .sort((a, b) => b.totalSold - a.totalSold)
+            .slice(0, 5);
 
         // Recent orders
         const recentOrders = await Order.find()
@@ -341,22 +326,22 @@ export const getDashboardAnalytics = async (req, res) => {
             .select('customerName customerEmail totalAmount status paymentStatus createdAt');
 
         // Sales by day (last 7 days)
-        const salesByDay = await Order.aggregate([
-            {
-                $match: {
-                    paymentStatus: 'paid',
-                    createdAt: { $gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) }
-                }
-            },
-            {
-                $group: {
-                    _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
-                    revenue: { $sum: '$totalAmount' },
-                    orders: { $sum: 1 }
-                }
-            },
-            { $sort: { _id: 1 } }
-        ]);
+        const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+        const salesRows = await dbQuery(
+            `SELECT total_amount::float AS total, created_at
+             FROM orders
+             WHERE payment_status = 'paid' AND created_at >= $1`,
+            [sevenDaysAgo]
+        );
+        const salesMap = new Map();
+        for (const row of salesRows.rows) {
+            const dayKey = new Date(row.created_at).toISOString().split('T')[0];
+            const prev = salesMap.get(dayKey) || { _id: dayKey, revenue: 0, orders: 0 };
+            prev.revenue += Number(row.total) || 0;
+            prev.orders += 1;
+            salesMap.set(dayKey, prev);
+        }
+        const salesByDay = Array.from(salesMap.values()).sort((a, b) => a._id.localeCompare(b._id));
 
         // Orders by status for pie chart
         const ordersByStatus = [
@@ -367,8 +352,8 @@ export const getDashboardAnalytics = async (req, res) => {
             { name: 'Cancelled', value: cancelledOrders, color: '#ef4444' }
         ];
 
-        const currentMonthRev = monthlyRevenue[0]?.total || 0;
-        const lastMonthRev = lastMonthRevenue[0]?.total || 0;
+        const currentMonthRev = monthRevRes.rows[0]?.total || 0;
+        const lastMonthRev = lastMonthRevRes.rows[0]?.total || 0;
         const revenueGrowth = lastMonthRev > 0
             ? (((currentMonthRev - lastMonthRev) / lastMonthRev) * 100).toFixed(1)
             : 100;
@@ -382,7 +367,7 @@ export const getDashboardAnalytics = async (req, res) => {
                 byStatus: ordersByStatus
             },
             revenue: {
-                total: revenueAggregation[0]?.total || 0,
+                total: revRes.rows[0]?.total || 0,
                 thisMonth: currentMonthRev,
                 lastMonth: lastMonthRev,
                 growth: parseFloat(revenueGrowth)

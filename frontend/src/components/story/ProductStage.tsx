@@ -34,18 +34,20 @@ export const ProductStage: React.FC = () => {
             return
         }
 
-        const ctx = gsap.context(() => {
+        ScrollTrigger.config({ ignoreMobileResize: true })
+        const mm = gsap.matchMedia()
+
+        const setupTimeline = (isMobile: boolean) => {
             // Master Scrubbed Timeline pinned to the viewport
             const tl = gsap.timeline({
                 scrollTrigger: {
                     trigger: container,
                     start: 'top top',
-                    end: '+=500%',
+                    end: isMobile ? '+=380%' : '+=500%',
                     pin: stage,
-                    scrub: 1.2,
+                    scrub: isMobile ? 0.9 : 1.2,
                     anticipatePin: 1,
                     onUpdate: (self) => {
-                        // Determine active product index for UI indicator
                         const progress = self.progress
                         const idx = Math.min(4, Math.floor(progress * 5))
                         setActiveProductIndex(idx)
@@ -82,40 +84,44 @@ export const ProductStage: React.FC = () => {
             const botMid = '#botanical-mid'
             const botFore = '#botanical-fore'
 
+            const shift = isMobile ? 55 : 140
+            const smallShift = isMobile ? 0 : 30
+            const copyOffset = isMobile ? 24 : 40
+            const copyExitY = isMobile ? -28 : -50
+            const blurEnter = isMobile ? 'none' : 'blur(8px)'
+            const blurExit = isMobile ? 'none' : 'blur(10px)'
+            const targetScale = isMobile ? 1.0 : 1.04
+
             // Initial setup
-            gsap.set([p2, p3, p4, p5], { opacity: 0, scale: 0.88, pointerEvents: 'none' })
-            gsap.set([copy2, copy3, copy4, copy5], { opacity: 0, y: 40, filter: 'blur(8px)', pointerEvents: 'none' })
-            gsap.set(p1, { opacity: 1, scale: 0.94, x: 0, y: 0, pointerEvents: 'auto' })
+            gsap.set([p2, p3, p4, p5], { opacity: 0, scale: 0.9, x: 0, y: 0, pointerEvents: 'none' })
+            gsap.set([copy2, copy3, copy4, copy5], { opacity: 0, y: copyOffset, filter: blurEnter, pointerEvents: 'none' })
+            gsap.set(p1, { opacity: 1, scale: isMobile ? 0.96 : 0.94, x: 0, y: 0, pointerEvents: 'auto' })
             gsap.set(copy1, { opacity: 1, y: 0, filter: 'blur(0px)', pointerEvents: 'auto' })
 
             // -------------------------------------------------------------
             // ACT 1: HAIR OIL (0.00 -> 0.20)
             // -------------------------------------------------------------
-            // Product scales up gently and shifts right to stage center-right
             tl.to(p1, {
-                scale: 1.04,
-                x: 30,
+                scale: targetScale,
+                x: smallShift,
                 duration: 2,
                 ease: 'power1.inOut'
             }, 0)
 
-            // Features reveal sequentially with scroll
             tl.from(f1, {
                 opacity: 0,
-                x: -30,
+                x: isMobile ? -12 : -30,
                 stagger: 0.8,
                 duration: 1.5,
                 ease: 'power1.out'
             }, 0.4)
 
-            // Multi-plane parallax
-            tl.to(botBg, { y: -40, duration: 4, ease: 'none' }, 0)
-            tl.to(botMid, { y: -80, rotation: 5, duration: 4, ease: 'none' }, 0)
-            tl.to(botFore, { y: -130, rotation: -10, duration: 4, ease: 'none' }, 0)
+            tl.to(botBg, { y: isMobile ? -20 : -40, duration: 4, ease: 'none' }, 0)
+            tl.to(botMid, { y: isMobile ? -40 : -80, rotation: 5, duration: 4, ease: 'none' }, 0)
+            tl.to(botFore, { y: isMobile ? -65 : -130, rotation: -10, duration: 4, ease: 'none' }, 0)
 
-            // ACT 1 EXIT & HANDOFF TO ACT 2 (Overlap!)
             tl.to(p1, {
-                x: -140,
+                x: -shift,
                 scale: 0.88,
                 opacity: 0,
                 duration: 1.8,
@@ -124,9 +130,9 @@ export const ProductStage: React.FC = () => {
             }, 2.5)
 
             tl.to(copy1, {
-                y: -50,
+                y: copyExitY,
                 opacity: 0,
-                filter: 'blur(10px)',
+                filter: blurExit,
                 duration: 1.6,
                 ease: 'power2.inOut',
                 pointerEvents: 'none'
@@ -135,14 +141,12 @@ export const ProductStage: React.FC = () => {
             // -------------------------------------------------------------
             // ACT 2: KUMKUMADI OIL (0.20 -> 0.40)
             // -------------------------------------------------------------
-            // Background crossfades to saffron warmth
             tl.to(bg1, { opacity: 0, duration: 1.5 }, 2.5)
             tl.to(bg2, { opacity: 1, duration: 1.5 }, 2.5)
 
-            // Kumkumadi enters from right as Hair Oil exits (Cinematic handoff)
             tl.fromTo(p2,
-                { x: 140, scale: 0.88, opacity: 0 },
-                { x: 0, scale: 1.05, opacity: 1, duration: 2, ease: 'power2.out', pointerEvents: 'auto' },
+                { x: shift, scale: 0.88, opacity: 0 },
+                { x: 0, scale: isMobile ? 1.0 : 1.05, opacity: 1, duration: 2, ease: 'power2.out', pointerEvents: 'auto' },
                 2.6
             )
 
@@ -157,19 +161,17 @@ export const ProductStage: React.FC = () => {
 
             tl.from(f2, {
                 opacity: 0,
-                x: 30,
+                x: isMobile ? 12 : 30,
                 stagger: 0.8,
                 duration: 1.5,
                 ease: 'power1.out'
             }, 3.2)
 
-            // Parallax shift for Act 2
-            tl.to(botMid, { y: -160, rotation: -8, duration: 4, ease: 'none' }, 2.5)
-            tl.to(botFore, { y: -240, rotation: 12, duration: 4, ease: 'none' }, 2.5)
+            tl.to(botMid, { y: isMobile ? -80 : -160, rotation: -8, duration: 4, ease: 'none' }, 2.5)
+            tl.to(botFore, { y: isMobile ? -120 : -240, rotation: 12, duration: 4, ease: 'none' }, 2.5)
 
-            // ACT 2 EXIT & HANDOFF TO ACT 3
             tl.to(p2, {
-                y: -100,
+                y: isMobile ? -40 : -100,
                 scale: 0.9,
                 opacity: 0,
                 duration: 1.8,
@@ -178,9 +180,9 @@ export const ProductStage: React.FC = () => {
             }, 5.5)
 
             tl.to(copy2, {
-                y: -50,
+                y: copyExitY,
                 opacity: 0,
-                filter: 'blur(10px)',
+                filter: blurExit,
                 duration: 1.6,
                 ease: 'power2.inOut',
                 pointerEvents: 'none'
@@ -189,14 +191,12 @@ export const ProductStage: React.FC = () => {
             // -------------------------------------------------------------
             // ACT 3: HAIR CLEANSER (0.40 -> 0.60)
             // -------------------------------------------------------------
-            // Background transitions to herbal green
             tl.to(bg2, { opacity: 0, duration: 1.5 }, 5.5)
             tl.to(bg3, { opacity: 1, duration: 1.5 }, 5.5)
 
-            // Hair cleanser enters from bottom-right with subtle tilt
             tl.fromTo(p3,
-                { y: 120, x: 50, rotation: -2, scale: 0.9, opacity: 0 },
-                { y: 0, x: 20, rotation: 0, scale: 1.02, opacity: 1, duration: 2, ease: 'power2.out', pointerEvents: 'auto' },
+                { y: isMobile ? 50 : 120, x: isMobile ? 20 : 50, rotation: -2, scale: 0.9, opacity: 0 },
+                { y: 0, x: isMobile ? 0 : 20, rotation: 0, scale: isMobile ? 1.0 : 1.02, opacity: 1, duration: 2, ease: 'power2.out', pointerEvents: 'auto' },
                 5.6
             )
 
@@ -211,20 +211,18 @@ export const ProductStage: React.FC = () => {
 
             tl.from(f3, {
                 opacity: 0,
-                x: -30,
+                x: isMobile ? -12 : -30,
                 stagger: 0.8,
                 duration: 1.5,
                 ease: 'power1.out'
             }, 6.2)
 
-            // Parallax shift
-            tl.to(botBg, { y: -120, duration: 4, ease: 'none' }, 5.5)
-            tl.to(botMid, { y: -260, rotation: 10, duration: 4, ease: 'none' }, 5.5)
-            tl.to(botFore, { y: -380, rotation: -15, duration: 4, ease: 'none' }, 5.5)
+            tl.to(botBg, { y: isMobile ? -60 : -120, duration: 4, ease: 'none' }, 5.5)
+            tl.to(botMid, { y: isMobile ? -130 : -260, rotation: 10, duration: 4, ease: 'none' }, 5.5)
+            tl.to(botFore, { y: isMobile ? -190 : -380, rotation: -15, duration: 4, ease: 'none' }, 5.5)
 
-            // ACT 3 EXIT & HANDOFF TO ACT 4
             tl.to(p3, {
-                x: 140,
+                x: shift,
                 scale: 0.88,
                 opacity: 0,
                 duration: 1.8,
@@ -233,9 +231,9 @@ export const ProductStage: React.FC = () => {
             }, 8.5)
 
             tl.to(copy3, {
-                y: -50,
+                y: copyExitY,
                 opacity: 0,
-                filter: 'blur(10px)',
+                filter: blurExit,
                 duration: 1.6,
                 ease: 'power2.inOut',
                 pointerEvents: 'none'
@@ -244,14 +242,12 @@ export const ProductStage: React.FC = () => {
             // -------------------------------------------------------------
             // ACT 4: SAFFRON FACE PACK (0.60 -> 0.80)
             // -------------------------------------------------------------
-            // Background transitions to rich burgundy/saffron
             tl.to(bg3, { opacity: 0, duration: 1.5 }, 8.5)
             tl.to(bg4, { opacity: 1, duration: 1.5 }, 8.5)
 
-            // Face pack enters from below onto stone pedestal
             tl.fromTo(p4,
-                { y: 130, scale: 0.9, opacity: 0 },
-                { y: 0, scale: 1.04, opacity: 1, duration: 2, ease: 'power2.out', pointerEvents: 'auto' },
+                { y: isMobile ? 55 : 130, scale: 0.9, opacity: 0 },
+                { y: 0, scale: targetScale, opacity: 1, duration: 2, ease: 'power2.out', pointerEvents: 'auto' },
                 8.6
             )
 
@@ -266,19 +262,17 @@ export const ProductStage: React.FC = () => {
 
             tl.from(f4, {
                 opacity: 0,
-                x: -30,
+                x: isMobile ? -12 : -30,
                 stagger: 0.8,
                 duration: 1.5,
                 ease: 'power1.out'
             }, 9.2)
 
-            // Parallax shift
-            tl.to(botMid, { y: -360, rotation: -12, duration: 4, ease: 'none' }, 8.5)
-            tl.to(botFore, { y: -500, rotation: 18, duration: 4, ease: 'none' }, 8.5)
+            tl.to(botMid, { y: isMobile ? -180 : -360, rotation: -12, duration: 4, ease: 'none' }, 8.5)
+            tl.to(botFore, { y: isMobile ? -250 : -500, rotation: 18, duration: 4, ease: 'none' }, 8.5)
 
-            // ACT 4 EXIT & HANDOFF TO ACT 5
             tl.to(p4, {
-                x: -140,
+                x: -shift,
                 scale: 0.9,
                 opacity: 0,
                 duration: 1.8,
@@ -287,9 +281,9 @@ export const ProductStage: React.FC = () => {
             }, 11.5)
 
             tl.to(copy4, {
-                y: -50,
+                y: copyExitY,
                 opacity: 0,
-                filter: 'blur(10px)',
+                filter: blurExit,
                 duration: 1.6,
                 ease: 'power2.inOut',
                 pointerEvents: 'none'
@@ -298,14 +292,12 @@ export const ProductStage: React.FC = () => {
             // -------------------------------------------------------------
             // ACT 5: ALOE VERA SAFFRON GEL (0.80 -> 1.00)
             // -------------------------------------------------------------
-            // Background transitions to aloe golden cream
             tl.to(bg4, { opacity: 0, duration: 1.5 }, 11.5)
             tl.to(bg5, { opacity: 1, duration: 1.5 }, 11.5)
 
-            // Aloe gel enters gently from bottom
             tl.fromTo(p5,
-                { y: 100, scale: 0.92, opacity: 0 },
-                { y: 0, scale: 1.06, opacity: 1, duration: 2, ease: 'power2.out', pointerEvents: 'auto' },
+                { y: isMobile ? 45 : 100, scale: 0.92, opacity: 0 },
+                { y: 0, scale: isMobile ? 1.0 : 1.06, opacity: 1, duration: 2, ease: 'power2.out', pointerEvents: 'auto' },
                 11.6
             )
 
@@ -320,31 +312,37 @@ export const ProductStage: React.FC = () => {
 
             tl.from(f5, {
                 opacity: 0,
-                x: 30,
+                x: isMobile ? 12 : 30,
                 stagger: 0.8,
                 duration: 1.5,
                 ease: 'power1.out'
             }, 12.2)
 
-            // Final settle before releasing stage
-            tl.to(botFore, { y: -620, duration: 3, ease: 'none' }, 11.5)
-        }, container)
+            tl.to(botFore, { y: isMobile ? -300 : -620, duration: 3, ease: 'none' }, 11.5)
+        }
+
+        mm.add('(min-width: 1024px)', () => {
+            setupTimeline(false)
+        })
+
+        mm.add('(max-width: 1023px)', () => {
+            setupTimeline(true)
+        })
 
         return () => {
-            ctx.revert()
+            mm.revert()
         }
     }, [])
 
     return (
         <section
             ref={containerRef}
-            className="product-story relative w-full"
-            style={{ height: '550vh' }}
+            className="product-story relative w-full h-[430vh] lg:h-[550vh]"
         >
             {/* PINNED VIEWPORT STAGE */}
             <div
                 ref={stageRef}
-                className="product-stage relative w-full h-screen overflow-hidden flex flex-col justify-between"
+                className="product-stage relative w-full h-[100svh] min-h-[540px] overflow-hidden flex flex-col justify-between"
             >
                 {/* Dynamic Atmospheric Story Background */}
                 <StoryBackground />
@@ -353,25 +351,25 @@ export const ProductStage: React.FC = () => {
                 <BotanicalLayer />
 
                 {/* FLOATING RITUAL STEP INDICATOR */}
-                <div className="relative z-40 pt-20 px-6 sm:px-12 max-w-7xl mx-auto w-full flex items-center justify-between">
-                    <div className="flex items-center gap-3">
+                <div className="relative z-40 pt-16 sm:pt-20 px-4 sm:px-8 lg:px-12 max-w-7xl mx-auto w-full flex items-center justify-between shrink-0">
+                    <div className="flex items-center gap-2.5 sm:gap-3">
                         <span className="w-2 h-2 rounded-full bg-[#C69745] animate-pulse" />
-                        <p className="text-[11px] uppercase tracking-[0.25em] text-[#87322A] font-semibold">
+                        <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.22em] sm:tracking-[0.25em] text-[#87322A] font-semibold">
                             The Ayurvedic Ritual
                         </p>
                     </div>
 
-                    {/* Ritual progress pills */}
-                    <div className="hidden sm:flex items-center gap-2">
+                    {/* Ritual progress pills (visible on both mobile and desktop) */}
+                    <div className="flex items-center gap-1.5 sm:gap-2">
                         {vedikaProducts.map((p, i) => (
                             <div
                                 key={p.id}
                                 className={`h-1 rounded-full transition-all duration-500 ${
                                     i === activeProductIndex
-                                        ? 'w-10 bg-[#C69745]'
+                                        ? 'w-7 sm:w-10 bg-[#C69745]'
                                         : i < activeProductIndex
-                                        ? 'w-4 bg-[#87322A]/40'
-                                        : 'w-4 bg-[#191614]/15'
+                                        ? 'w-3 sm:w-4 bg-[#87322A]/40'
+                                        : 'w-3 sm:w-4 bg-[#191614]/15'
                                 }`}
                                 title={p.name}
                             />
@@ -380,47 +378,72 @@ export const ProductStage: React.FC = () => {
                 </div>
 
                 {/* CENTER STAGE: PRODUCTS & EDITORIAL STORIES */}
-                <div className="relative z-30 flex-1 max-w-7xl mx-auto w-full px-6 sm:px-12 grid grid-cols-1 lg:grid-cols-12 items-center gap-8 py-6">
-                    {/* LEFT / EDITORIAL STORY COLUMN (Cols 1-6) */}
-                    <div className="relative lg:col-span-6 h-[420px] sm:h-[460px] flex items-center">
+                <div className="relative z-30 flex-1 min-h-0 max-w-7xl mx-auto w-full px-4 sm:px-8 lg:px-12 flex flex-col lg:grid lg:grid-cols-12 items-stretch lg:items-center gap-2 sm:gap-5 lg:gap-8 py-2 sm:py-4 lg:py-6">
+                    {/* PRODUCT VISUAL STAGE (Top on mobile, Right on desktop) */}
+                    <div className="order-1 lg:order-2 relative lg:col-span-6 h-[24svh] min-h-[145px] max-h-[210px] sm:h-[30svh] sm:max-h-[280px] lg:h-[560px] lg:max-h-none flex items-center justify-center shrink-0">
+                        {vedikaProducts.map((product, idx) => (
+                            <div
+                                key={product.id}
+                                id={`prod-visual-${idx}`}
+                                className="absolute inset-0 flex items-center justify-center will-change-transform"
+                            >
+                                {/* Subtle warm pedestal / halo glow */}
+                                <div className="hidden sm:block absolute bottom-6 w-3/4 h-8 bg-amber-950/20 rounded-full blur-xl transform scale-y-50" />
+
+                                <div className="relative max-h-full max-w-[65%] sm:max-w-[55%] lg:max-w-[80%] rounded-xl sm:rounded-2xl overflow-hidden shadow-xl lg:shadow-2xl border border-amber-900/10">
+                                    <img
+                                        src={product.image}
+                                        alt={product.name}
+                                        className="w-full h-full object-contain max-h-[23svh] sm:max-h-[29svh] lg:max-h-[500px]"
+                                        loading={idx === 0 ? 'eager' : 'lazy'}
+                                    />
+                                    {/* Soft ambient gradient overlay to blend into stage */}
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/15 via-transparent to-transparent pointer-events-none" />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* EDITORIAL STORY COLUMN (Bottom on mobile, Left on desktop) */}
+                    <div className="order-2 lg:order-1 relative lg:col-span-6 flex-1 min-h-0 lg:flex-none lg:h-[460px] flex items-center">
                         {vedikaProducts.map((product, idx) => (
                             <div
                                 key={product.id}
                                 id={`prod-copy-${idx}`}
-                                className="absolute inset-0 flex flex-col justify-center will-change-transform"
+                                className="absolute inset-0 flex flex-col justify-start sm:justify-center will-change-transform pt-1 sm:pt-0"
                             >
-                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C69745]/15 border border-[#C69745]/30 text-[#87322A] text-[10px] tracking-[0.2em] uppercase font-medium w-fit mb-4">
-                                    <Sparkles className="w-3 h-3 text-[#C69745]" />
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-[#C69745]/15 border border-[#C69745]/30 text-[#87322A] text-[9px] sm:text-[10px] tracking-[0.18em] sm:tracking-[0.2em] uppercase font-medium w-fit mb-1.5 sm:mb-4">
+                                    <Sparkles className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#C69745]" />
                                     {product.badge}
                                 </span>
 
-                                <h2 className="text-3xl sm:text-5xl lg:text-6xl font-light text-[#191614] tracking-tight leading-[1.08] mb-3">
+                                <h2 className="text-2xl sm:text-4xl lg:text-6xl font-light text-[#191614] tracking-tight leading-[1.08] mb-1 sm:mb-3">
                                     {product.name}
                                 </h2>
 
-                                <p className="text-xs sm:text-sm font-semibold tracking-[0.16em] uppercase text-[#A87528] mb-4">
+                                <p className="text-[10px] sm:text-sm font-semibold tracking-[0.14em] sm:tracking-[0.16em] uppercase text-[#A87528] mb-1.5 sm:mb-4">
                                     {product.headline}
                                 </p>
 
-                                <p className="text-sm sm:text-base text-[#29221D]/80 font-light leading-relaxed max-w-lg mb-6">
+                                <p className="text-xs sm:text-base text-[#29221D]/80 font-light leading-snug sm:leading-relaxed max-w-lg line-clamp-2 sm:line-clamp-none mb-2.5 sm:mb-6">
                                     {product.subheadline}
                                 </p>
 
-                                {/* Staggered Feature Reveal Rows */}
-                                <div id={`feat-list-${idx}`} className="space-y-2.5 mb-8 max-w-md">
+                                {/* Staggered Feature Reveal Rows (2x2 compact grid on mobile, single column on sm+) */}
+                                <div id={`feat-list-${idx}`} className="grid grid-cols-2 gap-1.5 sm:grid-cols-1 sm:gap-0 sm:space-y-2.5 mb-3 sm:mb-8 max-w-md">
                                     {product.scrollyFeatures.map((feat, fIdx) => (
                                         <div
                                             key={fIdx}
-                                            className="flex items-start gap-3 p-2.5 rounded-lg bg-white/40 backdrop-blur-sm border border-amber-900/10"
+                                            className="flex items-start gap-2 sm:gap-3 p-1.5 sm:p-2.5 rounded-lg bg-white/50 sm:bg-white/40 backdrop-blur-sm border border-amber-900/10"
                                         >
-                                            <div className="w-5 h-5 rounded-full bg-[#C69745]/20 flex items-center justify-center shrink-0 mt-0.5">
+                                            <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-[#C69745]/20 flex items-center justify-center shrink-0 mt-0.5">
                                                 <div className="w-1.5 h-1.5 rounded-full bg-[#A87528]" />
                                             </div>
-                                            <div>
-                                                <h4 className="text-xs font-semibold text-[#191614] tracking-wide">
+                                            <div className="min-w-0">
+                                                <h4 className="text-[10px] sm:text-xs font-semibold text-[#191614] tracking-wide leading-tight">
                                                     {feat.title}
                                                 </h4>
-                                                <p className="text-[11px] text-[#29221D]/75 leading-tight">
+                                                <p className="hidden sm:block text-[11px] text-[#29221D]/75 leading-tight">
                                                     {feat.desc}
                                                 </p>
                                             </div>
@@ -429,10 +452,10 @@ export const ProductStage: React.FC = () => {
                                 </div>
 
                                 {/* Action Buttons */}
-                                <div className="flex items-center gap-4">
+                                <div className="flex items-center gap-3 sm:gap-4">
                                     <button
                                         onClick={() => handleAddToCart(product)}
-                                        className="px-6 py-3 rounded-full bg-[#191614] text-[#FAF5EE] text-xs uppercase tracking-[0.15em] font-medium flex items-center gap-2.5 hover:bg-[#87322A] transition-all duration-300 shadow-md hover:shadow-lg active:scale-95"
+                                        className="px-4 py-2.5 sm:px-6 sm:py-3 rounded-full bg-[#191614] text-[#FAF5EE] text-[11px] sm:text-xs uppercase tracking-[0.12em] sm:tracking-[0.15em] font-medium flex items-center gap-2 sm:gap-2.5 hover:bg-[#87322A] transition-all duration-300 shadow-md hover:shadow-lg active:scale-95"
                                     >
                                         {addedId === product.id ? (
                                             <>
@@ -449,7 +472,7 @@ export const ProductStage: React.FC = () => {
 
                                     <Link
                                         to={`/product/${product.id}`}
-                                        className="p-3 rounded-full border border-[#191614]/20 text-[#191614] hover:border-[#C69745] hover:text-[#C69745] transition-colors"
+                                        className="p-2.5 sm:p-3 rounded-full border border-[#191614]/20 text-[#191614] hover:border-[#C69745] hover:text-[#C69745] transition-colors"
                                         title="View botanical formulation"
                                     >
                                         <ArrowUpRight className="w-4 h-4" />
@@ -458,45 +481,20 @@ export const ProductStage: React.FC = () => {
                             </div>
                         ))}
                     </div>
-
-                    {/* RIGHT / 2.5D PRODUCT VISUAL STAGE (Cols 7-12) */}
-                    <div className="relative lg:col-span-6 h-[400px] sm:h-[500px] lg:h-[560px] flex items-center justify-center">
-                        {vedikaProducts.map((product, idx) => (
-                            <div
-                                key={product.id}
-                                id={`prod-visual-${idx}`}
-                                className="absolute inset-0 flex items-center justify-center will-change-transform"
-                            >
-                                {/* Subtle warm pedestal / halo glow */}
-                                <div className="absolute bottom-6 w-3/4 h-8 bg-amber-950/20 rounded-full blur-xl transform scale-y-50" />
-
-                                <div className="relative max-h-full max-w-[85%] sm:max-w-[75%] lg:max-w-[80%] rounded-2xl overflow-hidden shadow-2xl border border-amber-900/10">
-                                    <img
-                                        src={product.image}
-                                        alt={product.name}
-                                        className="w-full h-full object-contain max-h-[500px]"
-                                        loading={idx === 0 ? 'eager' : 'lazy'}
-                                    />
-                                    {/* Soft ambient gradient overlay to blend into stage */}
-                                    <div className="absolute inset-0 bg-gradient-to-t from-black/15 via-transparent to-transparent pointer-events-none" />
-                                </div>
-                            </div>
-                        ))}
-                    </div>
                 </div>
 
                 {/* STAGE FOOTER / SCROLL HINT */}
-                <div className="relative z-40 pb-6 px-6 sm:px-12 max-w-7xl mx-auto w-full flex items-center justify-between text-xs text-[#29221D]/60">
+                <div className="relative z-40 pb-3 sm:pb-6 px-4 sm:px-8 lg:px-12 max-w-7xl mx-auto w-full flex items-center justify-between text-xs text-[#29221D]/60 shrink-0">
                     <div className="flex items-center gap-2">
-                        <span className="text-[#C69745] font-serif italic text-sm">VEDIKA</span>
+                        <span className="text-[#C69745] font-serif italic text-xs sm:text-sm">VEDIKA</span>
                         <span>—</span>
                         <span className="tracking-wider uppercase text-[10px]">
                             {vedikaProducts[activeProductIndex].volumeText}
                         </span>
                     </div>
 
-                    <div className="flex items-center gap-2 uppercase tracking-[0.2em] text-[10px] text-[#A87528]">
-                        <span>Scroll to unveil next ritual</span>
+                    <div className="flex items-center gap-2 uppercase tracking-[0.15em] sm:tracking-[0.2em] text-[9px] sm:text-[10px] text-[#A87528]">
+                        <span>Scroll to unveil next</span>
                         <span className="w-1.5 h-1.5 rounded-full bg-[#A87528] animate-bounce" />
                     </div>
                 </div>

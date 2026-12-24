@@ -1,7 +1,6 @@
-import { useState, useEffect } from 'react'
-import { ShoppingBag, Search, Menu, X, User, LogOut } from 'lucide-react'
-import { useNavigate, Link } from 'react-router-dom'
-import { Button } from './ui/button'
+import { useState, useEffect, useRef } from 'react'
+import { ShoppingBag, Menu, X, User, LogOut, ChevronDown } from 'lucide-react'
+import { useNavigate, Link, useLocation } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { useCart } from '@/context/CartContext'
 import { useAuth } from '@/context/AuthContext'
@@ -9,34 +8,52 @@ import { useAuth } from '@/context/AuthContext'
 export const Navbar = () => {
     const [isScrolled, setIsScrolled] = useState(false)
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-    const [searchQuery, setSearchQuery] = useState('')
-    const [showSearch, setShowSearch] = useState(false)
     const [showUserMenu, setShowUserMenu] = useState(false)
+    const userMenuRef = useRef<HTMLDivElement>(null)
     const navigate = useNavigate()
-    const { totalItems } = useCart()
+    const location = useLocation()
+    const { totalItems, openCart } = useCart()
     const { user, isAuthenticated, logout } = useAuth()
 
+    // Close mobile menu on route change
     useEffect(() => {
-        const handleScroll = () => {
-            setIsScrolled(window.scrollY > 50)
-        }
-        window.addEventListener('scroll', handleScroll)
+        setIsMobileMenuOpen(false)
+        setShowUserMenu(false)
+    }, [location.pathname])
+
+    // Scroll detection
+    useEffect(() => {
+        const handleScroll = () => setIsScrolled(window.scrollY > 40)
+        window.addEventListener('scroll', handleScroll, { passive: true })
         return () => window.removeEventListener('scroll', handleScroll)
     }, [])
+
+    // Close user menu on outside click
+    useEffect(() => {
+        const handleClickOutside = (e: MouseEvent) => {
+            if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+                setShowUserMenu(false)
+            }
+        }
+        document.addEventListener('mousedown', handleClickOutside)
+        return () => document.removeEventListener('mousedown', handleClickOutside)
+    }, [])
+
+    // Lock body scroll when mobile menu is open
+    useEffect(() => {
+        if (isMobileMenuOpen) {
+            document.body.style.overflow = 'hidden'
+        } else {
+            document.body.style.overflow = ''
+        }
+        return () => { document.body.style.overflow = '' }
+    }, [isMobileMenuOpen])
 
     const handleLogout = () => {
         logout()
         setShowUserMenu(false)
+        setIsMobileMenuOpen(false)
         navigate('/')
-    }
-
-    const handleSearch = (e: React.FormEvent) => {
-        e.preventDefault()
-        if (searchQuery.trim()) {
-            navigate(`/collections?q=${encodeURIComponent(searchQuery)}`)
-            setShowSearch(false)
-            setSearchQuery('')
-        }
     }
 
     const handleLogoClick = () => {
@@ -44,393 +61,340 @@ export const Navbar = () => {
         window.scrollTo({ top: 0, behavior: 'smooth' })
     }
 
+    const handleHashLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+        setIsMobileMenuOpen(false)
+        if (location.pathname === '/' && href.startsWith('/#')) {
+            const targetId = href.slice(2)
+            const targetEl = document.getElementById(targetId)
+            if (targetEl) {
+                e.preventDefault()
+                targetEl.scrollIntoView({ behavior: 'smooth' })
+            }
+        }
+    }
+
+    const navLinks = [
+        { label: 'Shop', to: '/collections' },
+        { label: 'Rituals', href: '/#rituals' },
+        { label: 'About', href: '/#philosophy' },
+        { label: 'Contact', to: '/contact' },
+    ]
+
     return (
         <>
-            {/* Main Navbar */}
+            {/* ── Main Navbar ── */}
             <nav
+                aria-label="Main navigation"
                 className={cn(
-                    'fixed top-0 left-0 right-0 z-50 transition-all duration-500 pointer-events-auto',
+                    'fixed top-0 left-0 right-0 z-50 transition-all duration-500',
                     isScrolled
-                        ? 'bg-[#FAF5EE]/50 dark:bg-[#12100E]/50 backdrop-blur-md border-b border-[#C69745]/15'
-                        : 'bg-transparent backdrop-blur-[2px] border-b border-transparent'
+                        ? 'bg-[#FAF5EE]/80 dark:bg-[#12100E]/80 backdrop-blur-md border-b border-[#C69745]/20 shadow-sm'
+                        : 'bg-transparent border-b border-transparent'
                 )}
             >
-                <div className="max-w-[1400px] mx-auto px-5 sm:px-8 lg:px-10">
-                    {/* Mobile header */}
-                    <div className="lg:hidden">
-                        <div className="relative flex items-center h-[64px]">
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-10 w-10 text-[#191614] dark:text-[#FAF5EE] hover:text-[#87322A] hover:bg-amber-100/50"
-                                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                                aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
-                            >
-                                {isMobileMenuOpen ? (
-                                    <X className="h-5 w-5" />
-                                ) : (
-                                    <Menu className="h-5 w-5" />
-                                )}
-                            </Button>
+                <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10">
 
-                            <button
-                                type="button"
-                                className="absolute left-1/2 -translate-x-1/2 flex items-center"
-                                onClick={handleLogoClick}
-                                aria-label="Go to home"
-                            >
-                                <img
-                                    src="/images/logo.jpg"
-                                    alt="Vedika"
-                                    className="h-10 w-10 rounded-full object-cover ring-1 ring-[#C69745]/40 shadow-sm"
-                                />
-                            </button>
+                    {/* ══════════════ DESKTOP LAYOUT ══════════════ */}
+                    <div className="hidden lg:flex items-center h-[62px] gap-8">
 
-                            <div className="ml-auto flex items-center gap-0.5">
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-10 w-10 text-black/80 dark:text-white/80 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20"
-                                    onClick={() => setShowSearch(!showSearch)}
-                                    aria-label="Search"
-                                >
-                                    <Search className="h-[18px] w-[18px]" />
-                                </Button>
-
-                                {isAuthenticated ? (
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-10 w-10 text-black/80 dark:text-white/80 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20"
-                                        onClick={() => navigate('/profile')}
-                                        aria-label="Profile"
+                        {/* Left — nav links */}
+                        <nav className="flex items-center gap-6" aria-label="Primary links">
+                            {navLinks.map((link) =>
+                                link.to ? (
+                                    <Link
+                                        key={link.label}
+                                        to={link.to}
+                                        className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#191614]/70 dark:text-[#FAF5EE]/70 hover:text-[#87322A] dark:hover:text-[#C69745] transition-colors duration-300 relative group"
                                     >
-                                        <User className="h-[18px] w-[18px]" />
-                                    </Button>
+                                        {link.label}
+                                        <span className="absolute -bottom-0.5 left-0 w-0 h-px bg-[#C69745] group-hover:w-full transition-all duration-300" />
+                                    </Link>
                                 ) : (
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-10 w-10 text-black/80 dark:text-white/80 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20"
-                                        onClick={() => navigate('/login')}
-                                        aria-label="Login"
+                                    <a
+                                        key={link.label}
+                                        href={link.href}
+                                        onClick={(e) => handleHashLinkClick(e, link.href!)}
+                                        className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#191614]/70 dark:text-[#FAF5EE]/70 hover:text-[#87322A] dark:hover:text-[#C69745] transition-colors duration-300 relative group"
                                     >
-                                        <User className="h-[18px] w-[18px]" />
-                                    </Button>
-                                )}
+                                        {link.label}
+                                        <span className="absolute -bottom-0.5 left-0 w-0 h-px bg-[#C69745] group-hover:w-full transition-all duration-300" />
+                                    </a>
+                                )
+                            )}
+                        </nav>
 
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-10 w-10 text-black/80 dark:text-white/80 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 relative"
-                                    onClick={() => navigate('/cart')}
-                                    aria-label="Cart"
-                                >
-                                    <ShoppingBag className="h-[18px] w-[18px]" />
-                                    {totalItems > 0 && (
-                                        <span className="absolute top-1 right-1 h-4 w-4 rounded-full bg-amber-500 text-white text-[10px] flex items-center justify-center font-medium">
-                                            {totalItems}
-                                        </span>
-                                    )}
-                                </Button>
-                            </div>
-                        </div>
-
-                        {/* Mobile Search bar */}
-                        <div className={cn(
-                            "overflow-hidden transition-all duration-300 ease-out",
-                            showSearch ? "max-h-20 opacity-100 pb-3" : "max-h-0 opacity-0"
-                        )}>
-                            <form onSubmit={handleSearch} className="relative">
-                                <input
-                                    type="text"
-                                    placeholder="Search products..."
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="w-full h-11 bg-amber-50 dark:bg-gray-900 border border-amber-200 dark:border-amber-900/50 px-4 pr-12 text-sm text-black dark:text-white placeholder:text-black/40 dark:placeholder:text-white/40 outline-none focus:border-amber-400 dark:focus:border-amber-500 transition-colors rounded-xl"
-                                    autoFocus={showSearch}
-                                />
-                                <button
-                                    type="submit"
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-amber-600 dark:text-amber-400"
-                                    aria-label="Search"
-                                >
-                                    <Search className="h-4 w-4" />
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-
-                    {/* Desktop header */}
-                    <div className="hidden lg:flex items-center justify-between h-[68px]">
-                        {/* Left - Navigation */}
-                        <div className="flex items-center gap-8">
-                            <a
-                                href="/#rituals"
-                                className="text-[12px] font-medium tracking-[0.14em] uppercase text-[#191614]/80 dark:text-white/80 hover:text-[#87322A] transition-colors duration-300 relative group"
-                            >
-                                The Ritual
-                                <span className="absolute -bottom-1 left-0 w-0 h-[1px] bg-[#C69745] group-hover:w-full transition-all duration-300" />
-                            </a>
-                            <Link
-                                to="/collections"
-                                className="text-[12px] font-medium tracking-[0.14em] uppercase text-[#191614]/80 dark:text-white/80 hover:text-[#87322A] transition-colors duration-300 relative group"
-                            >
-                                Curations
-                                <span className="absolute -bottom-1 left-0 w-0 h-[1px] bg-[#C69745] group-hover:w-full transition-all duration-300" />
-                            </Link>
-                            <a
-                                href="/#philosophy"
-                                className="text-[12px] font-medium tracking-[0.14em] uppercase text-[#191614]/80 dark:text-white/80 hover:text-[#87322A] transition-colors duration-300 relative group"
-                            >
-                                Philosophy
-                                <span className="absolute -bottom-1 left-0 w-0 h-[1px] bg-[#C69745] group-hover:w-full transition-all duration-300" />
-                            </a>
-                            <Link
-                                to="/contact"
-                                className="text-[12px] font-medium tracking-[0.14em] uppercase text-[#191614]/80 dark:text-white/80 hover:text-[#87322A] transition-colors duration-300 relative group"
-                            >
-                                Contact
-                                <span className="absolute -bottom-1 left-0 w-0 h-[1px] bg-[#C69745] group-hover:w-full transition-all duration-300" />
-                            </Link>
-                        </div>
-
-                        {/* Center - Logo only */}
-                        <div className="absolute left-1/2 -translate-x-1/2 cursor-pointer" onClick={handleLogoClick}>
+                        {/* Center — Logo */}
+                        <button
+                            type="button"
+                            onClick={handleLogoClick}
+                            aria-label="Go to home"
+                            className="flex-1 flex justify-center"
+                        >
                             <img
                                 src="/images/logo.jpg"
                                 alt="Vedika"
-                                className="h-11 w-11 rounded-full object-cover ring-1 ring-[#C69745]/40 shadow-sm hover:ring-[#C69745]/70 hover:scale-105 transition-all duration-300"
+                                className="h-10 w-10 rounded-full object-cover ring-1 ring-[#C69745]/40 shadow-sm hover:ring-[#C69745]/70 hover:scale-105 transition-all duration-300"
                             />
-                        </div>
+                        </button>
 
-                        {/* Right - Icons */}
+                        {/* Right — actions */}
                         <div className="flex items-center gap-1">
-                            {/* Search */}
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-10 w-10 text-black/70 dark:text-white/70 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors"
-                                onClick={() => setShowSearch(!showSearch)}
-                            >
-                                <Search className="h-[18px] w-[18px]" />
-                            </Button>
 
-                            {/* User Menu */}
+                            {/* User menu / Login */}
                             {isAuthenticated ? (
-                                <div className="relative">
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-10 w-10 text-black/70 dark:text-white/70 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors"
+                                <div className="relative" ref={userMenuRef}>
+                                    <button
+                                        type="button"
                                         onClick={() => setShowUserMenu(!showUserMenu)}
+                                        aria-label="Account menu"
+                                        aria-expanded={showUserMenu}
+                                        className="flex items-center gap-1.5 h-9 px-3 rounded-full text-[11px] font-medium tracking-[0.1em] uppercase text-[#191614]/70 dark:text-[#FAF5EE]/70 hover:text-[#87322A] dark:hover:text-[#C69745] hover:bg-[#C69745]/10 transition-all duration-200"
                                     >
-                                        <User className="h-[18px] w-[18px]" />
-                                    </Button>
+                                        <User className="h-4 w-4" />
+                                        <span className="hidden xl:block max-w-[80px] truncate">{user?.name?.split(' ')[0]}</span>
+                                        <ChevronDown className={cn("h-3 w-3 transition-transform duration-200", showUserMenu && "rotate-180")} />
+                                    </button>
 
                                     {showUserMenu && (
-                                        <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-gray-950 rounded-xl border border-amber-100 dark:border-amber-900/30 shadow-xl py-2 z-50 animate-scale-in">
-                                            <div className="px-4 py-3 border-b border-amber-100 dark:border-amber-900/30">
-                                                <p className="text-sm font-medium text-black dark:text-white truncate">{user?.name}</p>
-                                                <p className="text-xs text-black/50 dark:text-white/50 truncate">{user?.email}</p>
+                                        <div className="absolute right-0 top-full mt-2 w-52 bg-[#FAF5EE] dark:bg-[#1A1815] rounded-xl border border-[#C69745]/20 shadow-lg py-1.5 z-50 animate-scale-in">
+                                            <div className="px-4 py-2.5 border-b border-[#C69745]/15">
+                                                <p className="text-xs font-semibold text-[#191614] dark:text-[#FAF5EE] truncate">{user?.name}</p>
+                                                <p className="text-[10px] text-[#191614]/50 dark:text-[#FAF5EE]/50 truncate mt-0.5">{user?.email}</p>
                                             </div>
                                             <button
-                                                onClick={() => {
-                                                    navigate('/profile')
-                                                    setShowUserMenu(false)
-                                                }}
-                                                className="w-full text-left px-4 py-2.5 text-sm text-black/70 dark:text-white/70 hover:bg-amber-50 dark:hover:bg-amber-900/20 hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
+                                                onClick={() => { navigate('/profile'); setShowUserMenu(false) }}
+                                                className="w-full text-left px-4 py-2.5 text-xs text-[#191614]/80 dark:text-[#FAF5EE]/80 hover:bg-[#C69745]/10 hover:text-[#87322A] transition-colors"
                                             >
                                                 My Profile
                                             </button>
                                             <button
-                                                onClick={() => {
-                                                    navigate('/orders')
-                                                    setShowUserMenu(false)
-                                                }}
-                                                className="w-full text-left px-4 py-2.5 text-sm text-black/70 dark:text-white/70 hover:bg-amber-50 dark:hover:bg-amber-900/20 hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
+                                                onClick={() => { navigate('/orders'); setShowUserMenu(false) }}
+                                                className="w-full text-left px-4 py-2.5 text-xs text-[#191614]/80 dark:text-[#FAF5EE]/80 hover:bg-[#C69745]/10 hover:text-[#87322A] transition-colors"
                                             >
                                                 My Orders
                                             </button>
-                                            <div className="border-t border-amber-100 dark:border-amber-900/30 mt-1 pt-1">
+                                            <div className="border-t border-[#C69745]/15 mt-1 pt-1">
                                                 <button
                                                     onClick={handleLogout}
-                                                    className="w-full text-left px-4 py-2.5 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center gap-2 transition-colors"
+                                                    className="w-full text-left px-4 py-2.5 text-xs text-[#87322A] dark:text-[#C69745] hover:bg-[#87322A]/10 flex items-center gap-2 transition-colors"
                                                 >
-                                                    <LogOut className="h-4 w-4" />
-                                                    Logout
+                                                    <LogOut className="h-3.5 w-3.5" />
+                                                    Sign Out
                                                 </button>
                                             </div>
                                         </div>
                                     )}
                                 </div>
                             ) : (
-                                <Button
-                                    variant="ghost"
-                                    className="text-[13px] font-medium tracking-[0.04em] uppercase text-black/70 dark:text-white/70 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors"
-                                    onClick={() => navigate('/login')}
+                                <Link
+                                    to="/login"
+                                    className="flex items-center gap-1.5 h-9 px-3 rounded-full text-[11px] font-medium tracking-[0.1em] uppercase text-[#191614]/70 dark:text-[#FAF5EE]/70 hover:text-[#87322A] dark:hover:text-[#C69745] hover:bg-[#C69745]/10 transition-all duration-200"
                                 >
-                                    Sign In
-                                </Button>
+                                    <User className="h-4 w-4" />
+                                    <span>Login</span>
+                                </Link>
                             )}
 
-                            {/* Cart - Bag Icon */}
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-10 w-10 text-black/70 dark:text-white/70 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors relative"
-                                onClick={() => navigate('/cart')}
+                            {/* Cart */}
+                            <button
+                                type="button"
+                                onClick={openCart}
+                                aria-label={`Cart, ${totalItems} item${totalItems !== 1 ? 's' : ''}`}
+                                className="relative flex items-center h-9 w-9 justify-center rounded-full text-[#191614]/70 dark:text-[#FAF5EE]/70 hover:text-[#87322A] dark:hover:text-[#C69745] hover:bg-[#C69745]/10 transition-all duration-200"
                             >
                                 <ShoppingBag className="h-[18px] w-[18px]" />
                                 {totalItems > 0 && (
-                                    <span className="absolute top-1 right-1 h-4 w-4 rounded-full bg-amber-500 text-white text-[10px] flex items-center justify-center font-medium">
-                                        {totalItems}
+                                    <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-[#87322A] text-[#FAF5EE] text-[9px] flex items-center justify-center font-semibold">
+                                        {totalItems > 9 ? '9+' : totalItems}
                                     </span>
                                 )}
-                            </Button>
+                            </button>
                         </div>
                     </div>
-                </div>
 
-                {/* Desktop Search Bar */}
-                <div className={cn(
-                    "hidden lg:block border-t border-amber-100 dark:border-amber-900/30 overflow-hidden transition-all duration-400 ease-out",
-                    showSearch ? "max-h-24 opacity-100" : "max-h-0 opacity-0 border-t-0"
-                )}>
-                    <div className="max-w-[1400px] mx-auto px-5 sm:px-8 lg:px-10 py-4">
-                        <form onSubmit={handleSearch} className="relative max-w-2xl mx-auto">
-                            <input
-                                type="text"
-                                placeholder="Search Ayurvedic rituals, oils, cleansers, face packs..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full px-5 py-3 pl-12 bg-amber-50 dark:bg-gray-900 border border-amber-200 dark:border-amber-900/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400 transition-all text-sm text-black dark:text-white placeholder:text-black/40 dark:placeholder:text-white/40"
-                                autoFocus={showSearch}
+                    {/* ══════════════ MOBILE LAYOUT ══════════════ */}
+                    <div className="lg:hidden flex items-center h-[56px]">
+
+                        {/* Hamburger */}
+                        <button
+                            type="button"
+                            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                            aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+                            aria-expanded={isMobileMenuOpen}
+                            className="flex items-center justify-center h-10 w-10 -ml-2 text-[#191614] dark:text-[#FAF5EE] hover:text-[#87322A] transition-colors"
+                        >
+                            {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                        </button>
+
+                        {/* Logo — centered */}
+                        <button
+                            type="button"
+                            onClick={handleLogoClick}
+                            aria-label="Go to home"
+                            className="absolute left-1/2 -translate-x-1/2"
+                        >
+                            <img
+                                src="/images/logo.jpg"
+                                alt="Vedika"
+                                className="h-9 w-9 rounded-full object-cover ring-1 ring-[#C69745]/40"
                             />
-                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-amber-600 dark:text-amber-400" />
+                        </button>
+
+                        {/* Right — cart (+ user icon if logged in) */}
+                        <div className="ml-auto flex items-center gap-1">
+                            {isAuthenticated && (
+                                <button
+                                    type="button"
+                                    onClick={() => navigate('/profile')}
+                                    aria-label="Profile"
+                                    className="flex items-center justify-center h-10 w-10 text-[#191614]/70 dark:text-[#FAF5EE]/70 hover:text-[#87322A] transition-colors"
+                                >
+                                    <User className="h-[18px] w-[18px]" />
+                                </button>
+                            )}
                             <button
                                 type="button"
-                                onClick={() => setShowSearch(false)}
-                                className="absolute right-4 top-1/2 -translate-y-1/2 text-black/40 dark:text-white/40 hover:text-amber-600 dark:hover:text-amber-400"
+                                onClick={openCart}
+                                aria-label={`Cart, ${totalItems} items`}
+                                className="relative flex items-center justify-center h-10 w-10 text-[#191614]/70 dark:text-[#FAF5EE]/70 hover:text-[#87322A] transition-colors"
                             >
-                                <X className="h-4 w-4" />
-                            </button>
-                        </form>
-                    </div>
-                </div>
-
-                {/* Mobile Menu */}
-                <div className={cn(
-                    "lg:hidden fixed inset-0 top-[60px] z-50 transition-all duration-500 ease-out",
-                    isMobileMenuOpen ? "opacity-100 visible" : "opacity-0 invisible pointer-events-none"
-                )}>
-                    <div
-                        className={cn(
-                            "absolute inset-0 bg-black/20 transition-opacity duration-500",
-                            isMobileMenuOpen ? "opacity-100" : "opacity-0"
-                        )}
-                        onClick={() => setIsMobileMenuOpen(false)}
-                    />
-
-                    <div className={cn(
-                        "absolute top-0 left-0 right-0 bg-[#FAF5EE] dark:bg-gray-950 transition-transform duration-500 ease-out shadow-xl",
-                        isMobileMenuOpen ? "translate-y-0" : "-translate-y-full"
-                    )}>
-                        <div className="px-6 py-8 space-y-1">
-                            <a
-                                href="/#rituals"
-                                className="block py-4 text-2xl font-serif text-[#191614] dark:text-white border-b border-[#EAD3A8]/40 hover:text-[#87322A] hover:pl-2 transition-all duration-300"
-                                onClick={() => setIsMobileMenuOpen(false)}
-                            >
-                                The Ritual
-                            </a>
-                            <Link
-                                to="/collections"
-                                className="block py-4 text-2xl font-serif text-[#191614] dark:text-white border-b border-[#EAD3A8]/40 hover:text-[#87322A] hover:pl-2 transition-all duration-300"
-                                onClick={() => setIsMobileMenuOpen(false)}
-                            >
-                                Curations
-                            </Link>
-                            <a
-                                href="/#philosophy"
-                                className="block py-4 text-2xl font-serif text-[#191614] dark:text-white border-b border-[#EAD3A8]/40 hover:text-[#87322A] hover:pl-2 transition-all duration-300"
-                                onClick={() => setIsMobileMenuOpen(false)}
-                            >
-                                Philosophy
-                            </a>
-                            <Link
-                                to="/contact"
-                                className="block py-4 text-2xl font-serif text-[#191614] dark:text-white border-b border-[#EAD3A8]/40 hover:text-[#87322A] hover:pl-2 transition-all duration-300"
-                                onClick={() => setIsMobileMenuOpen(false)}
-                            >
-                                Contact
-                            </Link>
-                            <Link
-                                to="/orders"
-                                className="block py-4 text-2xl font-light text-black dark:text-white border-b border-amber-100 dark:border-amber-900/30 hover:text-amber-600 dark:hover:text-amber-400 hover:pl-2 transition-all duration-300"
-                                onClick={() => setIsMobileMenuOpen(false)}
-                            >
-                                Track Order
-                            </Link>
-
-                            <div className="pt-6">
-                                {isAuthenticated ? (
-                                    <>
-                                        <div className="pb-4 mb-4 border-b border-amber-100 dark:border-amber-900/30">
-                                            <p className="text-sm font-medium text-black dark:text-white">{user?.name}</p>
-                                            <p className="text-xs text-black/50 dark:text-white/50">{user?.email}</p>
-                                        </div>
-                                        <button
-                                            onClick={() => {
-                                                navigate('/profile')
-                                                setIsMobileMenuOpen(false)
-                                            }}
-                                            className="block py-3 text-lg text-black/70 dark:text-white/70 hover:text-amber-600 dark:hover:text-amber-400 transition-colors w-full text-left"
-                                        >
-                                            My Profile
-                                        </button>
-                                        <button
-                                            onClick={() => {
-                                                handleLogout()
-                                                setIsMobileMenuOpen(false)
-                                            }}
-                                            className="block py-3 text-lg text-red-600 dark:text-red-400 w-full text-left flex items-center gap-2"
-                                        >
-                                            <LogOut className="h-4 w-4" />
-                                            Logout
-                                        </button>
-                                    </>
-                                ) : (
-                                    <div className="flex gap-4">
-                                        <button
-                                            onClick={() => {
-                                                navigate('/login')
-                                                setIsMobileMenuOpen(false)
-                                            }}
-                                            className="flex-1 py-3 text-center text-sm font-medium uppercase tracking-wider border border-amber-500 text-amber-600 dark:text-amber-400 hover:bg-amber-500 hover:text-white transition-all duration-300 rounded-xl"
-                                        >
-                                            Sign In
-                                        </button>
-                                        <button
-                                            onClick={() => {
-                                                navigate('/signup')
-                                                setIsMobileMenuOpen(false)
-                                            }}
-                                            className="flex-1 py-3 text-center text-sm font-medium uppercase tracking-wider bg-amber-500 text-white hover:bg-amber-600 transition-all duration-300 rounded-xl"
-                                        >
-                                            Sign Up
-                                        </button>
-                                    </div>
+                                <ShoppingBag className="h-[18px] w-[18px]" />
+                                {totalItems > 0 && (
+                                    <span className="absolute top-1.5 right-1.5 h-4 w-4 rounded-full bg-[#87322A] text-[#FAF5EE] text-[9px] flex items-center justify-center font-semibold">
+                                        {totalItems > 9 ? '9+' : totalItems}
+                                    </span>
                                 )}
-                            </div>
+                            </button>
                         </div>
                     </div>
+
                 </div>
             </nav>
+
+            {/* ══════════════ MOBILE MENU DRAWER ══════════════ */}
+            {/* Backdrop */}
+            <div
+                className={cn(
+                    'lg:hidden fixed inset-0 z-40 bg-[#191614]/40 backdrop-blur-sm transition-opacity duration-300',
+                    isMobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+                )}
+                onClick={() => setIsMobileMenuOpen(false)}
+                aria-hidden="true"
+            />
+
+            {/* Drawer panel */}
+            <div
+                className={cn(
+                    'lg:hidden fixed top-0 left-0 bottom-0 z-50 w-[280px] max-w-[85vw] bg-[#FAF5EE] dark:bg-[#12100E] shadow-2xl transition-transform duration-300 ease-out flex flex-col',
+                    isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+                )}
+                role="dialog"
+                aria-modal="true"
+                aria-label="Navigation menu"
+            >
+                {/* Drawer header */}
+                <div className="flex items-center justify-between px-5 h-[56px] border-b border-[#C69745]/20 flex-shrink-0">
+                    <button
+                        type="button"
+                        onClick={handleLogoClick}
+                        className="flex items-center gap-2.5"
+                    >
+                        <img
+                            src="/images/logo.jpg"
+                            alt="Vedika"
+                            className="h-8 w-8 rounded-full object-cover ring-1 ring-[#C69745]/40"
+                        />
+                        <span className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#191614] dark:text-[#FAF5EE]">Vedika</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        aria-label="Close menu"
+                        className="h-8 w-8 flex items-center justify-center text-[#191614]/60 dark:text-[#FAF5EE]/60 hover:text-[#87322A] transition-colors"
+                    >
+                        <X className="h-5 w-5" />
+                    </button>
+                </div>
+
+                {/* Nav links */}
+                <nav className="flex-1 overflow-y-auto py-4 px-2" aria-label="Mobile navigation">
+                    {navLinks.map((link, i) =>
+                        link.to ? (
+                            <Link
+                                key={link.label}
+                                to={link.to}
+                                onClick={() => setIsMobileMenuOpen(false)}
+                                className="flex items-center px-4 py-3.5 text-lg font-serif text-[#191614] dark:text-[#FAF5EE] hover:text-[#87322A] dark:hover:text-[#C69745] hover:pl-6 border-b border-[#C69745]/15 transition-all duration-300"
+                                style={{ animationDelay: `${i * 50}ms` }}
+                            >
+                                {link.label}
+                            </Link>
+                        ) : (
+                            <a
+                                key={link.label}
+                                href={link.href}
+                                onClick={(e) => handleHashLinkClick(e, link.href!)}
+                                className="flex items-center px-4 py-3.5 text-lg font-serif text-[#191614] dark:text-[#FAF5EE] hover:text-[#87322A] dark:hover:text-[#C69745] hover:pl-6 border-b border-[#C69745]/15 transition-all duration-300"
+                                style={{ animationDelay: `${i * 50}ms` }}
+                            >
+                                {link.label}
+                            </a>
+                        )
+                    )}
+
+                    {/* Track order link */}
+                    <Link
+                        to="/orders"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className="flex items-center px-4 py-3.5 text-lg font-serif text-[#191614] dark:text-[#FAF5EE] hover:text-[#87322A] dark:hover:text-[#C69745] hover:pl-6 border-b border-[#C69745]/15 transition-all duration-300"
+                    >
+                        Track Order
+                    </Link>
+                </nav>
+
+                {/* Auth section at bottom */}
+                <div className="flex-shrink-0 border-t border-[#C69745]/20 p-4">
+                    {isAuthenticated ? (
+                        <div className="space-y-1">
+                            <div className="px-2 py-2 mb-2">
+                                <p className="text-sm font-medium text-[#191614] dark:text-[#FAF5EE]">{user?.name}</p>
+                                <p className="text-xs text-[#191614]/50 dark:text-[#FAF5EE]/50 mt-0.5">{user?.email}</p>
+                            </div>
+                            <button
+                                onClick={() => { navigate('/profile'); setIsMobileMenuOpen(false) }}
+                                className="w-full text-left px-3 py-2.5 text-sm text-[#191614]/80 dark:text-[#FAF5EE]/80 hover:bg-[#C69745]/10 hover:text-[#87322A] rounded-lg transition-colors"
+                            >
+                                My Profile & Addresses
+                            </button>
+                            <button
+                                onClick={handleLogout}
+                                className="w-full text-left px-3 py-2.5 text-sm text-[#87322A] dark:text-[#C69745] hover:bg-[#87322A]/10 flex items-center gap-2 rounded-lg transition-colors"
+                            >
+                                <LogOut className="h-4 w-4" />
+                                Sign Out
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="flex flex-col gap-2">
+                            <Link
+                                to="/login"
+                                onClick={() => setIsMobileMenuOpen(false)}
+                                className="flex items-center justify-center gap-2 w-full py-3 text-sm font-medium tracking-wider border border-[#C69745] text-[#87322A] dark:text-[#C69745] hover:bg-[#C69745] hover:text-[#FAF5EE] rounded-xl transition-all duration-300"
+                            >
+                                <User className="h-4 w-4" />
+                                Sign In
+                            </Link>
+                            <Link
+                                to="/checkout"
+                                onClick={() => setIsMobileMenuOpen(false)}
+                                className="flex items-center justify-center w-full py-3 text-sm font-medium tracking-wider bg-[#87322A] text-[#FAF5EE] hover:bg-[#72251F] rounded-xl transition-all duration-300"
+                            >
+                                Guest Checkout
+                            </Link>
+                        </div>
+                    )}
+                </div>
+            </div>
         </>
     )
 }

@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import {
     Package,
     ArrowLeft,
@@ -14,6 +14,7 @@ import {
     ShoppingBag,
     Trash2,
     Ban,
+    Search,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -53,10 +54,14 @@ interface OrderItem {
 
 interface Order {
     _id: string;
+    orderNumber?: string;
     items: OrderItem[];
     totalAmount: number;
+    subtotal?: number;
+    discount?: number;
     status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'confirmed';
     paymentStatus: 'pending' | 'paid' | 'failed' | 'refunded';
+    upiPaymentStatus?: 'PAYMENT_PENDING' | 'PAYMENT_VERIFICATION' | 'PAID' | 'PAYMENT_FAILED' | null;
     paymentMethod: string;
     paymentId?: string;
     razorpayPaymentId?: string;
@@ -162,10 +167,19 @@ const getRefundStatusBadge = (refundStatus?: string) => {
 
 export default function Orders() {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const location = useLocation();
     const { token, isAuthenticated } = useAuth();
     const [orders, setOrders] = useState<Order[]>([]);
     const [loading, setLoading] = useState(true);
     const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
+
+    // Guest order tracking state
+    const [guestOrderNumber, setGuestOrderNumber] = useState(searchParams.get('order') || '');
+    const [guestContact, setGuestContact] = useState('');
+    const [guestOrder, setGuestOrder] = useState<Order | null>(null);
+    const [guestLoading, setGuestLoading] = useState(false);
+    const [guestError, setGuestError] = useState('');
 
     // Modal states
     const [cancelModal, setCancelModal] = useState<{ isOpen: boolean; orderId: string | null }>({
@@ -193,9 +207,45 @@ export default function Orders() {
         ordersRef.current = orders;
     }, [orders]);
 
+    const handleTrackGuestOrder = useCallback(async (orderNo: string, contactValue?: string) => {
+        if (!orderNo.trim()) {
+            setGuestError('Please enter your Order Number (e.g. VD-20260401-1234).');
+            return;
+        }
+        setGuestLoading(true);
+        setGuestError('');
+        try {
+            const response = await fetch(`${API_URL}/orders/track`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    orderNumber: orderNo.trim(),
+                    contact: contactValue?.trim() || undefined
+                })
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || 'Order not found.');
+            }
+            setGuestOrder(data.order);
+        } catch (err) {
+            setGuestOrder(null);
+            setGuestError(err instanceof Error ? err.message : 'Unable to find order.');
+        } finally {
+            setGuestLoading(false);
+        }
+    }, []);
+
     useEffect(() => {
         if (!isAuthenticated) {
-            navigate('/login', { state: { from: '/orders' } });
+            setLoading(false);
+            const initialOrder = searchParams.get('order');
+            const stateContact = (location.state as { contact?: string } | null)?.contact;
+            if (initialOrder) {
+                setGuestOrderNumber(initialOrder);
+                if (stateContact) setGuestContact(stateContact);
+                handleTrackGuestOrder(initialOrder, stateContact);
+            }
             return;
         }
 
@@ -228,7 +278,7 @@ export default function Orders() {
         }, 30000); // 30 seconds
 
         return () => clearInterval(pollInterval);
-    }, [isAuthenticated, navigate, token]);
+    }, [isAuthenticated, token, searchParams, handleTrackGuestOrder]);
 
     const toggleOrderExpand = (orderId: string) => {
         setExpandedOrder(expandedOrder === orderId ? null : orderId);
@@ -363,7 +413,146 @@ export default function Orders() {
     };
 
     if (!isAuthenticated) {
-        return null;
+        return (
+            <div className="min-h-screen pt-24 pb-16 bg-[#FAF5EE] dark:bg-[#12100E] text-[#191614] dark:text-[#FAF5EE] transition-colors duration-300">
+                <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="text-center mb-8">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase bg-[#87322A]/10 text-[#87322A] dark:text-amber-300 mb-3">
+                            <Package className="w-3.5 h-3.5" />
+                            Order Tracking
+                        </span>
+                        <h1 className="text-3xl sm:text-5xl font-serif font-light text-[#191614] dark:text-white mb-2">
+                            Track Your Sacred Order
+                        </h1>
+                        <p className="text-sm text-[#191614]/65 dark:text-white/65">
+                            Enter your Order Number (e.g. VD-20260401-1234) to check payment verification and delivery status.
+                        </p>
+                    </div>
+
+                    <Card className="border-[#E8DCC8] dark:border-gray-800 rounded-2xl bg-white dark:bg-[#1A1715] shadow-md mb-6">
+                        <CardContent className="p-5 sm:p-6">
+                            <form
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    handleTrackGuestOrder(guestOrderNumber, guestContact);
+                                }}
+                                className="space-y-4"
+                            >
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-xs font-semibold mb-1.5 text-[#191614]/80 dark:text-white/80">
+                                            Order Number *
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={guestOrderNumber}
+                                            onChange={(e) => setGuestOrderNumber(e.target.value)}
+                                            placeholder="VD-20260401-1234"
+                                            required
+                                            className="w-full px-4 py-3 rounded-xl border border-[#E8DCC8] dark:border-gray-700 bg-[#FAF5EE]/50 dark:bg-[#12100E] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#87322A]"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold mb-1.5 text-[#191614]/80 dark:text-white/80">
+                                            Phone or Email (Optional)
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={guestContact}
+                                            onChange={(e) => setGuestContact(e.target.value)}
+                                            placeholder="10-digit phone or email"
+                                            className="w-full px-4 py-3 rounded-xl border border-[#E8DCC8] dark:border-gray-700 bg-[#FAF5EE]/50 dark:bg-[#12100E] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#87322A]"
+                                        />
+                                    </div>
+                                </div>
+
+                                {guestError && (
+                                    <p className="text-xs text-red-600 dark:text-red-400">{guestError}</p>
+                                )}
+
+                                <div className="flex flex-col sm:flex-row gap-3">
+                                    <Button
+                                        type="submit"
+                                        disabled={guestLoading}
+                                        className="flex-1 h-11 bg-[#87322A] hover:bg-[#72251F] text-white rounded-xl text-sm font-semibold"
+                                    >
+                                        <Search className="w-4 h-4 mr-2" />
+                                        {guestLoading ? 'Searching...' : 'Track Order'}
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => navigate('/login', { state: { from: '/orders' } })}
+                                        className="h-11 border-[#E8DCC8] dark:border-gray-700 rounded-xl text-sm"
+                                    >
+                                        Sign In for All Orders
+                                    </Button>
+                                </div>
+                            </form>
+                        </CardContent>
+                    </Card>
+
+                    {guestOrder && (
+                        <Card className="border-[#E8DCC8] dark:border-gray-800 rounded-2xl bg-white dark:bg-[#1A1715] shadow-md">
+                            <CardContent className="p-5 sm:p-6 space-y-5">
+                                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E8DCC8]/60 dark:border-gray-800">
+                                    <div>
+                                        <p className="text-xs text-[#191614]/55 dark:text-white/55">Order Reference</p>
+                                        <h2 className="text-xl font-bold text-[#87322A] dark:text-[#D4AF37]">
+                                            {guestOrder.orderNumber || `#${guestOrder._id.slice(-8).toUpperCase()}`}
+                                        </h2>
+                                        <p className="text-xs text-[#191614]/60 dark:text-white/60 mt-0.5">
+                                            Placed on {formatDate(guestOrder.createdAt)}
+                                        </p>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                        <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(guestOrder.status)}`}>
+                                            {guestOrder.status.charAt(0).toUpperCase() + guestOrder.status.slice(1)}
+                                        </span>
+                                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${getPaymentStatusColor(guestOrder.paymentStatus)}`}>
+                                            {guestOrder.upiPaymentStatus === 'PAYMENT_VERIFICATION'
+                                                ? 'Payment Verifying'
+                                                : guestOrder.paymentStatus === 'paid'
+                                                ? 'Paid'
+                                                : guestOrder.paymentStatus.charAt(0).toUpperCase() + guestOrder.paymentStatus.slice(1)}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-3">
+                                    {guestOrder.items?.map((item, idx) => (
+                                        <div key={idx} className="flex items-center justify-between gap-3 text-sm">
+                                            <div className="min-w-0">
+                                                <p className="font-medium text-[#191614] dark:text-white truncate">{item.productName}</p>
+                                                <p className="text-xs text-[#191614]/55 dark:text-white/55">Qty: {item.quantity}</p>
+                                            </div>
+                                            <p className="font-semibold text-[#87322A] dark:text-[#D4AF37] shrink-0">
+                                                ₹{(item.price * item.quantity).toFixed(2)}
+                                            </p>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                <div className="pt-3 border-t border-[#E8DCC8]/60 dark:border-gray-800 flex justify-between items-center">
+                                    <span className="font-semibold text-sm">Total Amount</span>
+                                    <span className="text-lg font-bold text-[#87322A] dark:text-[#D4AF37]">
+                                        ₹{guestOrder.totalAmount.toFixed(2)}
+                                    </span>
+                                </div>
+
+                                {guestOrder.shiprocket?.awbCode && (
+                                    <div className="p-3.5 rounded-xl bg-[#FAF5EE] dark:bg-[#12100E] border border-[#E8DCC8] dark:border-gray-800 text-xs space-y-1">
+                                        <p className="font-semibold text-[#87322A] dark:text-[#D4AF37]">Shipment Dispatched</p>
+                                        <p>Courier: {guestOrder.shiprocket.courierName || 'Assigned'}</p>
+                                        <p>AWB Code: <span className="font-mono font-semibold">{guestOrder.shiprocket.awbCode}</span></p>
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+                    )}
+                </div>
+            </div>
+        );
     }
 
     return (
@@ -421,7 +610,7 @@ export default function Orders() {
                                             <div className="flex items-center gap-3 mb-2 flex-wrap">
                                                 {getStatusIcon(order.status)}
                                                 <span className="font-[600] text-black dark:text-white">
-                                                    Order #{order._id.slice(-8).toUpperCase()}
+                                                    {order.orderNumber ? `Order ${order.orderNumber}` : `Order #${order._id.slice(-8).toUpperCase()}`}
                                                 </span>
                                                 <span
                                                     className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(
@@ -435,7 +624,8 @@ export default function Orders() {
                                                         order.paymentStatus
                                                     )}`}
                                                 >
-                                                    {order.paymentStatus === 'paid' ? 'Paid' :
+                                                    {order.upiPaymentStatus === 'PAYMENT_VERIFICATION' ? 'Payment Verifying' :
+                                                        order.paymentStatus === 'paid' ? 'Paid' :
                                                         order.paymentStatus === 'refunded' ? 'Refunded' :
                                                             order.paymentStatus.charAt(0).toUpperCase() + order.paymentStatus.slice(1)}
                                                 </span>

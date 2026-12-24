@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { sendVerificationEmail, sendPasswordResetEmail, send2FAOTPEmail } from '../config/email.js';
 import { validatePasswordStrength } from '../config/security.js';
 import { generateOTP, generateOTPExpiry } from '../utils/otpGenerator.js';
+import { resolveProduct, getProductVariantInfo } from '../modules/catalog/productResolver.js';
 
 // Generate JWT token
 const generateToken = (userId) => {
@@ -49,30 +50,41 @@ export const signup = async (req, res) => {
         const verificationToken = crypto.randomBytes(32).toString('hex');
         const verificationTokenExpires = Date.now() + 24 * 60 * 60 * 1000; // 24 hours
 
+        const requireEmailVerification = process.env.REQUIRE_EMAIL_VERIFICATION === 'true';
+        const isVerified = !requireEmailVerification;
+
         // Create user
         const user = await User.create({
             name,
             email,
             password,
-            verificationToken,
-            verificationTokenExpires,
+            isVerified,
+            verificationToken: requireEmailVerification ? verificationToken : undefined,
+            verificationTokenExpires: requireEmailVerification ? verificationTokenExpires : undefined,
         });
 
-        // Send verification email (non-blocking)
-        // If email fails, user can still sign up
-        sendVerificationEmail(email, name, verificationToken)
-            .then(() => {
-                console.log(`Verification email sent to ${email}`);
-            })
-            .catch((emailError) => {
-                console.error('Email sending failed:', emailError.message);
-                // Don't fail the signup if email fails
-            });
+        // Send verification email (non-blocking) if required
+        if (requireEmailVerification) {
+            sendVerificationEmail(email, name, verificationToken)
+                .then(() => {
+                    console.log(`Verification email sent to ${email}`);
+                })
+                .catch((emailError) => {
+                    console.error('Email sending failed:', emailError.message);
+                });
+        }
+
+        const token = generateToken(user._id);
 
         res.status(201).json({
-            message: 'Registration successful! Please check your email to verify your account.',
+            message: requireEmailVerification
+                ? 'Registration successful! Please check your email to verify your account.'
+                : 'Registration successful! Welcome to Vedika Ayurveda.',
+            requiresVerification: requireEmailVerification,
+            token,
             user: {
                 id: user._id,
+                _id: user._id,
                 name: user.name,
                 email: user.email,
                 isVerified: user.isVerified,
@@ -212,8 +224,8 @@ export const login = async (req, res) => {
             });
         }
 
-        // Check if email is verified
-        if (!user.isVerified) {
+        // Check if email is verified only if explicitly configured
+        if (process.env.REQUIRE_EMAIL_VERIFICATION === 'true' && !user.isVerified) {
             return res.status(403).json({
                 message: 'Please verify your email before logging in. Check your inbox for the verification link.',
                 needsVerification: true,
@@ -423,6 +435,7 @@ export const addAddress = async (req, res) => {
         const makeDefault = user.addresses.length === 0 || isDefault;
 
         user.addresses.push({
+            _id: crypto.randomUUID(),
             name,
             phone,
             street,
@@ -460,7 +473,7 @@ export const updateAddress = async (req, res) => {
             return res.status(404).json({ message: 'User not found' });
         }
 
-        const address = user.addresses.id(addressId);
+        const address = user.addresses.find(addr => String(addr._id || addr.id) === String(addressId));
 
         if (!address) {
             return res.status(404).json({ message: 'Address not found' });
@@ -565,54 +578,41 @@ export const addToCart = async (req, res) => {
             return res.status(404).json({ message: 'User not found' });
         }
 
-        // Fetch product to check stock
-        const Product = (await import('../models/Product.js')).default;
-        const product = await Product.findById(productId);
+        // Resolve product by _id, legacyId, or theme slug
+        const product = await resolveProduct(productId);
 
         if (!product) {
             return res.status(404).json({ message: 'Product not found' });
         }
 
-        // Calculate available stock
-        let availableStock = 0;
-        if (selectedColor && product.colors && product.colors.length > 0) {
-            const colorVariant = product.colors.find(c => c.name === selectedColor);
-            if (colorVariant) {
-                availableStock = colorVariant.quantity || 0;
-                // Check if this specific color variant is in stock
-                if ((colorVariant.inStock === false) || availableStock === 0) {
-                    return res.status(400).json({
-                        message: `Selected color "${selectedColor}" is out of stock.`,
-                        insufficientStock: true,
-                        availableStock: 0
-                    });
-                }
-            } else {
-                return res.status(400).json({
-                    message: `Selected color "${selectedColor}" not found.`,
-                    invalidColor: true
-                });
-            }
-        } else {
-            // Fallback to product-level stock if no colors
-            availableStock = product.stock || 0;
-            if (!product.inStock || availableStock === 0) {
-                return res.status(400).json({
-                    message: 'Product is out of stock.',
-                    insufficientStock: true,
-                    availableStock: 0
-                });
-            }
+        const resolvedId = product._id.toString();
+
+        // Calculate available stock via micro-module
+        const variantInfo = getProductVariantInfo(product, selectedColor);
+        if (variantInfo.invalidVariant) {
+            return res.status(400).json({
+                message: `Selected color "${selectedColor}" not found.`,
+                invalidColor: true
+            });
+        }
+
+        const availableStock = variantInfo.availableStock;
+        if (!variantInfo.inStock || availableStock === 0) {
+            return res.status(400).json({
+                message: selectedColor ? `Selected color "${selectedColor}" is out of stock.` : 'Product is out of stock.',
+                insufficientStock: true,
+                availableStock: 0
+            });
         }
 
         // Check if product already exists in cart
         const existingItemIndex = user.cart.findIndex(
-            item => item.product.toString() === productId
+            item => item.product.toString() === resolvedId && (item.selectedColor || undefined) === (selectedColor || undefined)
         );
 
         // Calculate total quantity that would be in cart
         const currentCartQty = existingItemIndex > -1 ? user.cart[existingItemIndex].quantity : 0;
-        const requestedQty = quantity || 1;
+        const requestedQty = Number(quantity) || 1;
         const totalQty = currentCartQty + requestedQty;
 
         // Validate stock availability
@@ -626,16 +626,14 @@ export const addToCart = async (req, res) => {
         }
 
         if (existingItemIndex > -1) {
-            // Update quantity if product exists
-            user.cart[existingItemIndex].quantity += quantity || 1;
+            user.cart[existingItemIndex].quantity += requestedQty;
             if (selectedColor) {
                 user.cart[existingItemIndex].selectedColor = selectedColor;
             }
         } else {
-            // Add new item to cart
             user.cart.push({
-                product: productId,
-                quantity: quantity || 1,
+                product: product._id,
+                quantity: requestedQty,
                 selectedColor,
             });
         }
@@ -667,31 +665,23 @@ export const updateCartItem = async (req, res) => {
             return res.status(404).json({ message: 'User not found' });
         }
 
+        const product = await resolveProduct(productId);
+        if (!product) {
+            return res.status(404).json({ message: 'Product not found' });
+        }
+        const resolvedId = product._id.toString();
+
         const itemIndex = user.cart.findIndex(
-            item => item.product.toString() === productId
+            item => item.product.toString() === resolvedId
         );
 
         if (itemIndex === -1) {
             return res.status(404).json({ message: 'Item not found in cart' });
         }
 
-        // Fetch product to check stock
-        const Product = (await import('../models/Product.js')).default;
-        const product = await Product.findById(productId);
-
-        if (!product) {
-            return res.status(404).json({ message: 'Product not found' });
-        }
-
         // Calculate available stock
-        let availableStock = 0;
         const cartItemColor = user.cart[itemIndex].selectedColor || selectedColor;
-        if (cartItemColor && product.colors && product.colors.length > 0) {
-            const colorVariant = product.colors.find(c => c.name === cartItemColor);
-            availableStock = colorVariant ? colorVariant.quantity : 0;
-        } else {
-            availableStock = product.stock || 0;
-        }
+        const { availableStock } = getProductVariantInfo(product, cartItemColor);
 
         if (quantity <= 0) {
             // Remove item if quantity is 0 or less
@@ -737,8 +727,11 @@ export const removeFromCart = async (req, res) => {
             return res.status(404).json({ message: 'User not found' });
         }
 
+        const product = await resolveProduct(productId);
+        const targetId = product ? product._id.toString() : String(productId);
+
         const itemIndex = user.cart.findIndex(
-            item => item.product.toString() === productId
+            item => item.product.toString() === targetId
         );
 
         if (itemIndex === -1) {
@@ -797,23 +790,29 @@ export const syncCart = async (req, res) => {
             return res.status(404).json({ message: 'User not found' });
         }
 
-        // Merge local cart with server cart
-        for (const item of items) {
+        // Merge local cart with server cart, resolving both _id and legacyId
+        for (const item of items || []) {
+            const product = await resolveProduct(item.productId, item.productName);
+            if (!product) continue;
+
+            const resolvedId = product._id.toString();
             const existingItemIndex = user.cart.findIndex(
-                cartItem => cartItem.product.toString() === item.productId
+                cartItem => cartItem.product.toString() === resolvedId
             );
 
+            const qty = Math.max(1, Number(item.quantity) || 1);
+            const { availableStock } = getProductVariantInfo(product, item.selectedColor);
+
             if (existingItemIndex > -1) {
-                // Item exists, update quantity (add local quantity to existing)
-                user.cart[existingItemIndex].quantity += item.quantity;
+                const nextQty = user.cart[existingItemIndex].quantity + qty;
+                user.cart[existingItemIndex].quantity = availableStock > 0 ? Math.min(nextQty, availableStock) : nextQty;
                 if (item.selectedColor) {
                     user.cart[existingItemIndex].selectedColor = item.selectedColor;
                 }
             } else {
-                // Add new item
                 user.cart.push({
-                    product: item.productId,
-                    quantity: item.quantity,
+                    product: product._id,
+                    quantity: availableStock > 0 ? Math.min(qty, availableStock) : qty,
                     selectedColor: item.selectedColor,
                 });
             }
@@ -1176,12 +1175,18 @@ export const addToWishlist = async (req, res) => {
             return res.status(404).json({ message: 'User not found' });
         }
 
+        const product = await resolveProduct(productId);
+        if (!product) {
+            return res.status(404).json({ message: 'Product not found' });
+        }
+        const resolvedId = product._id.toString();
+
         // Check if product already in wishlist
-        if (user.wishlist.includes(productId)) {
+        if (user.wishlist.some(id => id.toString() === resolvedId)) {
             return res.status(400).json({ message: 'Product already in wishlist' });
         }
 
-        user.wishlist.push(productId);
+        user.wishlist.push(product._id);
         await user.save();
 
         // Populate and return updated wishlist
@@ -1209,8 +1214,11 @@ export const removeFromWishlist = async (req, res) => {
             return res.status(404).json({ message: 'User not found' });
         }
 
+        const product = await resolveProduct(productId);
+        const targetId = product ? product._id.toString() : String(productId);
+
         // Remove product from wishlist
-        user.wishlist = user.wishlist.filter(id => id.toString() !== productId);
+        user.wishlist = user.wishlist.filter(id => id.toString() !== targetId);
         await user.save();
 
         // Populate and return updated wishlist
@@ -1241,7 +1249,13 @@ export const syncWishlist = async (req, res) => {
         // Add new product IDs that aren't already in wishlist
         if (productIds && Array.isArray(productIds)) {
             const existingIds = user.wishlist.map(id => id.toString());
-            const newIds = productIds.filter(id => !existingIds.includes(id));
+            const newIds = [];
+            for (const rawId of productIds) {
+                const product = await resolveProduct(rawId);
+                if (product && !existingIds.includes(product._id.toString()) && !newIds.includes(product._id.toString())) {
+                    newIds.push(product._id.toString());
+                }
+            }
             user.wishlist = [...user.wishlist, ...newIds];
             await user.save();
         }

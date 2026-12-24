@@ -12,6 +12,7 @@ export default function Signup() {
     const [confirmPassword, setConfirmPassword] = useState('');
     const [error, setError] = useState('');
     const [success, setSuccess] = useState(false);
+    const [successMessage, setSuccessMessage] = useState('');
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
@@ -60,6 +61,11 @@ export default function Signup() {
                 throw new Error(data.message || 'Signup failed');
             }
 
+            setSuccessMessage(
+                data.requiresVerification
+                    ? 'Please check your email to verify your account. Redirecting to login...'
+                    : 'Your account is active! Redirecting to login...'
+            );
             setSuccess(true);
             setTimeout(() => navigate('/login'), 3000);
         } catch (err) {
@@ -89,7 +95,7 @@ export default function Signup() {
                         <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
                         <div className="text-sm text-green-800 dark:text-green-300">
                             <p className="font-medium">Registration successful!</p>
-                            <p className="mt-1">Please check your email to verify your account. Redirecting to login...</p>
+                            <p className="mt-1">{successMessage || 'Redirecting to login...'}</p>
                         </div>
                     </div>
                 )}

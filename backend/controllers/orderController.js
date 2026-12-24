@@ -1,5 +1,8 @@
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
+import { query as dbQuery } from '../config/db.js';
+import { isValidId } from '../db/idUtils.js';
+import { deductOrderStock, restoreOrderStock } from '../modules/inventory/inventoryService.js';
 import { sendBillEmail, sendOrderReceivedEmail, sendOrderStatusEmail } from '../config/email.js';
 import { initiateRefund } from './paymentController.js';
 import {
@@ -51,28 +54,7 @@ export const createOrder = async (req, res) => {
         }
 
         // Reduce stock for all items
-        for (const item of items) {
-            const product = await Product.findById(item.product);
-
-            if (item.selectedColor && product.colors && product.colors.length > 0) {
-                // Reduce color variant quantity
-                const colorIndex = product.colors.findIndex(c => c.name === item.selectedColor);
-                if (colorIndex !== -1) {
-                    product.colors[colorIndex].quantity = Math.max(0, product.colors[colorIndex].quantity - item.quantity);
-                    product.colors[colorIndex].inStock = product.colors[colorIndex].quantity > 0;
-                }
-                // Update inStock based on all color variants
-                const totalColorStock = product.colors.reduce((sum, c) => sum + c.quantity, 0);
-                product.stock = totalColorStock;
-                product.inStock = totalColorStock > 0;
-            } else {
-                // Reduce main stock
-                product.stock = Math.max(0, product.stock - item.quantity);
-                product.inStock = product.stock > 0;
-            }
-
-            await product.save();
-        }
+        await deductOrderStock(items);
 
         const order = new Order({
             ...req.body,
@@ -125,16 +107,102 @@ export const getAllOrders = async (req, res) => {
     }
 };
 
-// Get single order
+// Get single order (owner user or admin only)
 export const getOrderById = async (req, res) => {
     try {
-        const order = await Order.findById(req.params.id).populate('items.product');
+        const { id } = req.params;
+        let order = null;
+        if (isValidId(id)) {
+            order = await Order.findById(id).populate('items.product');
+        }
+        if (!order) {
+            order = await Order.findOne({ orderNumber: id }).populate('items.product');
+        }
         if (!order) {
             return res.status(404).json({ message: 'Order not found' });
         }
+
+        if (!req.isAdmin && order.userId?.toString() !== req.user?.id) {
+            return res.status(403).json({ message: 'Not authorized to view this order' });
+        }
+
         res.json(order);
     } catch (error) {
         res.status(500).json({ message: error.message });
+    }
+};
+
+// Public guest order tracking by orderNumber and contact (PII gated by contact verification)
+export const trackOrderPublic = async (req, res) => {
+    try {
+        const { orderNumber, contact } = req.body;
+        if (!orderNumber) {
+            return res.status(400).json({ success: false, message: 'Order number is required.' });
+        }
+
+        const query = [
+            { orderNumber: String(orderNumber).trim() }
+        ];
+        if (isValidId(String(orderNumber).trim())) {
+            query.push({ _id: String(orderNumber).trim() });
+        }
+
+        const order = await Order.findOne({ $or: query }).populate('items.product');
+
+        if (!order) {
+            return res.status(404).json({ success: false, message: 'Order not found.' });
+        }
+
+        let contactVerified = false;
+        if (contact && String(contact).trim()) {
+            const cleanContact = String(contact).trim().toLowerCase();
+            const orderEmail = (order.customerEmail || '').trim().toLowerCase();
+            const orderPhone = (order.customerPhone || '').replace(/\D/g, '');
+            const cleanPhone = cleanContact.replace(/\D/g, '');
+
+            const matchesEmail = Boolean(orderEmail && cleanContact === orderEmail);
+            const matchesPhone = Boolean(cleanPhone.length >= 10 && orderPhone && orderPhone.endsWith(cleanPhone.slice(-10)));
+
+            if (!matchesEmail && !matchesPhone) {
+                return res.status(403).json({ success: false, message: 'Email or phone number does not match this order.' });
+            }
+            contactVerified = true;
+        }
+
+        // Only expose items & shipping details when contact (phone/email) is verified
+        const safeOrder = {
+            _id: order._id,
+            orderNumber: order.orderNumber,
+            status: order.status,
+            paymentStatus: order.paymentStatus,
+            upiPaymentStatus: order.upiPaymentStatus,
+            totalAmount: order.totalAmount,
+            createdAt: order.createdAt,
+            contactVerified,
+            shiprocket: order.shiprocket
+                ? {
+                    courierName: order.shiprocket.courierName,
+                    awbCode: order.shiprocket.awbCode,
+                    shipmentStatus: order.shiprocket.shipmentStatus,
+                    estimatedDeliveryDate: order.shiprocket.estimatedDeliveryDate,
+                }
+                : undefined,
+        };
+
+        if (contactVerified) {
+            safeOrder.subtotal = order.subtotal;
+            safeOrder.shippingFee = order.shippingFee;
+            safeOrder.discount = order.discount;
+            safeOrder.items = order.items;
+            safeOrder.shippingAddress = order.shippingAddress;
+        }
+
+        res.json({
+            success: true,
+            order: safeOrder,
+        });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
     }
 };
 
@@ -171,25 +239,7 @@ export const updateOrderStatus = async (req, res) => {
 
         // Handle stock restoration for cancelled orders
         if (status === 'cancelled' && previousStatus !== 'cancelled' && order.stockReserved) {
-            for (const item of order.items) {
-                const product = await Product.findById(item.product);
-                if (!product) continue;
-
-                if (item.selectedColor && product.colors && product.colors.length > 0) {
-                    const colorIndex = product.colors.findIndex(c => c.name === item.selectedColor);
-                    if (colorIndex !== -1) {
-                        product.colors[colorIndex].quantity += item.quantity;
-                        product.colors[colorIndex].inStock = product.colors[colorIndex].quantity > 0;
-                    }
-                    const totalColorStock = product.colors.reduce((sum, c) => sum + c.quantity, 0);
-                    product.stock = totalColorStock;
-                    product.inStock = totalColorStock > 0;
-                } else {
-                    product.stock += item.quantity;
-                    product.inStock = product.stock > 0;
-                }
-                await product.save();
-            }
+            await restoreOrderStock(order.items);
             order.stockReserved = false;
 
             // Initiate refund for Razorpay payments
@@ -332,20 +382,22 @@ export const updateOrderStatus = async (req, res) => {
         await order.save();
 
         // Send status update email
-        try {
-            await sendOrderStatusEmail(order.customerEmail, order.customerName, order, status);
+        if (order.customerEmail) {
+            try {
+                await sendOrderStatusEmail(order.customerEmail, order.customerName, order, status);
 
-            // Track email sent
-            if (!order.emailsSent) order.emailsSent = {};
-            const emailKey = `order${status.charAt(0).toUpperCase() + status.slice(1)}`;
-            order.emailsSent[emailKey] = true;
-            await order.save();
-        } catch (emailError) {
-            console.error('Failed to send order status email:', emailError);
+                // Track email sent
+                if (!order.emailsSent) order.emailsSent = {};
+                const emailKey = `order${status.charAt(0).toUpperCase() + status.slice(1)}`;
+                order.emailsSent[emailKey] = true;
+                await order.save();
+            } catch (emailError) {
+                console.error('Failed to send order status email:', emailError);
+            }
         }
 
         // If status is confirmed and bill not sent, auto-generate bill
-        if (status === 'confirmed' && !order.emailsSent?.billGenerated) {
+        if (status === 'confirmed' && order.customerEmail && !order.emailsSent?.billGenerated) {
             try {
                 await sendBillEmail(order.customerEmail, order.customerName, order);
                 order.emailsSent.billGenerated = true;
@@ -409,25 +461,7 @@ export const cancelOrder = async (req, res) => {
 
         // Restore stock if it was reserved
         if (order.stockReserved) {
-            for (const item of order.items) {
-                const product = await Product.findById(item.product);
-                if (!product) continue;
-
-                if (item.selectedColor && product.colors && product.colors.length > 0) {
-                    const colorIndex = product.colors.findIndex(c => c.name === item.selectedColor);
-                    if (colorIndex !== -1) {
-                        product.colors[colorIndex].quantity += item.quantity;
-                        product.colors[colorIndex].inStock = product.colors[colorIndex].quantity > 0;
-                    }
-                    const totalColorStock = product.colors.reduce((sum, c) => sum + c.quantity, 0);
-                    product.stock = totalColorStock;
-                    product.inStock = totalColorStock > 0;
-                } else {
-                    product.stock += item.quantity;
-                    product.inStock = product.stock > 0;
-                }
-                await product.save();
-            }
+            await restoreOrderStock(order.items);
             order.stockReserved = false;
         }
 
@@ -499,11 +533,10 @@ export const getOrderStats = async (req, res) => {
         const pendingOrders = await Order.countDocuments({ status: 'pending' });
         const completedOrders = await Order.countDocuments({ status: 'delivered' });
 
-        const revenueResult = await Order.aggregate([
-            { $match: { paymentStatus: 'paid' } },
-            { $group: { _id: null, total: { $sum: '$totalAmount' } } }
-        ]);
-        const totalRevenue = revenueResult[0]?.total || 0;
+        const revenueRes = await dbQuery(
+            `SELECT COALESCE(SUM(total_amount), 0)::float AS total FROM orders WHERE payment_status = 'paid'`
+        );
+        const totalRevenue = revenueRes.rows[0]?.total || 0;
 
         // Get daily revenue for last 14 days (for this week vs last week comparison)
         const today = new Date();
@@ -511,24 +544,21 @@ export const getOrderStats = async (req, res) => {
         const fourteenDaysAgo = new Date(today);
         fourteenDaysAgo.setDate(today.getDate() - 14);
 
-        const dailyRevenue = await Order.aggregate([
-            {
-                $match: {
-                    paymentStatus: 'paid',
-                    createdAt: { $gte: fourteenDaysAgo }
-                }
-            },
-            {
-                $group: {
-                    _id: {
-                        $dateToString: { format: '%Y-%m-%d', date: '$createdAt' }
-                    },
-                    revenue: { $sum: '$totalAmount' },
-                    count: { $sum: 1 }
-                }
-            },
-            { $sort: { _id: 1 } }
-        ]);
+        const dailyRes = await dbQuery(
+            `SELECT total_amount::float AS total, created_at
+             FROM orders
+             WHERE payment_status = 'paid' AND created_at >= $1`,
+            [fourteenDaysAgo]
+        );
+        const dailyMap = new Map();
+        for (const row of dailyRes.rows) {
+            const dayKey = new Date(row.created_at).toISOString().split('T')[0];
+            const prev = dailyMap.get(dayKey) || { _id: dayKey, revenue: 0, count: 0 };
+            prev.revenue += Number(row.total) || 0;
+            prev.count += 1;
+            dailyMap.set(dayKey, prev);
+        }
+        const dailyRevenue = Array.from(dailyMap.values()).sort((a, b) => a._id.localeCompare(b._id));
 
         // Format daily revenue into chart data (last 7 days for this week, 7 days before for last week)
         const chartData = [];

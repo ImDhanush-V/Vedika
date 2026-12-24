@@ -49,8 +49,9 @@ function WhySaffronParticles() {
         ]
 
         // Gold dust particles
+        const dustCount = window.innerWidth < 768 ? 22 : 45
         type Dust = { x: number; y: number; r: number; dx: number; dy: number; a: number; ad: number; s: number }
-        const dust: Dust[] = Array.from({ length: 45 }, () => ({
+        const dust: Dust[] = Array.from({ length: dustCount }, () => ({
             x: Math.random() * (W || 800), y: Math.random() * (H || 600),
             r: Math.random() * 1.3 + 0.2,
             dx: (Math.random() - 0.5) * 0.18, dy: -(Math.random() * 0.22 + 0.03),
@@ -117,24 +118,44 @@ export const PhilosophySection: React.FC = () => {
     const visionRef = useRef<HTMLDivElement>(null)
 
     useEffect(() => {
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        const isMobile = window.innerWidth < 768
+
         const ctx = gsap.context(() => {
+            if (reduced) {
+                gsap.set(
+                    [
+                        founderColLeftRef.current,
+                        founderColRightRef.current,
+                        whyLabelRef.current,
+                        whyTitleRef.current,
+                        whyBodyRef.current,
+                        ingredientBoxRef.current,
+                    ],
+                    { opacity: 1, x: 0, y: 0, filter: 'none' }
+                )
+                if (visionRef.current) {
+                    gsap.set(visionRef.current.querySelectorAll('.vision-anim'), { opacity: 1, y: 0 })
+                }
+                return
+            }
 
             /* ── 1. Founder columns fade in on scroll ── */
             if (founderColLeftRef.current) {
                 gsap.fromTo(founderColLeftRef.current,
-                    { opacity: 0, x: -40 },
+                    { opacity: 0, x: isMobile ? 0 : -40, y: isMobile ? 28 : 0 },
                     {
-                        opacity: 1, x: 0, duration: 1.0, ease: 'power3.out',
-                        scrollTrigger: { trigger: founderColLeftRef.current, start: 'top 82%', once: true },
+                        opacity: 1, x: 0, y: 0, duration: isMobile ? 0.8 : 1.0, ease: 'power3.out',
+                        scrollTrigger: { trigger: founderColLeftRef.current, start: 'top 86%', once: true },
                     }
                 )
             }
             if (founderColRightRef.current) {
                 gsap.fromTo(founderColRightRef.current,
-                    { opacity: 0, x: 40 },
+                    { opacity: 0, x: isMobile ? 0 : 40, y: isMobile ? 28 : 0 },
                     {
-                        opacity: 1, x: 0, duration: 1.0, ease: 'power3.out', delay: 0.12,
-                        scrollTrigger: { trigger: founderColRightRef.current, start: 'top 82%', once: true },
+                        opacity: 1, x: 0, y: 0, duration: isMobile ? 0.8 : 1.0, ease: 'power3.out', delay: isMobile ? 0.05 : 0.12,
+                        scrollTrigger: { trigger: founderColRightRef.current, start: 'top 86%', once: true },
                     }
                 )
             }
@@ -145,13 +166,13 @@ export const PhilosophySection: React.FC = () => {
                 gsap.set([whyLabelRef.current, whyTitleRef.current, whyBodyRef.current, ingredientBoxRef.current],
                     { opacity: 0 }
                 )
-                gsap.set(whyTitleRef.current, { y: 28, filter: 'blur(10px)' })
+                gsap.set(whyTitleRef.current, { y: 24, filter: isMobile ? 'none' : 'blur(10px)' })
                 gsap.set(whyLabelRef.current, { y: 12 })
 
                 const wTl = gsap.timeline({
                     scrollTrigger: {
                         trigger: whySectionRef.current,
-                        start: 'top 72%',
+                        start: isMobile ? 'top 84%' : 'top 72%',
                         once: true,
                     },
                     defaults: { ease: 'power3.out' },
@@ -162,21 +183,21 @@ export const PhilosophySection: React.FC = () => {
 
                 // Big heading materialises from blur
                 wTl.to(whyTitleRef.current,
-                    { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.9 },
+                    { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.85 },
                     '-=0.2'
                 )
 
                 // Body text and ingredient box fade in
-                wTl.to(whyBodyRef.current, { opacity: 1, duration: 0.65 }, '-=0.3')
-                wTl.to(ingredientBoxRef.current, { opacity: 1, duration: 0.55 }, '-=0.2')
+                wTl.to(whyBodyRef.current, { opacity: 1, duration: 0.6 }, '-=0.3')
+                wTl.to(ingredientBoxRef.current, { opacity: 1, duration: 0.5 }, '-=0.2')
 
                 // Ingredient pills stagger in
                 wTl.fromTo(
                     ingredientBoxRef.current!.querySelectorAll('.ing-pill'),
-                    { opacity: 0, scale: 0.7, y: 8 },
+                    { opacity: 0, scale: 0.8, y: 8 },
                     {
                         opacity: 1, scale: 1, y: 0,
-                        duration: 0.4, stagger: 0.06, ease: 'back.out(1.5)',
+                        duration: 0.35, stagger: 0.05, ease: 'back.out(1.4)',
                     },
                     '-=0.3'
                 )
@@ -184,11 +205,11 @@ export const PhilosophySection: React.FC = () => {
 
             /* ── 3. Vision block ── */
             if (visionRef.current) {
-                gsap.set(visionRef.current.querySelectorAll('.vision-anim'), { opacity: 0, y: 28 })
+                gsap.set(visionRef.current.querySelectorAll('.vision-anim'), { opacity: 0, y: 24 })
                 gsap.to(visionRef.current.querySelectorAll('.vision-anim'), {
                     opacity: 1, y: 0,
-                    duration: 0.85, stagger: 0.12, ease: 'power3.out',
-                    scrollTrigger: { trigger: visionRef.current, start: 'top 78%', once: true },
+                    duration: 0.8, stagger: 0.1, ease: 'power3.out',
+                    scrollTrigger: { trigger: visionRef.current, start: 'top 85%', once: true },
                 })
             }
 
@@ -235,15 +256,15 @@ export const PhilosophySection: React.FC = () => {
                                     </div>
                                 </div>
 
-                                <div className="absolute -right-4 sm:-right-6 top-8 px-4 py-3 rounded-2xl backdrop-blur-md border bg-[#FAF5EE]/95 border-[#C69745]/40 shadow-xl">
-                                    <p className="text-[11px] uppercase tracking-wider text-[#87322A] font-semibold">Ayurvedic Medicine</p>
-                                    <p className="text-[10px] text-[#A87528] font-medium">&amp; Public Health Science</p>
+                                <div className="absolute right-2 sm:-right-6 top-4 sm:top-8 px-3 py-2 sm:px-4 sm:py-3 rounded-2xl backdrop-blur-md border bg-[#FAF5EE]/95 border-[#C69745]/40 shadow-xl">
+                                    <p className="text-[10px] sm:text-[11px] uppercase tracking-wider text-[#87322A] font-semibold">Ayurvedic Medicine</p>
+                                    <p className="text-[9px] sm:text-[10px] text-[#A87528] font-medium">&amp; Public Health Science</p>
                                 </div>
 
-                                <div className="absolute -left-4 sm:-left-6 bottom-16 px-4 py-3 rounded-2xl backdrop-blur-md border bg-[#191614]/90 border-[#C69745]/30 text-white shadow-xl">
-                                    <Heart className="w-4 h-4 text-[#C69745] mb-1" />
-                                    <p className="text-[10px] uppercase tracking-widest text-[#FAF5EE]/80">Evidence-Based</p>
-                                    <p className="text-[11px] font-serif text-[#C69745]">Holistic Wellness</p>
+                                <div className="absolute left-2 sm:-left-6 bottom-24 sm:bottom-16 px-3 py-2 sm:px-4 sm:py-3 rounded-2xl backdrop-blur-md border bg-[#191614]/90 border-[#C69745]/30 text-white shadow-xl">
+                                    <Heart className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#C69745] mb-1" />
+                                    <p className="text-[9px] sm:text-[10px] uppercase tracking-widest text-[#FAF5EE]/80">Evidence-Based</p>
+                                    <p className="text-[10px] sm:text-[11px] font-serif text-[#C69745]">Holistic Wellness</p>
                                 </div>
                             </div>
                         </div>
