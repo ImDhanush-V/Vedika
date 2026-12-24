@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { createQuickActionToken } from '../modules/auth/quickActionToken.js';
 
 const escapeHtml = (str = '') =>
   String(str)
@@ -444,24 +445,32 @@ const getBrandBaseUrl = () =>
     .trim()
     .replace(/\/+$/, '');
 
+const getBrandApiUrl = () =>
+  (process.env.BACKEND_URL || process.env.API_PUBLIC_URL || 'https://vedika-ayurveda-api.onrender.com')
+    .trim()
+    .replace(/\/+$/, '');
+
+const resolveEmailImageUrl = (raw) => {
+  if (!raw || typeof raw !== 'string') return '';
+  const val = raw.trim();
+  if (/^https?:\/\//i.test(val)) return val;
+  if (val.startsWith('/')) return `${getBrandBaseUrl()}${val}`;
+  return `${getBrandBaseUrl()}/${val}`;
+};
+
 const getBrandLogoHtml = () => {
   const logoUrl = `${getBrandBaseUrl()}/images/logo.jpg`;
   return `
-    <div style="margin-bottom: 12px; text-align: center;">
-      <img src="${logoUrl}" alt="VEDIKA Ayurveda" width="60" height="60" style="width:60px;height:60px;border-radius:16px;object-fit:cover;border:1.5px solid #C69745;display:block;margin:0 auto 10px auto;" />
-      <div style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;letter-spacing:6px;color:#191614;text-transform:uppercase;">VEDIKA</div>
-      <div style="font-family:Arial,sans-serif;font-size:10px;font-weight:600;letter-spacing:3px;color:#A87528;text-transform:uppercase;margin-top:3px;">VEDIKA AYURVEDA · PURE APOTHECARY</div>
+    <div style="text-align:center;">
+      <img src="${logoUrl}" alt="VEDIKA Ayurveda" width="68" height="68" style="width:68px;height:68px;border-radius:14px;object-fit:cover;display:block;margin:0 auto 8px auto;" />
+      <div style="font-family:Georgia,'Times New Roman',serif;font-size:18px;font-weight:600;letter-spacing:5px;color:#111111;text-transform:uppercase;">VEDIKA</div>
+      <div style="font-family:Arial,sans-serif;font-size:10px;letter-spacing:2.5px;color:#A87528;text-transform:uppercase;margin-top:2px;">VEDIKA AYURVEDA</div>
     </div>
   `;
 };
 
 const renderOrderSummaryTable = (order, customerName) => {
   const orderRef = escapeHtml(order.orderNumber || order._id);
-  const orderDate = new Date(order.createdAt || Date.now()).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
   const payMethod = escapeHtml((order.paymentMethod || 'UPI').toUpperCase());
   const payStatus = (order.paymentStatus || 'pending').toUpperCase();
   const isPaid = payStatus === 'PAID';
@@ -470,86 +479,83 @@ const renderOrderSummaryTable = (order, customerName) => {
   const shipping = Number(order.shippingFee || 0);
   const total = Number(order.totalAmount || 0);
 
-  const itemRows = (order.items || []).map((item) => `
-    <tr>
-      <td style="padding:12px 0;border-bottom:1px solid #EFE4D2;color:#191614;font-size:14px;">
-        <strong>${escapeHtml(item.productName)}</strong>
-        ${item.selectedColor ? `<div style="font-size:12px;color:#7A6A5C;margin-top:2px;">Variant: ${escapeHtml(item.selectedColor)}</div>` : ''}
-      </td>
-      <td style="padding:12px 8px;border-bottom:1px solid #EFE4D2;color:#5C4F44;font-size:13px;text-align:center;white-space:nowrap;">×${item.quantity}</td>
-      <td style="padding:12px 0;border-bottom:1px solid #EFE4D2;color:#191614;font-size:14px;font-weight:600;text-align:right;white-space:nowrap;">₹${(Number(item.price || 0) * Number(item.quantity || 1)).toFixed(2)}</td>
-    </tr>
-  `).join('');
+  const itemRows = (order.items || []).map((item) => {
+    const imgUrl = resolveEmailImageUrl(item.productImage || item.image || '/images/logo.jpg');
+    const lineTotal = (Number(item.price || 0) * Number(item.quantity || 1)).toFixed(2);
+    return `
+      <tr>
+        <td style="padding:14px 0;border-bottom:1px solid #f0f0f0;width:72px;vertical-align:middle;">
+          <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(item.productName)}" width="60" height="60" style="width:60px;height:60px;border-radius:8px;object-fit:cover;border:1px solid #e5e7eb;display:block;" />
+        </td>
+        <td style="padding:14px 12px;border-bottom:1px solid #f0f0f0;vertical-align:middle;color:#111111;font-size:14px;">
+          <strong>${escapeHtml(item.productName)} &times; ${item.quantity}</strong>
+          ${item.selectedColor ? `<div style="font-size:12px;color:#6b7280;margin-top:3px;">${escapeHtml(item.selectedColor)}</div>` : ''}
+        </td>
+        <td style="padding:14px 0;border-bottom:1px solid #f0f0f0;vertical-align:middle;color:#111111;font-size:14px;font-weight:600;text-align:right;white-space:nowrap;">
+          Rs. ${lineTotal}
+        </td>
+      </tr>
+    `;
+  }).join('');
 
   return `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FAF5EE;border:1px solid #E8DCC8;border-radius:12px;margin:20px 0;border-collapse:separate;">
-      <tr>
-        <td style="padding:14px 16px;border-bottom:1px solid #E8DCC8;font-size:12px;color:#7A6A5C;width:50%;">
-          ORDER NUMBER<br>
-          <span style="font-size:14px;font-weight:700;color:#191614;font-family:monospace;">${orderRef}</span>
-        </td>
-        <td style="padding:14px 16px;border-bottom:1px solid #E8DCC8;font-size:12px;color:#7A6A5C;text-align:right;width:50%;">
-          DATE<br>
-          <span style="font-size:13px;font-weight:600;color:#191614;">${orderDate}</span>
-        </td>
-      </tr>
-      <tr>
-        <td style="padding:12px 16px;font-size:12px;color:#7A6A5C;">
-          PAYMENT METHOD<br>
-          <span style="font-size:13px;font-weight:600;color:#191614;">${payMethod}</span>
-        </td>
-        <td style="padding:12px 16px;font-size:12px;color:#7A6A5C;text-align:right;">
-          PAYMENT STATUS<br>
-          <span style="display:inline-block;margin-top:2px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;background:${isPaid ? '#DCFCE7' : '#FEF3C7'};color:${isPaid ? '#166534' : '#92400E'};">${escapeHtml(payStatus)}</span>
-        </td>
-      </tr>
-    </table>
+    <div style="margin:26px 0 0 0;">
+      <h2 style="font-size:16px;font-weight:600;color:#111111;margin:0 0 6px 0;">Order summary</h2>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+        <tbody>
+          ${itemRows}
+        </tbody>
+      </table>
 
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:18px 0;">
-      <thead>
-        <tr>
-          <th style="text-align:left;padding:0 0 8px 0;border-bottom:1.5px solid #191614;font-size:10px;letter-spacing:1.8px;color:#7A6A5C;text-transform:uppercase;">Ritual</th>
-          <th style="text-align:center;padding:0 8px 8px 8px;border-bottom:1.5px solid #191614;font-size:10px;letter-spacing:1.8px;color:#7A6A5C;text-transform:uppercase;">Qty</th>
-          <th style="text-align:right;padding:0 0 8px 0;border-bottom:1.5px solid #191614;font-size:10px;letter-spacing:1.8px;color:#7A6A5C;text-transform:uppercase;">Amount</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${itemRows}
-        <tr>
-          <td colspan="2" style="padding:10px 0 4px 0;font-size:13px;color:#7A6A5C;text-align:right;">Subtotal</td>
-          <td style="padding:10px 0 4px 0;font-size:13px;color:#191614;text-align:right;">₹${subtotal.toFixed(2)}</td>
-        </tr>
-        ${discount > 0 ? `
-        <tr>
-          <td colspan="2" style="padding:4px 0;font-size:13px;color:#166534;text-align:right;">Discount</td>
-          <td style="padding:4px 0;font-size:13px;color:#166534;text-align:right;">-₹${discount.toFixed(2)}</td>
-        </tr>` : ''}
-        <tr>
-          <td colspan="2" style="padding:4px 0 10px 0;font-size:13px;color:#7A6A5C;text-align:right;">Shipping</td>
-          <td style="padding:4px 0 10px 0;font-size:13px;color:#166534;text-align:right;">${shipping > 0 ? `₹${shipping.toFixed(2)}` : 'FREE'}</td>
-        </tr>
-        <tr>
-          <td colspan="2" style="padding:12px 0 0 0;border-top:1.5px solid #191614;font-size:15px;font-weight:700;color:#191614;text-align:right;">Total</td>
-          <td style="padding:12px 0 0 0;border-top:1.5px solid #191614;font-size:16px;font-weight:700;color:#87322A;text-align:right;">₹${total.toFixed(2)}</td>
-        </tr>
-      </tbody>
-    </table>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-top:14px;">
+        <tbody>
+          <tr>
+            <td style="padding:5px 0;font-size:13px;color:#6b7280;">Subtotal</td>
+            <td style="padding:5px 0;font-size:13px;color:#111111;text-align:right;">Rs. ${subtotal.toFixed(2)}</td>
+          </tr>
+          ${discount > 0 ? `
+          <tr>
+            <td style="padding:5px 0;font-size:13px;color:#15803d;">Discount</td>
+            <td style="padding:5px 0;font-size:13px;color:#15803d;text-align:right;">-Rs. ${discount.toFixed(2)}</td>
+          </tr>` : ''}
+          <tr>
+            <td style="padding:5px 0;font-size:13px;color:#6b7280;">Shipping</td>
+            <td style="padding:5px 0;font-size:13px;color:#111111;text-align:right;">Rs. ${shipping.toFixed(2)}</td>
+          </tr>
+          <tr>
+            <td style="padding:14px 0 4px 0;border-top:1px solid #e5e7eb;font-size:16px;font-weight:700;color:#111111;">Total</td>
+            <td style="padding:14px 0 4px 0;border-top:1px solid #e5e7eb;font-size:18px;font-weight:700;color:#111111;text-align:right;">Rs. ${total.toFixed(2)}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
-    ${order.shippingAddress ? `
-      <div style="background:#FAF5EE;border:1px solid #E8DCC8;border-radius:12px;padding:14px 16px;margin:20px 0;">
-        <div style="font-size:10px;font-weight:700;letter-spacing:2px;color:#A87528;text-transform:uppercase;margin-bottom:6px;">Shipping To</div>
-        <p style="margin:0;font-size:13px;line-height:1.55;color:#29221D;">
-          <strong>${escapeHtml(order.shippingAddress.name || customerName)}</strong><br>
-          ${escapeHtml(order.shippingAddress.street)}<br>
-          ${escapeHtml(order.shippingAddress.city)}, ${escapeHtml(order.shippingAddress.state)} – ${escapeHtml(order.shippingAddress.zipCode || order.shippingAddress.pincode || '')}<br>
-          ${order.shippingAddress.phone ? `📞 ${escapeHtml(order.shippingAddress.phone)}` : ''}
-        </p>
-      </div>
-    ` : ''}
+    <div style="margin:28px 0 8px 0;padding-top:22px;border-top:1px solid #e5e7eb;">
+      <h2 style="font-size:16px;font-weight:600;color:#111111;margin:0 0 14px 0;">Customer information</h2>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+        <tr>
+          <td style="width:55%;vertical-align:top;padding-right:16px;font-size:13px;line-height:1.6;color:#4b5563;">
+            <div style="font-weight:600;color:#111111;margin-bottom:4px;">Shipping address</div>
+            ${order.shippingAddress ? `
+              ${escapeHtml(order.shippingAddress.name || customerName)}<br>
+              ${escapeHtml(order.shippingAddress.street)}<br>
+              ${escapeHtml(order.shippingAddress.zipCode || order.shippingAddress.pincode || '')} ${escapeHtml(order.shippingAddress.city)} ${escapeHtml(order.shippingAddress.state)}<br>
+              ${escapeHtml(order.shippingAddress.country || 'India')}${order.shippingAddress.phone ? `<br>${escapeHtml(order.shippingAddress.phone)}` : ''}
+            ` : escapeHtml(customerName)}
+          </td>
+          <td style="width:45%;vertical-align:top;font-size:13px;line-height:1.6;color:#4b5563;">
+            <div style="font-weight:600;color:#111111;margin-bottom:4px;">Payment</div>
+            ${payMethod}<br>
+            <span style="display:inline-block;margin-top:4px;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:600;background:${isPaid ? '#dcfce7' : '#fef3c7'};color:${isPaid ? '#166534' : '#92400e'};">${escapeHtml(payStatus)}</span>
+            <div style="font-size:11px;color:#9ca3af;margin-top:8px;">Order ${orderRef}</div>
+          </td>
+        </tr>
+      </table>
+    </div>
   `;
 };
 
-// Email template base — Aesthetic editorial apothecary layout (Gmail / Apple Mail safe)
+// Email template base — Clean Shopify/Zoroy-inspired pure-white receipt layout
 const getEmailTemplate = (title, headerColor, content) => `
   <!DOCTYPE html>
   <html lang="en">
@@ -557,15 +563,15 @@ const getEmailTemplate = (title, headerColor, content) => `
       <meta charset="UTF-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #29221D; margin: 0; padding: 0; background-color: #F4EDE1; }
-        .wrap { background-color: #F4EDE1; padding: 28px 14px; }
-        .container { max-width: 580px; margin: 0 auto; background: #FFFDF9; border: 1px solid #E6D5B8; border-radius: 20px; overflow: hidden; }
-        .brand-bar { background: #FFFDF9; padding: 26px 28px 16px 28px; text-align: center; border-bottom: 1px solid #EFE4D2; }
-        .hero-strip { background: ${headerColor}; color: #FFFFFF; padding: 18px 24px; text-align: center; }
-        .content { background: #FFFDF9; padding: 28px 28px 20px 28px; }
-        .order-box { background: #FAF5EE; padding: 18px 20px; border-radius: 12px; margin: 18px 0; border: 1px solid #E8DCC8; }
-        .button { display: inline-block; background: #191614; color: #FAF5EE !important; padding: 13px 32px; text-decoration: none; border-radius: 999px; font-size: 13px; font-weight: 600; letter-spacing: 0.6px; }
-        .footer { text-align: center; background: #FAF5EE; color: #7A6A5C; font-size: 12px; padding: 22px 24px; border-top: 1px solid #EFE4D2; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; line-height: 1.6; color: #111111; margin: 0; padding: 0; background-color: #ffffff; }
+        .wrap { background-color: #ffffff; padding: 28px 16px; }
+        .container { max-width: 580px; margin: 0 auto; background: #ffffff; }
+        .brand-bar { padding: 8px 0 22px 0; text-align: center; border-bottom: 1px solid #f0f0f0; }
+        .hero-strip { padding: 22px 0 6px 0; text-align: left; }
+        .content { background: #ffffff; padding: 6px 0 24px 0; }
+        .order-box { background: #fafafa; padding: 16px 18px; border-radius: 8px; margin: 16px 0; border: 1px solid #e5e7eb; }
+        .button { display: inline-block; background: #191614; color: #ffffff !important; padding: 13px 26px; text-decoration: none; border-radius: 6px; font-size: 14px; font-weight: 500; }
+        .footer { text-align: left; color: #6b7280; font-size: 12px; padding: 20px 0 8px 0; border-top: 1px solid #e5e7eb; }
       </style>
     </head>
     <body>
@@ -575,16 +581,14 @@ const getEmailTemplate = (title, headerColor, content) => `
             ${getBrandLogoHtml()}
           </div>
           <div class="hero-strip">
-            <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:22px;font-weight:500;letter-spacing:0.3px;">${title}</h1>
+            <h1 style="margin:0;font-size:24px;font-weight:500;color:#111111;letter-spacing:-0.3px;">${title}</h1>
           </div>
           <div class="content">
             ${content}
           </div>
           <div class="footer">
-            <p style="margin:0 0 4px 0;font-family:Georgia,'Times New Roman',serif;font-size:13px;letter-spacing:2px;color:#191614;"><strong>VEDIKA AYURVEDA</strong></p>
-            <p style="margin:0 0 8px 0;font-style:italic;color:#A87528;">ancient rituals, modern glow.</p>
-            <p style="margin:0 0 6px 0;">Need help? Reply to <a href="mailto:pureayurvedicvedika@gmail.com" style="color:#87322A;text-decoration:none;">pureayurvedicvedika@gmail.com</a> · <a href="https://wa.me/919380164882" style="color:#87322A;text-decoration:none;">WhatsApp +91 93801 64882</a></p>
-            <p style="margin:0;font-size:11px;color:#9A8B7C;">&copy; ${new Date().getFullYear()} VEDIKA Ayurveda. Crafted with care in India.</p>
+            <p style="margin:0 0 6px 0;">If you have any questions, reply to this email or contact us at <a href="mailto:pureayurvedicvedika@gmail.com" style="color:#87322A;text-decoration:none;">pureayurvedicvedika@gmail.com</a></p>
+            <p style="margin:0;color:#9ca3af;">&copy; ${new Date().getFullYear()} VEDIKA Ayurveda · +91 93801 64882</p>
           </div>
         </div>
       </div>
@@ -915,10 +919,22 @@ export const sendAdminOrderNotification = async (order) => {
       </p>
     </div>
 
-    <div style="text-align:center;margin:30px 0;">
-      <a href="${dashboardUrl}" style="display:inline-block;background:linear-gradient(135deg,#87322A,#C69745);color:white;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:16px;">
-        Go to Admin Dashboard
-      </a>
+    ${isUpi && order.orderNumber ? (() => {
+      const apiBase = getBrandApiUrl();
+      const approveUrl = `${apiBase}/api/upi/quick-action?token=${encodeURIComponent(createQuickActionToken({ orderNumber: order.orderNumber, action: 'verify' }))}`;
+      const rejectUrl = `${apiBase}/api/upi/quick-action?token=${encodeURIComponent(createQuickActionToken({ orderNumber: order.orderNumber, action: 'reject' }))}`;
+      return `
+        <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:18px;margin:24px 0;text-align:center;">
+          <p style="margin:0 0 12px 0;font-size:13px;font-weight:600;color:#111111;">1-Tap Approval (Straight from Gmail)</p>
+          <a href="${approveUrl}" style="display:inline-block;background:#15803d;color:#ffffff !important;padding:12px 22px;border-radius:6px;text-decoration:none;font-weight:600;font-size:14px;margin:4px;">✅ Confirm Payment (PAID)</a>
+          <a href="${rejectUrl}" style="display:inline-block;background:#b91c1c;color:#ffffff !important;padding:12px 22px;border-radius:6px;text-decoration:none;font-weight:600;font-size:14px;margin:4px;">❌ Reject UTR</a>
+          <p style="margin:10px 0 0 0;font-size:11px;color:#6b7280;">Links are HMAC-signed and valid for 72 hours. No login needed.</p>
+        </div>
+      `;
+    })() : ''}
+
+    <div style="text-align:center;margin:20px 0;">
+      <a href="${dashboardUrl}" class="button">Go to Admin Dashboard</a>
     </div>
 
     <p style="color:#6b7280;font-size:13px;">This is an automated notification from Vedika Ayurveda. Do not reply to this email.</p>

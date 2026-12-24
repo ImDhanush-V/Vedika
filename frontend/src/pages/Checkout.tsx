@@ -1200,8 +1200,8 @@ export default function Checkout() {
                                         <span>Tap to Pay ₹{createdOrder.totalAmount} in UPI App</span>
                                         <ExternalLink className="h-4 w-4 ml-1 opacity-80" />
                                     </a>
-                                    <p className="text-center text-[11px] text-[#191614]/50 dark:text-white/50 mt-1.5">
-                                        Works automatically with Google Pay, PhonePe, Paytm, CRED, and BHIM
+                                    <p className="text-center text-[11px] text-[#191614]/55 dark:text-white/55 mt-1.5">
+                                        If your app shows a &ldquo;not a merchant&rdquo; warning, scan/save the QR or copy the UPI ID &amp; amount below.
                                     </p>
                                 </div>
 
@@ -1277,7 +1277,7 @@ export default function Checkout() {
                                 {/* UPI VPA Copy Bar */}
                                 <div className="mb-6 p-3.5 rounded-xl bg-[#FAF5EE] dark:bg-[#12100E] border border-[#E8DCC8] dark:border-gray-800 flex items-center justify-between">
                                     <div>
-                                        <p className="text-[10px] uppercase font-bold tracking-wider text-[#191614]/50 dark:text-white/50">Merchant UPI VPA ID</p>
+                                        <p className="text-[10px] uppercase font-bold tracking-wider text-[#191614]/50 dark:text-white/50">Vedika UPI ID</p>
                                         <p className="text-sm sm:text-base font-bold text-[#87322A] dark:text-[#D4AF37] break-all">{upiConfig.upiId}</p>
                                     </div>
                                     <button

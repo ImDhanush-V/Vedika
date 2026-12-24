@@ -238,7 +238,18 @@ try {
     assert.ok(confirmedMail, 'Confirmed email must be sent once payment is verified');
     assert.ok(confirmedMail.html.includes('/images/logo.jpg'), 'Email header must include VEDIKA logo');
     assert.ok(confirmedMail.html.includes('VEDIKA AYURVEDA'), 'Email header must include shop name');
+    assert.ok(confirmedMail.html.includes('1000078466.jpg'), 'Confirmed email must include real product image thumbnail');
     assert.ok(confirmedMail.html.includes(upiOrder.body.order.orderNumber), 'Confirmed email must include order number');
+
+    // 1-tap HMAC quick-action link embedded in owner alert email
+    const ownerAlert = sentMails.find((m) => m.to === 'owner@vedika.test' && m.subject.includes('423456789012'));
+    assert.ok(ownerAlert && ownerAlert.html.includes('/api/upi/quick-action?token='), 'Owner email must include 1-tap quick-action links');
+    const badQuick = await fetch(`${base}/api/upi/quick-action?token=tampered.token`);
+    assert.equal(badQuick.status, 400, 'Tampered quick-action link must be rejected');
+    const tokenMatch = ownerAlert.html.match(/\/api\/upi\/quick-action\?token=([^"&]+)/);
+    assert.ok(tokenMatch, 'Must extract quick-action token');
+    const validQuick = await fetch(`${base}/api/upi/quick-action?token=${tokenMatch[1]}`);
+    assert.equal(validQuick.status, 200, 'Valid quick-action link must respond 200 idempotently');
     assert.equal(verifyUpi.body.order.paymentStatus, 'paid');
 
     // ── 5. COD Order + User Cancel + Stock Restoration ───────────────────────

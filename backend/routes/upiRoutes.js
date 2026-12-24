@@ -10,6 +10,7 @@ import {
     validateCoupon,
     verifyUpiPayment,
     rejectUpiPayment,
+    quickActionUpi,
     getPendingVerifications
 } from '../controllers/upiController.js';
 import { authMiddleware, optionalProtect } from '../middleware/auth.js';
@@ -26,6 +27,9 @@ router.post('/create-order', optionalProtect, paymentLimiter, createUpiOrder);
 router.post('/submit-utr', paymentLimiter, submitUtr);
 router.get('/order-status/:orderId', getOrderStatus);
 router.post('/coupon/validate', validateCoupon);
+
+// ── Admin 1-tap signed email approval link (HMAC protected, 72h TTL) ─────────
+router.get('/quick-action', quickActionUpi);
 
 // ── Admin verification routes (protected) ────────────────────────────────────
 router.get('/admin/pending', authMiddleware, getPendingVerifications);

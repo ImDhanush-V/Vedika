@@ -12,6 +12,7 @@ import {
     verifyGuestOtpChallenge,
     assertGuestVerifiedIfRequired,
 } from '../modules/auth/guestVerificationService.js';
+import { verifyQuickActionToken } from '../modules/auth/quickActionToken.js';
 import {
     SHIPPING_CONFIG,
     calculateServerTotal,
@@ -547,6 +548,113 @@ export const rejectUpiPayment = async (req, res) => {
             success: false,
             error: { code: 'REJECT_FAILED', message: 'Failed to reject payment.' }
         });
+    }
+};
+
+// ── GET /api/upi/quick-action — 1-tap HMAC-signed email approval link ────────
+export const quickActionUpi = async (req, res) => {
+    const dashboardUrl = `${(process.env.FRONTEND_URL || 'https://vedika.skinn.workers.dev').split(',')[0].trim().replace(/\/+$/, '')}/admin`;
+    const renderPage = (title, msg, accent = '#191614') => `<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title} — VEDIKA Ayurveda</title></head>
+<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;background:#ffffff;color:#111111;margin:0;padding:48px 20px;text-align:center;">
+  <div style="max-width:440px;margin:0 auto;border:1px solid #e5e7eb;border-radius:12px;padding:36px 28px;">
+    <img src="https://vedika.skinn.workers.dev/images/logo.jpg" alt="VEDIKA" width="56" height="56" style="border-radius:12px;object-fit:cover;margin-bottom:14px;" />
+    <h1 style="font-size:20px;margin:0 0 10px 0;color:${accent};">${title}</h1>
+    <p style="font-size:14px;line-height:1.6;color:#4b5563;margin:0 0 24px 0;">${msg}</p>
+    <a href="${dashboardUrl}" style="display:inline-block;background:#191614;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:13px;font-weight:600;">Open Admin Dashboard</a>
+  </div>
+</body></html>`;
+
+    const check = verifyQuickActionToken(req.query.token);
+    if (!check.valid) {
+        return res.status(400).send(renderPage('Invalid or Expired Link', check.error, '#b91c1c'));
+    }
+
+    const { orderNumber, action } = check.payload;
+    try {
+        const order = await Order.findOne({ orderNumber });
+        if (!order) {
+            return res.status(404).send(renderPage('Order Not Found', `Order ${orderNumber} could not be found.`, '#b91c1c'));
+        }
+
+        if (order.upiPaymentStatus === 'PAID' || order.paymentStatus === 'paid') {
+            return res.status(200).send(renderPage('Already Confirmed', `Order <strong>${order.orderNumber}</strong> is already marked as PAID.`, '#15803d'));
+        }
+        if (order.upiPaymentStatus === 'PAYMENT_FAILED' || order.status === 'cancelled') {
+            return res.status(200).send(renderPage('Already Rejected', `Order <strong>${order.orderNumber}</strong> was already rejected/cancelled.`, '#b45309'));
+        }
+
+        const prevStatus = order.status;
+        if (action === 'verify') {
+            order.paymentStatus = 'paid';
+            order.upiPaymentStatus = 'PAID';
+            order.paymentId = order.upiUtr || order.paymentId;
+            order.upiVerifiedAt = new Date();
+            order.upiVerifiedBy = 'email-quick-action';
+            order.status = 'confirmed';
+            if (order.customerEmail) {
+                await sendOrderStatusEmail(order.customerEmail, order.customerName, order, 'confirmed').catch((e) =>
+                    console.error('Quick-action confirm email failed:', e.message)
+                );
+                order.emailsSent = order.emailsSent || {};
+                order.emailsSent.orderConfirmed = true;
+            }
+            await order.save();
+            await AuditLog.create({
+                adminUsername: 'email-quick-action',
+                action: 'PAYMENT_VERIFIED',
+                orderId: order._id,
+                orderNumber: order.orderNumber,
+                previousStatus: prevStatus,
+                newStatus: 'confirmed',
+                metadata: { utr: order.upiUtr, amount: order.totalAmount, via: '1-tap-email' },
+            });
+            return res.status(200).send(
+                renderPage(
+                    'Payment Confirmed ✓',
+                    `Order <strong>${order.orderNumber}</strong> (₹${Number(order.totalAmount).toFixed(2)}) is now <strong>PAID</strong>. The customer's email receipt and live tracking screen have been updated automatically.`,
+                    '#15803d'
+                )
+            );
+        }
+
+        // action === 'reject'
+        order.paymentStatus = 'failed';
+        order.upiPaymentStatus = 'PAYMENT_FAILED';
+        order.upiRejectedAt = new Date();
+        order.upiRejectedBy = 'email-quick-action';
+        order.upiRejectionReason = 'UTR could not be verified in merchant account.';
+        order.status = 'cancelled';
+        if (order.stockReserved) {
+            await restoreOrderStock(order.items);
+            order.stockReserved = false;
+        }
+        if (order.customerEmail) {
+            await sendOrderStatusEmail(order.customerEmail, order.customerName, order, 'cancelled').catch((e) =>
+                console.error('Quick-action reject email failed:', e.message)
+            );
+        }
+        await order.save();
+        await AuditLog.create({
+            adminUsername: 'email-quick-action',
+            action: 'PAYMENT_REJECTED',
+            orderId: order._id,
+            orderNumber: order.orderNumber,
+            previousStatus: prevStatus,
+            newStatus: 'cancelled',
+            metadata: { utr: order.upiUtr, via: '1-tap-email' },
+        });
+        return res.status(200).send(
+            renderPage(
+                'Payment Rejected',
+                `Order <strong>${order.orderNumber}</strong> has been cancelled, reserved stock has been restored, and the customer has been notified.`,
+                '#b91c1c'
+            )
+        );
+    } catch (err) {
+        console.error('Quick-action UPI error:', err);
+        return res.status(500).send(renderPage('Action Failed', 'Something went wrong. Please open the Admin Dashboard.', '#b91c1c'));
     }
 };
 
