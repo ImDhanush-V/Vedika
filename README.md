@@ -1,7 +1,5 @@
 <div align="center">
 
-# 🕶️ Voyar — Premium Eyewear E‑Commerce Platform
-
 **A production‑grade, full‑stack eyewear commerce platform engineered for performance, security, and scale.**
 
 [![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org)
