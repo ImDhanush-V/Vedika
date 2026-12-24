@@ -18,11 +18,16 @@ export const adminLogin = async (req, res) => {
         const ip = req.ip || req.connection.remoteAddress;
         const userAgent = req.headers['user-agent'];
 
-        // Check if admin exists
-        let admin = await Admin.findOne({ username });
+        const identifier = String(username || '').trim();
+        const isEmailLogin = identifier.includes('@');
+
+        // Check if admin exists by username or email
+        let admin = await Admin.findOne(
+            isEmailLogin ? { email: identifier.toLowerCase() } : { username: identifier }
+        );
 
         // If no admin exists and credentials match env, create default super admin
-        if (!admin && username === 'admin' && password === process.env.ADMIN_PASSWORD) {
+        if (!admin && identifier === 'admin' && password === process.env.ADMIN_PASSWORD) {
             const hashedPassword = await bcrypt.hash(password, 12);
             admin = new Admin({
                 username: 'admin',

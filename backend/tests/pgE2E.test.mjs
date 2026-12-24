@@ -338,6 +338,44 @@ try {
     assert.equal(verifiedSignup.status, 201, `Expected 201, got ${verifiedSignup.status}: ${JSON.stringify(verifiedSignup.body)}`);
     assert.equal(verifiedSignup.body.requiresVerification, true);
 
+    // ── 11. Admin Email Login & Modern Vedika Product CRUD ───────────────────
+    const adminEmailLogin = await jsonFetch('/api/admin/login', {
+        method: 'POST',
+        body: JSON.stringify({ username: 'owner@vedika.test', password: process.env.ADMIN_PASSWORD }),
+    });
+    assert.equal(adminEmailLogin.status, 200, `Admin email login failed: ${JSON.stringify(adminEmailLogin.body)}`);
+    assert.ok(adminEmailLogin.body.token);
+
+    const newProd = await jsonFetch('/api/products', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminEmailLogin.body.token}` },
+        body: JSON.stringify({
+            name: 'Vedika Hibiscus Hair Mask',
+            category: 'Hair Care',
+            price: 549,
+            stock: 40,
+            image: '/images/1000078466.jpg',
+            description: 'Deep conditioning Ayurvedic hibiscus hair mask for silky strong hair.',
+            colors: [],
+        }),
+    });
+    assert.equal(newProd.status, 201, `Vedika product create failed: ${JSON.stringify(newProd.body)}`);
+    assert.equal(newProd.body.price, 549);
+
+    const updatedProd = await jsonFetch(`/api/products/${newProd.body._id}`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${adminEmailLogin.body.token}` },
+        body: JSON.stringify({ price: 499, stock: 35 }),
+    });
+    assert.equal(updatedProd.status, 200);
+    assert.equal(updatedProd.body.price, 499);
+
+    const deletedProd = await jsonFetch(`/api/products/${newProd.body._id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminEmailLogin.body.token}` },
+    });
+    assert.equal(deletedProd.status, 200);
+
     console.log('ALL POSTGRESQL E2E & SECURITY TESTS PASSED!');
 } finally {
     server.close();

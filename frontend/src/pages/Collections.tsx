@@ -7,7 +7,7 @@ import { useWishlist } from '@/context/WishlistContext';
 import { useCart } from '@/context/CartContext';
 import type { Product } from '@/types/product';
 import { vedikaProducts } from '@/data/products';
-import { useDebounce, LazyImage, fetchWithCache, CLIENT_TTL } from '@/lib/cache';
+import { useDebounce, LazyImage, fetchWithCache } from '@/lib/cache';
 
 // Helper function to convert Google Drive link to direct CDN URL (no CORS issues)
 const convertGoogleDriveLink = (url: string, size = 'w1000'): string => {
@@ -66,10 +66,10 @@ export default function Collections() {
         const fetchProducts = async () => {
             setLoading(true);
             try {
-                // fetchWithCache caches the response for 5 min in memory
+                // Short 15s client cache so Admin product/price updates appear quickly
                 const data = await fetchWithCache<{ products?: Product[] } | Product[]>(
                     `${API_URL}/products`,
-                    CLIENT_TTL.PRODUCTS_LIST,
+                    15 * 1000,
                 );
                 const productList = Array.isArray(data) ? data : (data.products || []);
                 if (productList.length > 0) {

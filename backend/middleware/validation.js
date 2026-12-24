@@ -182,9 +182,9 @@ export const validateLogin = [
 export const validateAdminLogin = [
     body('username')
         .trim()
-        .notEmpty().withMessage('Username is required')
-        .isLength({ min: 3, max: 30 }).withMessage('Username must be between 3 and 30 characters')
-        .matches(/^[a-zA-Z0-9_]+$/).withMessage('Username can only contain letters, numbers, and underscores')
+        .notEmpty().withMessage('Username or email is required')
+        .isLength({ min: 3, max: 100 }).withMessage('Username or email must be between 3 and 100 characters')
+        .matches(/^[a-zA-Z0-9_.@+-]+$/).withMessage('Enter a valid username or email address')
         .customSanitizer(sanitizeString),
 
     body('password')
@@ -362,7 +362,7 @@ export const validateProduct = [
     body('category')
         .trim()
         .notEmpty().withMessage('Category is required')
-        .isIn(['Sunglasses', 'Eyeglasses', 'Reading Glasses', 'Sports', 'Accessories'])
+        .isIn(['Hair Care', 'Skin Care', 'Face Care', 'Body Care', 'Wellness', 'Combo Kits', 'Sunglasses', 'Eyeglasses', 'Reading Glasses', 'Sports', 'Accessories'])
         .withMessage('Invalid category'),
 
     body('price')
@@ -378,7 +378,11 @@ export const validateProduct = [
     body('image')
         .trim()
         .notEmpty().withMessage('Main image is required')
-        .isURL().withMessage('Image must be a valid URL'),
+        .custom((val) => {
+            if (typeof val !== 'string') return false;
+            return val.startsWith('/images/') || /^https?:\/\/.+/.test(val);
+        })
+        .withMessage('Image must be a valid URL or /images/... path'),
 
     body('images')
         .optional()
@@ -386,7 +390,11 @@ export const validateProduct = [
 
     body('images.*')
         .optional()
-        .isURL().withMessage('Each image must be a valid URL'),
+        .custom((val) => {
+            if (typeof val !== 'string') return false;
+            return val.startsWith('/images/') || /^https?:\/\/.+/.test(val);
+        })
+        .withMessage('Each image must be a valid URL or /images/... path'),
 
     body('stock')
         .optional()
