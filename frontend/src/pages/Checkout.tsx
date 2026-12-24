@@ -136,6 +136,42 @@ export default function Checkout() {
     });
     const [createdOrder, setCreatedOrder] = useState<any>(null);
     const [completedMethod, setCompletedMethod] = useState<PaymentMethodOption>('upi');
+    const [liveUpiStatus, setLiveUpiStatus] = useState<'PAYMENT_VERIFICATION' | 'PAID' | 'PAYMENT_FAILED'>('PAYMENT_VERIFICATION');
+
+    // Auto-poll payment status on confirmation screen so the page flips live
+    // to PAID the instant Admin verifies the UTR in Command Studio.
+    useEffect(() => {
+        if (step !== 'success' || completedMethod !== 'upi' || !createdOrder?.orderNumber) return;
+        if (liveUpiStatus === 'PAID' || liveUpiStatus === 'PAYMENT_FAILED') return;
+
+        let cancelled = false;
+        const poll = async () => {
+            try {
+                const res = await fetch(
+                    `${API_URL}/upi/order-status/${encodeURIComponent(createdOrder.orderNumber)}`
+                );
+                if (!res.ok) return;
+                const data = await res.json();
+                const upiSt = data?.order?.upiPaymentStatus;
+                const paySt = data?.order?.paymentStatus;
+                if (cancelled) return;
+                if (upiSt === 'PAID' || paySt === 'paid') {
+                    setLiveUpiStatus('PAID');
+                } else if (upiSt === 'PAYMENT_FAILED' || paySt === 'failed') {
+                    setLiveUpiStatus('PAYMENT_FAILED');
+                }
+            } catch {
+                // Keep polling silently on transient network hiccups
+            }
+        };
+
+        poll();
+        const id = window.setInterval(poll, 5000);
+        return () => {
+            cancelled = true;
+            window.clearInterval(id);
+        };
+    }, [step, completedMethod, createdOrder?.orderNumber, liveUpiStatus]);
     const [utr, setUtr] = useState('');
     const [utrError, setUtrError] = useState('');
     const [submittingOrder, setSubmittingOrder] = useState(false);
@@ -1327,8 +1363,20 @@ export default function Checkout() {
                 {step === 'success' && createdOrder && (
                     <div className="max-w-2xl mx-auto text-center font-['Plus_Jakarta_Sans']">
                         <Card className="border-[#E8DCC8] dark:border-gray-800/80 rounded-2xl bg-white dark:bg-[#1A1715] shadow-xl p-6 sm:p-10">
-                            <div className="w-16 h-16 bg-emerald-100 dark:bg-emerald-950/60 rounded-full flex items-center justify-center mx-auto mb-4 text-emerald-700 dark:text-emerald-400">
-                                <CheckCircle2 className="h-10 w-10 stroke-[2.5]" />
+                            <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 ${
+                                completedMethod === 'upi' && liveUpiStatus === 'PAYMENT_FAILED'
+                                    ? 'bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400'
+                                    : completedMethod === 'upi' && liveUpiStatus === 'PAYMENT_VERIFICATION'
+                                        ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400'
+                                        : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400'
+                            }`}>
+                                {completedMethod === 'upi' && liveUpiStatus === 'PAYMENT_FAILED' ? (
+                                    <AlertCircle className="h-10 w-10 stroke-[2.5]" />
+                                ) : completedMethod === 'upi' && liveUpiStatus === 'PAYMENT_VERIFICATION' ? (
+                                    <Loader2 className="h-9 w-9 animate-spin" />
+                                ) : (
+                                    <CheckCircle2 className="h-10 w-10 stroke-[2.5]" />
+                                )}
                             </div>
 
                             <h1 className="text-2xl sm:text-3xl font-bold font-['Cormorant_Garamond'] text-[#191614] dark:text-white mb-2">
@@ -1336,13 +1384,19 @@ export default function Checkout() {
                                     ? 'Order Confirmed & Payment Verified!'
                                     : completedMethod === 'cod'
                                         ? 'Order Confirmed (Cash on Delivery)!'
-                                        : 'Order Received & Payment Verification In Progress'}
+                                        : liveUpiStatus === 'PAID'
+                                            ? 'Payment Verified & Order Confirmed!'
+                                            : liveUpiStatus === 'PAYMENT_FAILED'
+                                                ? 'Payment Verification Unsuccessful'
+                                                : 'Order Received & Payment Verification In Progress'}
                             </h1>
                             <p className="text-xs sm:text-sm text-[#191614]/70 dark:text-white/70 max-w-md mx-auto mb-6">
                                 Thank you, <span className="font-semibold text-[#87322A] dark:text-[#D4AF37]">{address.name}</span>.{' '}
-                                {completedMethod === 'upi'
-                                    ? 'Your Ayurvedic order has been secured and is being verified by our operations team.'
-                                    : 'Your Ayurvedic order is confirmed and queued for dispatch via Shiprocket.'}
+                                {completedMethod === 'upi' && liveUpiStatus === 'PAYMENT_VERIFICATION'
+                                    ? 'Your order is secured. This page updates automatically the moment your UPI payment is confirmed.'
+                                    : completedMethod === 'upi' && liveUpiStatus === 'PAYMENT_FAILED'
+                                        ? 'We could not verify this UTR reference. Please contact us on WhatsApp (+91 93801 64882) with your payment screenshot.'
+                                        : 'Your Ayurvedic order is confirmed, email receipt sent, and queued for dispatch via Shiprocket.'}
                             </p>
 
                             <div className="p-4 rounded-xl bg-[#FAF5EE] dark:bg-[#12100E] border border-[#E8DCC8] dark:border-gray-800 text-left mb-6 space-y-2.5 text-xs sm:text-sm">
@@ -1370,15 +1424,20 @@ export default function Checkout() {
                                 </div>
                                 <div className="flex justify-between items-center">
                                     <span className="text-[#191614]/60 dark:text-white/60">Status:</span>
-                                    {completedMethod === 'upi' ? (
+                                    {completedMethod === 'upi' && liveUpiStatus === 'PAYMENT_VERIFICATION' ? (
                                         <span className="inline-flex items-center gap-1 font-semibold text-amber-600 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded text-xs">
                                             <Loader2 className="w-3 h-3 animate-spin" />
-                                            Under Verification (10-30 mins)
+                                            Checking Live · Under Verification
+                                        </span>
+                                    ) : completedMethod === 'upi' && liveUpiStatus === 'PAYMENT_FAILED' ? (
+                                        <span className="inline-flex items-center gap-1 font-semibold text-red-700 bg-red-50 dark:bg-red-950/40 px-2 py-0.5 rounded text-xs">
+                                            <AlertCircle className="w-3 h-3" />
+                                            Verification Failed
                                         </span>
                                     ) : (
                                         <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded text-xs">
                                             <CheckCircle2 className="w-3 h-3" />
-                                            Confirmed • Preparing Dispatch
+                                            {completedMethod === 'cod' ? 'Confirmed • Preparing Dispatch' : 'PAID • Confirmed & Preparing Dispatch'}
                                         </span>
                                     )}
                                 </div>
