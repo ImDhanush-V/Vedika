@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /checkout
+Disallow: /orders
+
+Sitemap: https://vedika.skinn.workers.dev/sitemap.xml
