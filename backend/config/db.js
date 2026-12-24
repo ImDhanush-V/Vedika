@@ -17,13 +17,27 @@ const __dirname = path.dirname(__filename);
 
 let pool = null;
 let connected = false;
+let lastDbError = null;
 let customExecutor = null;
+
+/**
+ * Strip accidental surrounding quotes or `psql ` prefix from DATABASE_URL values.
+ */
+export const normalizeDatabaseUrl = (raw = '') => {
+    let value = String(raw || '').trim();
+    if (!value) return '';
+    value = value.replace(/^['"]+|['"]+$/g, '').trim();
+    if (/^psql\s+/i.test(value)) {
+        value = value.replace(/^psql\s+/i, '').trim().replace(/^['"]+|['"]+$/g, '').trim();
+    }
+    return value;
+};
 
 /**
  * Resolve PostgreSQL connection configuration from environment variables.
  */
 const buildPoolConfig = () => {
-    const connectionString = process.env.DATABASE_URL;
+    const connectionString = normalizeDatabaseUrl(process.env.DATABASE_URL);
     if (!connectionString) return null;
 
     const isLocal =
@@ -66,6 +80,7 @@ export const getPool = () => {
 };
 
 export const isDbConnected = () => connected;
+export const getLastDbError = () => lastDbError;
 
 /**
  * Execute a parameterized SQL query against PostgreSQL.
@@ -114,7 +129,8 @@ export const ensureSchema = async () => {
  * Connect to PostgreSQL, initialize schema, and auto-seed if catalog is empty.
  */
 const connectDB = async () => {
-    if (!process.env.DATABASE_URL && !customExecutor) {
+    if (!normalizeDatabaseUrl(process.env.DATABASE_URL) && !customExecutor) {
+        lastDbError = 'DATABASE_URL is not set';
         console.warn('⚠️ DATABASE_URL is not set. Please set it in backend/.env (Supabase / Neon / Render Postgres).');
         return;
     }
@@ -122,6 +138,7 @@ const connectDB = async () => {
     try {
         await query('SELECT 1');
         connected = true;
+        lastDbError = null;
         console.log('✓ PostgreSQL Connected');
 
         await ensureSchema();
@@ -135,6 +152,7 @@ const connectDB = async () => {
         }
     } catch (err) {
         connected = false;
+        lastDbError = err.message;
         console.error(`PostgreSQL Connection Error: ${err.message}`);
         console.warn('⚠️ Server will continue in resilient mode. Check DATABASE_URL and network access.');
     }

@@ -34,7 +34,17 @@ mem.public.registerFunction({
 const { Pool: MemPool } = mem.adapters.createPg();
 const memPool = new MemPool();
 
-const { setPool, ensureSchema, closeDB } = await import('../config/db.js');
+const { setPool, ensureSchema, closeDB, normalizeDatabaseUrl } = await import('../config/db.js');
+assert.equal(
+    normalizeDatabaseUrl('"postgresql://u:p@ep-test.neon.tech/neondb?sslmode=require"'),
+    'postgresql://u:p@ep-test.neon.tech/neondb?sslmode=require',
+    'normalizeDatabaseUrl should strip surrounding double quotes'
+);
+assert.equal(
+    normalizeDatabaseUrl("psql 'postgresql://u:p@ep-test.neon.tech/neondb'"),
+    'postgresql://u:p@ep-test.neon.tech/neondb',
+    'normalizeDatabaseUrl should strip psql prefix and single quotes'
+);
 setPool(memPool);
 await ensureSchema();
 
