@@ -13,31 +13,49 @@ import { ScrollToTop } from './components/ScrollToTop'
 import './App.css'
 
 // ─────────────────────────────────────────────────────────────────────────────
-// LAZY-LOADED PAGES — each page becomes its own async chunk.
-// The browser only downloads the JS for a page when the user navigates to it.
+// LAZY-LOADED PAGES WITH AUTO-RETRY ON STALE CHUNK DEPLOYMENTS
 // ─────────────────────────────────────────────────────────────────────────────
-const Home                = lazy(() => import('./pages/Home'))
-const ProductDetail       = lazy(() => import('./pages/ProductDetail'))
-const Cart                = lazy(() => import('./pages/Cart'))
-const Checkout            = lazy(() => import('./pages/Checkout'))
-const Orders              = lazy(() => import('./pages/Orders'))
-const Collections         = lazy(() => import('./pages/Collections'))
-const Profile             = lazy(() => import('./pages/Profile'))
-const Contact             = lazy(() => import('./pages/Contact'))
-const NotFound            = lazy(() => import('./pages/NotFound'))
+function lazyWithRetry(importer: Parameters<typeof lazy>[0]) {
+  return lazy(async () => {
+    const key = 'vedika_lazy_reload_at'
+    try {
+      const mod = await importer()
+      sessionStorage.removeItem(key)
+      return mod
+    } catch (err) {
+      const last = Number(sessionStorage.getItem(key) || '0')
+      if (Date.now() - last > 10_000) {
+        sessionStorage.setItem(key, String(Date.now()))
+        window.location.reload()
+        return new Promise<Awaited<ReturnType<Parameters<typeof lazy>[0]>>>(() => {})
+      }
+      throw err
+    }
+  })
+}
+
+const Home                = lazyWithRetry(() => import('./pages/Home'))
+const ProductDetail       = lazyWithRetry(() => import('./pages/ProductDetail'))
+const Cart                = lazyWithRetry(() => import('./pages/Cart'))
+const Checkout            = lazyWithRetry(() => import('./pages/Checkout'))
+const Orders              = lazyWithRetry(() => import('./pages/Orders'))
+const Collections         = lazyWithRetry(() => import('./pages/Collections'))
+const Profile             = lazyWithRetry(() => import('./pages/Profile'))
+const Contact             = lazyWithRetry(() => import('./pages/Contact'))
+const NotFound            = lazyWithRetry(() => import('./pages/NotFound'))
 
 // Auth pages
-const Login               = lazy(() => import('./pages/Login'))
-const Signup              = lazy(() => import('./pages/Signup'))
-const VerifyEmail         = lazy(() => import('./pages/VerifyEmail'))
-const ForgotPassword      = lazy(() => import('./pages/ForgotPassword'))
-const ResetPassword       = lazy(() => import('./pages/ResetPassword'))
+const Login               = lazyWithRetry(() => import('./pages/Login'))
+const Signup              = lazyWithRetry(() => import('./pages/Signup'))
+const VerifyEmail         = lazyWithRetry(() => import('./pages/VerifyEmail'))
+const ForgotPassword      = lazyWithRetry(() => import('./pages/ForgotPassword'))
+const ResetPassword       = lazyWithRetry(() => import('./pages/ResetPassword'))
 
-// Admin pages (heaviest — 447 KB, never needed by regular users)
-const AdminLogin          = lazy(() => import('./pages/AdminLogin'))
-const AdminDashboard      = lazy(() => import('./pages/AdminDashboard'))
-const AdminForgotPassword = lazy(() => import('./pages/AdminForgotPassword'))
-const AdminResetPassword  = lazy(() => import('./pages/AdminResetPassword'))
+// Admin pages (heaviest — never needed by regular users)
+const AdminLogin          = lazyWithRetry(() => import('./pages/AdminLogin'))
+const AdminDashboard      = lazyWithRetry(() => import('./pages/AdminDashboard'))
+const AdminForgotPassword = lazyWithRetry(() => import('./pages/AdminForgotPassword'))
+const AdminResetPassword  = lazyWithRetry(() => import('./pages/AdminResetPassword'))
 
 // ─────────────────────────────────────────────────────────────────────────────
 // LOADING SKELETON — shown while lazy chunk is downloading
