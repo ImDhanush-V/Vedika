@@ -6,7 +6,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import helmet from "helmet";
 import compression from "compression";
-import connectDB, { closeDB } from "./config/db.js";
+import connectDB, { closeDB, isDbConnected, getLastDbError } from "./config/db.js";
 import productRoutes from "./routes/productRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
@@ -225,12 +225,14 @@ app.use("/api/payment", paymentRoutes);
 
 app.get("/api/health", (req, res) => {
   const memUsage = process.memoryUsage();
+  const dbReady = isDbConnected();
   res.json({
     status: "OK",
     service: "VEDIKA Ayurveda Ecommerce Backend",
     timestamp: new Date().toISOString(),
     version: "2.0.0",
     uptime: Math.round(process.uptime()),
+    database: dbReady ? "connected" : (getLastDbError() || "disconnected"),
     memory: {
       heapUsed:  Math.round(memUsage.heapUsed  / 1024 / 1024) + " MB",
       heapTotal: Math.round(memUsage.heapTotal / 1024 / 1024) + " MB",
