@@ -7,19 +7,19 @@ import { useAuth } from '@/context/AuthContext'
 
 export const Navbar = () => {
     const [isScrolled, setIsScrolled] = useState(false)
-    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-    const [showUserMenu, setShowUserMenu] = useState(false)
+    const [mobileMenuPath, setMobileMenuPath] = useState<string | null>(null)
+    const [userMenuPath, setUserMenuPath] = useState<string | null>(null)
     const userMenuRef = useRef<HTMLDivElement>(null)
     const navigate = useNavigate()
     const location = useLocation()
     const { totalItems } = useCart()
     const { user, isAuthenticated, logout } = useAuth()
 
-    // Close mobile menu on route change
-    useEffect(() => {
-        setIsMobileMenuOpen(false)
-        setShowUserMenu(false)
-    }, [location.pathname])
+    // Menus automatically close whenever route changes without cascading setState in useEffect
+    const isMobileMenuOpen = mobileMenuPath === location.pathname
+    const showUserMenu = userMenuPath === location.pathname
+    const setIsMobileMenuOpen = (open: boolean) => setMobileMenuPath(open ? location.pathname : null)
+    const setShowUserMenu = (open: boolean) => setUserMenuPath(open ? location.pathname : null)
 
     // Scroll detection
     useEffect(() => {
@@ -32,8 +32,8 @@ export const Navbar = () => {
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'Escape') {
-                setIsMobileMenuOpen(false)
-                setShowUserMenu(false)
+                setMobileMenuPath(null)
+                setUserMenuPath(null)
             }
         }
         document.addEventListener('keydown', handleKeyDown)
@@ -44,7 +44,7 @@ export const Navbar = () => {
     useEffect(() => {
         const handleClickOutside = (e: MouseEvent) => {
             if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
-                setShowUserMenu(false)
+                setUserMenuPath(null)
             }
         }
         document.addEventListener('mousedown', handleClickOutside)

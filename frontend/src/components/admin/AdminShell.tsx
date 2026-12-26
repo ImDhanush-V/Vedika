@@ -65,6 +65,234 @@ const TAB_META: Record<AdminTab, { label: string; subtitle: string }> = {
   },
 }
 
+interface SidebarNavItem {
+  id: AdminTab
+  label: string
+  icon: typeof LayoutDashboard
+  badge?: number
+  alert?: boolean
+}
+
+interface SidebarContentProps {
+  isMobile?: boolean
+  collapsed: boolean
+  activeTab: AdminTab
+  workspaceItems: SidebarNavItem[]
+  pendingUtrs: number
+  adminName: string
+  adminEmail: string
+  onSelect: (tab: AdminTab) => void
+  onCloseMobile: () => void
+  onLogout: () => void
+}
+
+function SidebarContent({
+  isMobile = false,
+  collapsed,
+  activeTab,
+  workspaceItems,
+  pendingUtrs,
+  adminName,
+  adminEmail,
+  onSelect,
+  onCloseMobile,
+  onLogout,
+}: SidebarContentProps) {
+  const narrow = collapsed && !isMobile
+  return (
+    <div
+      className="relative flex h-full flex-col overflow-hidden text-[#FAF5EE]"
+      style={{
+        background:
+          'radial-gradient(circle at 18% 8%, rgba(198,151,69,0.20) 0%, rgba(22,18,16,0) 42%), radial-gradient(circle at 85% 92%, rgba(135,50,42,0.22) 0%, rgba(22,18,16,0) 45%), #161210',
+      }}
+    >
+      {/* Brand Header */}
+      <div
+        className={`flex h-16 items-center border-b border-[#C69745]/20 px-3 ${
+          narrow ? 'justify-center' : 'justify-between px-4'
+        }`}
+      >
+        <div className="flex items-center gap-3 overflow-hidden">
+          <img
+            src="/images/logo.jpg"
+            alt="VEDIKA"
+            className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-[#C69745]/60 shadow-[0_0_20px_rgba(198,151,69,0.25)]"
+          />
+          {!narrow && (
+            <div className="min-w-0 leading-tight">
+              <p
+                className="truncate text-base font-semibold tracking-[0.14em] text-[#FAF5EE]"
+                style={{ fontFamily: 'Cinzel, Cormorant Garamond, Georgia, serif' }}
+              >
+                VEDIKA
+              </p>
+              <p className="truncate text-[10px] uppercase tracking-[0.22em] text-[#C69745]">
+                Command Studio
+              </p>
+            </div>
+          )}
+        </div>
+        {isMobile && (
+          <button
+            onClick={onCloseMobile}
+            className="rounded-lg p-1.5 text-[#FAF5EE]/60 hover:bg-white/10 hover:text-[#FAF5EE]"
+            aria-label="Close sidebar"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+
+      {/* Navigation Groups */}
+      <nav className="flex-1 space-y-6 overflow-y-auto px-2.5 py-5">
+        <div>
+          {!narrow && (
+            <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#FAF5EE]/40">
+              Workspace
+            </p>
+          )}
+          <div className="space-y-1">
+            {workspaceItems.map((item) => {
+              const Icon = item.icon
+              const active = activeTab === item.id
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => onSelect(item.id)}
+                  title={narrow ? item.label : undefined}
+                  className={`group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                    active
+                      ? 'text-[#191614]'
+                      : 'text-[#FAF5EE]/70 hover:bg-white/5 hover:text-[#FAF5EE]'
+                  } ${narrow ? 'justify-center px-2' : ''}`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId={isMobile ? 'vedika-nav-mobile' : 'vedika-nav-desktop'}
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-xl shadow-[0_6px_22px_rgba(198,151,69,0.35)]"
+                      style={{
+                        background: 'linear-gradient(135deg, #E2BE74 0%, #C69745 55%, #A87528 100%)',
+                      }}
+                    />
+                  )}
+                  <Icon
+                    className={`relative z-10 h-4 w-4 shrink-0 ${
+                      active ? 'text-[#191614]' : 'text-[#C69745]/80 group-hover:text-[#E2BE74]'
+                    }`}
+                  />
+                  {!narrow && (
+                    <>
+                      <span className="relative z-10 flex-1 truncate text-left">
+                        {item.label}
+                      </span>
+                      {item.badge !== undefined && (
+                        <span
+                          className={`relative z-10 inline-flex h-5 min-w-[22px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${
+                            active
+                              ? 'bg-[#191614]/15 text-[#191614]'
+                              : item.alert
+                                ? 'bg-[#87322A] text-[#FAF5EE] shadow-[0_0_12px_rgba(135,50,42,0.65)]'
+                                : 'bg-white/10 text-[#FAF5EE]/80'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div>
+          {!narrow && (
+            <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#FAF5EE]/40">
+              System
+            </p>
+          )}
+          <button
+            onClick={() => onSelect('settings')}
+            title={narrow ? 'Settings' : undefined}
+            className={`group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+              activeTab === 'settings'
+                ? 'text-[#191614]'
+                : 'text-[#FAF5EE]/70 hover:bg-white/5 hover:text-[#FAF5EE]'
+            } ${narrow ? 'justify-center px-2' : ''}`}
+          >
+            {activeTab === 'settings' && (
+              <motion.span
+                layoutId={isMobile ? 'vedika-nav-mobile' : 'vedika-nav-desktop'}
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                className="absolute inset-0 rounded-xl shadow-[0_6px_22px_rgba(198,151,69,0.35)]"
+                style={{
+                  background: 'linear-gradient(135deg, #E2BE74 0%, #C69745 55%, #A87528 100%)',
+                }}
+              />
+            )}
+            <Settings
+              className={`relative z-10 h-4 w-4 shrink-0 ${
+                activeTab === 'settings'
+                  ? 'text-[#191614]'
+                  : 'text-[#C69745]/80 group-hover:text-[#E2BE74]'
+              }`}
+            />
+            {!narrow && <span className="relative z-10 flex-1 truncate text-left">Settings</span>}
+          </button>
+        </div>
+
+        {!narrow && pendingUtrs > 0 && (
+          <button
+            onClick={() => onSelect('orders')}
+            className="w-full rounded-xl border border-[#C69745]/35 bg-[#87322A]/25 p-3 text-left transition-colors hover:bg-[#87322A]/35"
+          >
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#E2BE74]">
+              <Sparkles className="h-3.5 w-3.5" />
+              {pendingUtrs} Pending Verification{pendingUtrs > 1 ? 's' : ''}
+            </div>
+            <p className="mt-1 text-[11px] text-[#FAF5EE]/70">
+              Review incoming UPI orders in real time →
+            </p>
+          </button>
+        )}
+      </nav>
+
+      {/* Footer Profile */}
+      <div className="border-t border-[#C69745]/20 p-3">
+        {!narrow && (
+          <div className="mb-2.5 flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-2.5 py-2 backdrop-blur-sm">
+            <div
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold uppercase text-[#191614]"
+              style={{
+                background: 'linear-gradient(135deg, #E2BE74 0%, #C69745 100%)',
+              }}
+            >
+              {adminName.charAt(0)}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-semibold text-[#FAF5EE]">{adminName}</p>
+              <p className="truncate text-[11px] text-[#FAF5EE]/55">{adminEmail}</p>
+            </div>
+          </div>
+        )}
+        <button
+          onClick={onLogout}
+          title={narrow ? 'Sign Out' : undefined}
+          className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#FAF5EE]/70 transition-colors hover:bg-[#87322A]/35 hover:text-white ${
+            narrow ? 'justify-center px-2' : ''
+          }`}
+        >
+          <LogOut className="h-4 w-4 shrink-0" />
+          {!narrow && <span>Sign Out</span>}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export function AdminShell({
   activeTab,
   onSelectTab,
@@ -119,202 +347,6 @@ export function AdminShell({
       })
     : 'Syncing…'
 
-  const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => {
-    const narrow = collapsed && !isMobile
-    return (
-      <div
-        className="relative flex h-full flex-col overflow-hidden text-[#FAF5EE]"
-        style={{
-          background:
-            'radial-gradient(circle at 18% 8%, rgba(198,151,69,0.20) 0%, rgba(22,18,16,0) 42%), radial-gradient(circle at 85% 92%, rgba(135,50,42,0.22) 0%, rgba(22,18,16,0) 45%), #161210',
-        }}
-      >
-        {/* Brand Header */}
-        <div
-          className={`flex h-16 items-center border-b border-[#C69745]/20 px-3 ${
-            narrow ? 'justify-center' : 'justify-between px-4'
-          }`}
-        >
-          <div className="flex items-center gap-3 overflow-hidden">
-            <img
-              src="/images/logo.jpg"
-              alt="VEDIKA"
-              className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-[#C69745]/60 shadow-[0_0_20px_rgba(198,151,69,0.25)]"
-            />
-            {!narrow && (
-              <div className="min-w-0 leading-tight">
-                <p
-                  className="truncate text-base font-semibold tracking-[0.14em] text-[#FAF5EE]"
-                  style={{ fontFamily: 'Cinzel, Cormorant Garamond, Georgia, serif' }}
-                >
-                  VEDIKA
-                </p>
-                <p className="truncate text-[10px] uppercase tracking-[0.22em] text-[#C69745]">
-                  Command Studio
-                </p>
-              </div>
-            )}
-          </div>
-          {isMobile && (
-            <button
-              onClick={() => setMobileOpen(false)}
-              className="rounded-lg p-1.5 text-[#FAF5EE]/60 hover:bg-white/10 hover:text-[#FAF5EE]"
-              aria-label="Close sidebar"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-
-        {/* Navigation Groups */}
-        <nav className="flex-1 space-y-6 overflow-y-auto px-2.5 py-5">
-          <div>
-            {!narrow && (
-              <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#FAF5EE]/40">
-                Workspace
-              </p>
-            )}
-            <div className="space-y-1">
-              {workspaceItems.map((item) => {
-                const Icon = item.icon
-                const active = activeTab === item.id
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => selectAndClose(item.id)}
-                    title={narrow ? item.label : undefined}
-                    className={`group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                      active
-                        ? 'text-[#191614]'
-                        : 'text-[#FAF5EE]/70 hover:bg-white/5 hover:text-[#FAF5EE]'
-                    } ${narrow ? 'justify-center px-2' : ''}`}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId={isMobile ? 'vedika-nav-mobile' : 'vedika-nav-desktop'}
-                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-xl shadow-[0_6px_22px_rgba(198,151,69,0.35)]"
-                        style={{
-                          background: 'linear-gradient(135deg, #E2BE74 0%, #C69745 55%, #A87528 100%)',
-                        }}
-                      />
-                    )}
-                    <Icon
-                      className={`relative z-10 h-4 w-4 shrink-0 ${
-                        active ? 'text-[#191614]' : 'text-[#C69745]/80 group-hover:text-[#E2BE74]'
-                      }`}
-                    />
-                    {!narrow && (
-                      <>
-                        <span className="relative z-10 flex-1 truncate text-left">
-                          {item.label}
-                        </span>
-                        {item.badge !== undefined && (
-                          <span
-                            className={`relative z-10 inline-flex h-5 min-w-[22px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${
-                              active
-                                ? 'bg-[#191614]/15 text-[#191614]'
-                                : item.alert
-                                  ? 'bg-[#87322A] text-[#FAF5EE] shadow-[0_0_12px_rgba(135,50,42,0.65)]'
-                                  : 'bg-white/10 text-[#FAF5EE]/80'
-                            }`}
-                          >
-                            {item.badge}
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          <div>
-            {!narrow && (
-              <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#FAF5EE]/40">
-                System
-              </p>
-            )}
-            <button
-              onClick={() => selectAndClose('settings')}
-              title={narrow ? 'Settings' : undefined}
-              className={`group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                activeTab === 'settings'
-                  ? 'text-[#191614]'
-                  : 'text-[#FAF5EE]/70 hover:bg-white/5 hover:text-[#FAF5EE]'
-              } ${narrow ? 'justify-center px-2' : ''}`}
-            >
-              {activeTab === 'settings' && (
-                <motion.span
-                  layoutId={isMobile ? 'vedika-nav-mobile' : 'vedika-nav-desktop'}
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-xl shadow-[0_6px_22px_rgba(198,151,69,0.35)]"
-                  style={{
-                    background: 'linear-gradient(135deg, #E2BE74 0%, #C69745 55%, #A87528 100%)',
-                  }}
-                />
-              )}
-              <Settings
-                className={`relative z-10 h-4 w-4 shrink-0 ${
-                  activeTab === 'settings'
-                    ? 'text-[#191614]'
-                    : 'text-[#C69745]/80 group-hover:text-[#E2BE74]'
-                }`}
-              />
-              {!narrow && <span className="relative z-10 flex-1 truncate text-left">Settings</span>}
-            </button>
-          </div>
-
-          {!narrow && counts.pendingUtrs > 0 && (
-            <button
-              onClick={() => selectAndClose('orders')}
-              className="w-full rounded-xl border border-[#C69745]/35 bg-[#87322A]/25 p-3 text-left transition-colors hover:bg-[#87322A]/35"
-            >
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#E2BE74]">
-                <Sparkles className="h-3.5 w-3.5" />
-                {counts.pendingUtrs} Pending Verification{counts.pendingUtrs > 1 ? 's' : ''}
-              </div>
-              <p className="mt-1 text-[11px] text-[#FAF5EE]/70">
-                Review incoming UPI orders in real time →
-              </p>
-            </button>
-          )}
-        </nav>
-
-        {/* Footer Profile */}
-        <div className="border-t border-[#C69745]/20 p-3">
-          {!narrow && (
-            <div className="mb-2.5 flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-2.5 py-2 backdrop-blur-sm">
-              <div
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold uppercase text-[#191614]"
-                style={{
-                  background: 'linear-gradient(135deg, #E2BE74 0%, #C69745 100%)',
-                }}
-              >
-                {adminName.charAt(0)}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-[#FAF5EE]">{adminName}</p>
-                <p className="truncate text-[11px] text-[#FAF5EE]/55">{adminEmail}</p>
-              </div>
-            </div>
-          )}
-          <button
-            onClick={onLogout}
-            title={narrow ? 'Sign Out' : undefined}
-            className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#FAF5EE]/70 transition-colors hover:bg-[#87322A]/35 hover:text-white ${
-              narrow ? 'justify-center px-2' : ''
-            }`}
-          >
-            <LogOut className="h-4 w-4 shrink-0" />
-            {!narrow && <span>Sign Out</span>}
-          </button>
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div
       className="admin-layout flex min-h-screen text-[#191614]"
@@ -331,7 +363,17 @@ export function AdminShell({
         className="hidden shrink-0 border-r border-[#C69745]/20 shadow-[4px_0_32px_rgba(25,22,20,0.08)] md:block"
       >
         <div className="sticky top-0 h-screen">
-          <SidebarContent />
+          <SidebarContent
+            collapsed={collapsed}
+            activeTab={activeTab}
+            workspaceItems={workspaceItems}
+            pendingUtrs={counts.pendingUtrs}
+            adminName={adminName}
+            adminEmail={adminEmail}
+            onSelect={selectAndClose}
+            onCloseMobile={() => setMobileOpen(false)}
+            onLogout={onLogout}
+          />
         </div>
       </motion.aside>
 
@@ -353,7 +395,18 @@ export function AdminShell({
               transition={{ type: 'spring', stiffness: 360, damping: 32 }}
               className="relative z-10 h-full w-64 shadow-2xl"
             >
-              <SidebarContent isMobile />
+              <SidebarContent
+                isMobile
+                collapsed={collapsed}
+                activeTab={activeTab}
+                workspaceItems={workspaceItems}
+                pendingUtrs={counts.pendingUtrs}
+                adminName={adminName}
+                adminEmail={adminEmail}
+                onSelect={selectAndClose}
+                onCloseMobile={() => setMobileOpen(false)}
+                onLogout={onLogout}
+              />
             </motion.aside>
           </div>
         )}

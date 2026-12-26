@@ -11,6 +11,7 @@ import { ThemeProvider } from './context/ThemeContext'
 import { ToastProvider } from './components/ui/toast'
 import { Outlet } from 'react-router-dom'
 import { ScrollToTop } from './components/ScrollToTop'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import './App.css'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -102,14 +103,16 @@ const PublicLayout = memo(function PublicLayout() {
       <Navbar />
       <CartDrawer />
       <main id="main-content" tabIndex={-1} className="focus:outline-none">
-        <motion.div
-          key={location.pathname}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <Outlet />
-        </motion.div>
+        <ErrorBoundary>
+          <motion.div
+            key={location.pathname}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <Outlet />
+          </motion.div>
+        </ErrorBoundary>
       </main>
       <Footer />
     </div>
@@ -130,7 +133,8 @@ function App() {
             <ToastProvider>
               <Router>
                 <ScrollToTop />
-                {/* Suspense wraps all routes — shows PageSkeleton while chunks load */}
+                {/* ErrorBoundary + Suspense protect all routes */}
+                <ErrorBoundary fallbackTitle="Vedika encountered a display issue">
                 <Suspense fallback={<PageSkeleton />}>
                   <Routes>
                     {/* Admin Routes - No Navbar/Footer */}
@@ -162,6 +166,7 @@ function App() {
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                 </Suspense>
+                </ErrorBoundary>
               </Router>
             </ToastProvider>
           </WishlistProvider>

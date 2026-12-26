@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { SlidersHorizontal, Search, X, Eye, ChevronDown, Bell, Heart, ShoppingBag, Check, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ProductSkeletonGrid } from '@/components/ui/SkeletonCard';
 import { API_URL } from '@/config/api';
 import { useWishlist } from '@/context/WishlistContext';
 import { useCart } from '@/context/CartContext';
@@ -162,7 +164,7 @@ export default function Collections() {
             return matchesSearch && matchesCategory;
         });
 
-        let sorted = [...results];
+        const sorted = [...results];
         if (sortBy === 'price-low')  sorted.sort((a, b) => a.price - b.price);
         if (sortBy === 'price-high') sorted.sort((a, b) => b.price - a.price);
 
@@ -287,38 +289,23 @@ export default function Collections() {
 
                 {/* Products Grid */}
                 {loading ? (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-                        {[...Array(8)].map((_, i) => (
-                            <div key={i} className="bg-white dark:bg-[#1A1715] rounded-2xl border border-[#E8DCC8] dark:border-gray-800 overflow-hidden">
-                                <div className="aspect-square shimmer dark:bg-gray-800" />
-                                <div className="p-4 space-y-3">
-                                    <div className="h-4 shimmer dark:bg-gray-800 rounded w-3/4" />
-                                    <div className="h-4 shimmer dark:bg-gray-800 rounded w-full" />
-                                    <div className="h-3 shimmer dark:bg-gray-800 rounded w-1/2" />
-                                </div>
-                            </div>
-                        ))}
-                    </div>
+                    <ProductSkeletonGrid count={8} />
                 ) : filteredProducts.length === 0 ? (
-                    <div className="text-center py-20 font-['Plus_Jakarta_Sans']">
-                        <Search className="h-20 w-20 text-[#C69745]/40 mx-auto mb-6" />
-                        <h2 className="text-2xl font-bold font-['Cormorant_Garamond'] text-[#191614] dark:text-white mb-4">No products found</h2>
-                        <p className="text-[#191614]/60 dark:text-white/60 mb-8">
-                            {searchQuery
+                    <EmptyState
+                        icon={Search}
+                        title="No products found"
+                        description={
+                            searchQuery
                                 ? `No results for "${searchQuery}". Try different keywords.`
-                                : 'Try adjusting your filters.'}
-                        </p>
-                        <Button
-                            onClick={() => {
-                                setSelectedCategory('All');
-                                setSortBy('relevant');
-                                clearSearch();
-                            }}
-                            className="bg-[#87322A] text-white hover:bg-[#72251F]"
-                        >
-                            Reset Filters
-                        </Button>
-                    </div>
+                                : 'Try adjusting your filters.'
+                        }
+                        actionLabel="Reset Filters"
+                        onAction={() => {
+                            setSelectedCategory('All');
+                            setSortBy('relevant');
+                            clearSearch();
+                        }}
+                    />
                 ) : (
                     <>
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">

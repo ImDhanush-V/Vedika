@@ -30,11 +30,8 @@ export default function VerifyEmail() {
 
         const verifyEmail = async () => {
             try {
-                console.log('Verifying email with token:', token);
                 const response = await fetch(`${API_URL}/users/verify-email/${token}`);
                 const data = await response.json();
-
-                console.log('Verification response:', response.status, data);
 
                 // Check for success - either response.ok OR data.success
                 if (data.success === true) {
@@ -53,7 +50,7 @@ export default function VerifyEmail() {
         };
 
         verifyEmail();
-    }, [searchParams, navigate]);
+    }, [token, navigate]);
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-amber-50 via-white to-amber-50/30 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950 flex items-center justify-center p-4 transition-colors duration-300">

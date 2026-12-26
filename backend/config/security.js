@@ -252,35 +252,6 @@ export const getSafeUserAgent = (req) => {
 };
 
 // ============================================================================
-// SECURITY HEADERS CONFIGURATION
-// ============================================================================
-
-/**
- * Security headers configuration for Helmet
- */
-export const helmetConfig = {
-    contentSecurityPolicy: {
-        directives: {
-            defaultSrc: ["'self'"],
-            styleSrc: ["'self'", "'unsafe-inline'"],
-            scriptSrc: ["'self'"],
-            imgSrc: ["'self'", 'data:', 'https:'],
-            connectSrc: ["'self'", 'https://api.razorpay.com'],
-            fontSrc: ["'self'", 'https:', 'data:'],
-            objectSrc: ["'none'"],
-            mediaSrc: ["'self'"],
-            frameSrc: ["'self'", 'https://api.razorpay.com']
-        }
-    },
-    crossOriginEmbedderPolicy: false, // May need to be disabled for certain CDNs
-    hsts: {
-        maxAge: 31536000, // 1 year
-        includeSubDomains: true,
-        preload: true
-    }
-};
-
-// ============================================================================
 // RATE LIMIT CONFIGURATION
 // ============================================================================
 
@@ -316,6 +287,5 @@ export default {
     generateExpiringToken,
     getClientIp,
     getSafeUserAgent,
-    helmetConfig,
     rateLimitDefaults
 };
