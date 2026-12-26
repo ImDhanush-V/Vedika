@@ -13,6 +13,7 @@ import {
     assertGuestVerifiedIfRequired,
 } from '../modules/auth/guestVerificationService.js';
 import { verifyQuickActionToken } from '../modules/auth/quickActionToken.js';
+import { enqueueJob } from '../modules/queue/jobQueue.js';
 import {
     SHIPPING_CONFIG,
     calculateServerTotal,
@@ -289,9 +290,11 @@ export const submitUtr = async (req, res) => {
         order.paymentStatus = 'pending';
         await order.save();
 
-        // Notify admin by email (best-effort, does not block response)
-        sendAdminOrderNotification(order).catch(err =>
-            console.error('Admin notification failed silently:', err.message)
+        // Enqueue admin alert via async retry queue (non-blocking with exponential backoff)
+        enqueueJob(
+            `admin-utr-alert:${order.orderNumber}`,
+            () => sendAdminOrderNotification(order),
+            { maxRetries: 2, backoffMs: 800 }
         );
 
         res.json({

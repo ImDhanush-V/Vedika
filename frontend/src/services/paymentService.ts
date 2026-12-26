@@ -107,10 +107,17 @@ export const verifyGuestCheckoutOtp = async (email: string, otp: string, challen
     return data as { verificationToken: string; email: string };
 };
 
+const generateIdempotencyKey = () => {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+    }
+    return `idem-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+};
+
 export const createDirectUpiOrder = async (payload: CheckoutOrderPayload, token?: string | null) => {
     const res = await fetch(`${API_URL}/upi/create-order`, {
         method: 'POST',
-        headers: buildHeaders(token),
+        headers: { ...buildHeaders(token), 'Idempotency-Key': generateIdempotencyKey() },
         body: JSON.stringify(payload),
     });
     const data = await res.json();
@@ -123,7 +130,7 @@ export const createDirectUpiOrder = async (payload: CheckoutOrderPayload, token?
 export const submitDirectUpiUtr = async (orderId: string, utr: string) => {
     const res = await fetch(`${API_URL}/upi/submit-utr`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': generateIdempotencyKey() },
         body: JSON.stringify({ orderId, utr }),
     });
     const data = await res.json();
@@ -136,7 +143,7 @@ export const submitDirectUpiUtr = async (orderId: string, utr: string) => {
 export const createRazorpayOrder = async (payload: CheckoutOrderPayload, token?: string | null) => {
     const res = await fetch(`${API_URL}/payment/create-order`, {
         method: 'POST',
-        headers: buildHeaders(token),
+        headers: { ...buildHeaders(token), 'Idempotency-Key': generateIdempotencyKey() },
         body: JSON.stringify(payload),
     });
     const data = await res.json();
@@ -181,7 +188,7 @@ export const recordRazorpayFailure = async (
 export const createCodOrder = async (payload: CheckoutOrderPayload, token?: string | null) => {
     const res = await fetch(`${API_URL}/payment/cod`, {
         method: 'POST',
-        headers: buildHeaders(token),
+        headers: { ...buildHeaders(token), 'Idempotency-Key': generateIdempotencyKey() },
         body: JSON.stringify(payload),
     });
     const data = await res.json();

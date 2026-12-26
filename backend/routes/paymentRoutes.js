@@ -14,6 +14,7 @@ import { optionalProtect, protectOrAdmin } from '../middleware/auth.js';
 
 // Security imports
 import { paymentLimiter } from '../middleware/rateLimiter.js';
+import { idempotencyMiddleware } from '../middleware/idempotency.js';
 import { allowedFields } from '../middleware/validation.js';
 
 const router = express.Router();
@@ -38,6 +39,7 @@ router.get('/config', getPaymentConfig);
 router.post('/create-order',
     optionalProtect,
     paymentLimiter,
+    idempotencyMiddleware,
     allowedFields([
         'items', 'totalAmount', 'customerName', 'customerEmail',
         'customerPhone', 'shippingAddress', 'couponCode', 'userId',

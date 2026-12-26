@@ -1,19 +1,77 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 
-// Admin authentication middleware
+const ADMIN_ROLES = new Set(['super_admin', 'admin', 'staff']);
+
+const parseCookie = (req, name) => {
+    const header = req.header('Cookie');
+    if (!header) return null;
+    for (const part of header.split(';')) {
+        const idx = part.indexOf('=');
+        if (idx === -1) continue;
+        if (part.slice(0, idx).trim() === name) {
+            return decodeURIComponent(part.slice(idx + 1).trim());
+        }
+    }
+    return null;
+};
+
+const extractToken = (req, cookieName) => {
+    const authHeader = req.header('Authorization');
+    if (authHeader?.startsWith('Bearer ')) {
+        return authHeader.slice(7).trim();
+    }
+    return parseCookie(req, cookieName) || null;
+};
+
+const isAdminPayload = (decoded) =>
+    Boolean(decoded && (decoded.isAdmin || decoded.adminId || ADMIN_ROLES.has(String(decoded.role || '').toLowerCase())));
+
+/**
+ * Set a hardened HttpOnly cookie alongside Bearer JWT responses.
+ */
+export const setAuthCookie = (res, cookieName, token, maxAgeSeconds = 7 * 24 * 60 * 60) => {
+    const isProd = process.env.NODE_ENV === 'production';
+    const attrs = [
+        `${cookieName}=${encodeURIComponent(token)}`,
+        'HttpOnly',
+        'Path=/',
+        `Max-Age=${maxAgeSeconds}`,
+        isProd ? 'SameSite=None' : 'SameSite=Lax',
+    ];
+    if (isProd) attrs.push('Secure');
+    res.append('Set-Cookie', attrs.join('; '));
+};
+
+export const clearAuthCookie = (res, cookieName) => {
+    const isProd = process.env.NODE_ENV === 'production';
+    const attrs = [
+        `${cookieName}=`,
+        'HttpOnly',
+        'Path=/',
+        'Max-Age=0',
+        isProd ? 'SameSite=None' : 'SameSite=Lax',
+    ];
+    if (isProd) attrs.push('Secure');
+    res.append('Set-Cookie', attrs.join('; '));
+};
+
+// Admin authentication middleware — strictly rejects non-admin user tokens!
 export const authMiddleware = (req, res, next) => {
     try {
-        const token = req.header('Authorization')?.replace('Bearer ', '');
+        const token = extractToken(req, 'vedika_admin_token');
 
         if (!token) {
             return res.status(401).json({ message: 'No authentication token, access denied' });
         }
 
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        if (!isAdminPayload(decoded)) {
+            return res.status(403).json({ message: 'Admin privileges required' });
+        }
         req.admin = decoded;
         next();
-    } catch (error) {
+    } catch {
         res.status(401).json({ message: 'Token is not valid' });
     }
 };
@@ -21,7 +79,7 @@ export const authMiddleware = (req, res, next) => {
 // Combined auth middleware - accepts both user and admin tokens
 export const protectOrAdmin = async (req, res, next) => {
     try {
-        const token = req.header('Authorization')?.replace('Bearer ', '');
+        const token = extractToken(req, 'vedika_user_token') || extractToken(req, 'vedika_admin_token');
 
         if (!token) {
             return res.status(401).json({ message: 'No authentication token, access denied' });
@@ -29,23 +87,14 @@ export const protectOrAdmin = async (req, res, next) => {
 
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-        // Check if it's an admin token (has admin flag or adminId)
-        if (decoded.isAdmin || decoded.adminId) {
+        if (isAdminPayload(decoded)) {
             req.admin = decoded;
             req.isAdmin = true;
             return next();
         }
 
-        // Otherwise, treat as user token
         const user = await User.findById(decoded.id).select('-password');
-
         if (!user) {
-            // Could be an admin token without user record - allow it
-            if (decoded.id || decoded.adminId) {
-                req.admin = decoded;
-                req.isAdmin = true;
-                return next();
-            }
             return res.status(401).json({ message: 'User not found' });
         }
 
@@ -56,14 +105,15 @@ export const protectOrAdmin = async (req, res, next) => {
         req.user = user;
         req.isAdmin = false;
         next();
-    } catch (error) {
+    } catch {
         res.status(401).json({ message: 'Token is not valid' });
     }
 };
+
 // User authentication middleware
 export const protect = async (req, res, next) => {
     try {
-        const token = req.header('Authorization')?.replace('Bearer ', '');
+        const token = extractToken(req, 'vedika_user_token');
 
         if (!token) {
             return res.status(401).json({ message: 'No authentication token, access denied' });
@@ -71,9 +121,7 @@ export const protect = async (req, res, next) => {
 
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-        // Get user from token
         const user = await User.findById(decoded.id).select('-password');
-
         if (!user) {
             return res.status(401).json({ message: 'User not found' });
         }
@@ -84,19 +132,17 @@ export const protect = async (req, res, next) => {
 
         req.user = user;
         next();
-    } catch (error) {
+    } catch {
         res.status(401).json({ message: 'Token is not valid' });
     }
 };
 
 /**
  * Optional user authentication middleware.
- * Attaches `req.user` if a valid verified-user Bearer token is supplied,
- * otherwise leaves `req.user` undefined so guest checkout also succeeds.
  */
 export const optionalProtect = async (req, res, next) => {
     try {
-        const token = req.header('Authorization')?.replace('Bearer ', '');
+        const token = extractToken(req, 'vedika_user_token');
         if (!token) return next();
 
         const decoded = jwt.verify(token, process.env.JWT_SECRET);

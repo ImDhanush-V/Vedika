@@ -1,0 +1,45 @@
+name: Automated Neon PostgreSQL Backup
+
+on:
+  schedule:
+    # Daily at 02:30 UTC (08:00 IST)
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  pg-backup:
+    name: Daily pg_dump Backup
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check backup secret
+        id: check
+        env:
+          DB_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: |
+          if [ -z "$DB_URL" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "NEON_DATABASE_URL secret not set yet — skipping automated backup."
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install PostgreSQL client
+        if: steps.check.outputs.enabled == 'true'
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Create compressed SQL backup
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          DB_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: |
+          STAMP=$(date -u +"%Y%m%d-%H%M%S")
+          pg_dump "$DB_URL" --no-owner --no-acl | gzip > "vedika-backup-${STAMP}.sql.gz"
+          echo "FILE=vedika-backup-${STAMP}.sql.gz" >> "$GITHUB_ENV"
+
+      - name: Upload backup artifact (14-day retention)
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: neon-postgres-backup-${{ github.run_id }}
+          path: ${{ env.FILE }}
+          retention-days: 14

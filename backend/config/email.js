@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { createQuickActionToken } from '../modules/auth/quickActionToken.js';
+import { getCircuitBreaker } from '../modules/resilience/circuitBreaker.js';
 
 const escapeHtml = (str = '') =>
   String(str)
@@ -34,21 +35,22 @@ const createTransporter = () => {
         const toList = (Array.isArray(mailOptions.to) ? mailOptions.to : [mailOptions.to])
           .filter(Boolean)
           .map((email) => ({ email: String(email).trim() }));
-        const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-          method: 'POST',
-          headers: {
-            'api-key': brevoKey,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            sender,
-            to: toList,
-            replyTo: mailOptions.replyTo ? { email: mailOptions.replyTo } : undefined,
-            subject: mailOptions.subject,
-            htmlContent: mailOptions.html,
-          }),
-          signal: AbortSignal.timeout(10000),
-        });
+        const res = await getCircuitBreaker('brevo-email-api', { failureThreshold: 5, resetTimeoutMs: 30_000, timeoutMs: 10_000 })
+          .execute(() => fetch('https://api.brevo.com/v3/smtp/email', {
+            method: 'POST',
+            headers: {
+              'api-key': brevoKey,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              sender,
+              to: toList,
+              replyTo: mailOptions.replyTo ? { email: mailOptions.replyTo } : undefined,
+              subject: mailOptions.subject,
+              htmlContent: mailOptions.html,
+            }),
+            signal: AbortSignal.timeout(10000),
+          }));
         if (!res.ok) {
           const body = await res.text();
           const hint = res.status === 401
@@ -67,21 +69,22 @@ const createTransporter = () => {
     return {
       sendMail: async (mailOptions) => {
         const from = process.env.EMAIL_FROM || mailOptions.from || 'VEDIKA Ayurveda <onboarding@resend.dev>';
-        const res = await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${resendKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            from,
-            to: Array.isArray(mailOptions.to) ? mailOptions.to : [mailOptions.to],
-            reply_to: mailOptions.replyTo || undefined,
-            subject: mailOptions.subject,
-            html: mailOptions.html,
-          }),
-          signal: AbortSignal.timeout(10000),
-        });
+        const res = await getCircuitBreaker('resend-email-api', { failureThreshold: 5, resetTimeoutMs: 30_000, timeoutMs: 10_000 })
+          .execute(() => fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${resendKey}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              from,
+              to: Array.isArray(mailOptions.to) ? mailOptions.to : [mailOptions.to],
+              reply_to: mailOptions.replyTo || undefined,
+              subject: mailOptions.subject,
+              html: mailOptions.html,
+            }),
+            signal: AbortSignal.timeout(10000),
+          }));
         if (!res.ok) {
           const body = await res.text();
           throw new Error(`Resend API error (${res.status}): ${body.slice(0, 200)}`);

@@ -1,5 +1,6 @@
 import { Suspense, lazy, memo } from 'react'
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import { Navbar } from './components/Navbar'
 import { Footer } from './components/Footer'
 import { CartDrawer } from './components/CartDrawer'
@@ -90,13 +91,22 @@ function PageSkeleton() {
 }
 
 // Memoized layout prevents re-renders when child routes change
+// and adds smooth, lightweight fade-in transitions between routes.
 const PublicLayout = memo(function PublicLayout() {
+  const location = useLocation()
   return (
     <div className="min-h-screen bg-[#FAF5EE] dark:bg-[#12100E] text-[#191614] dark:text-[#FAF5EE] overflow-x-clip transition-colors duration-300">
       <Navbar />
       <CartDrawer />
       <main>
-        <Outlet />
+        <motion.div
+          key={location.pathname}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <Outlet />
+        </motion.div>
       </main>
       <Footer />
     </div>

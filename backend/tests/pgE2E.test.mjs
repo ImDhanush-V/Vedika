@@ -398,6 +398,78 @@ try {
     });
     assert.equal(deletedProd.status, 200);
 
+    // ── 12. Security Hardening: Privilege Escalation, Unsigned Webhook, Idempotency ─
+    const jwtMod = (await import('jsonwebtoken')).default;
+    const customerToken = jwtMod.sign({ id: '00000000-0000-0000-0000-000000000001' }, process.env.JWT_SECRET);
+    const privEsc = await jsonFetch('/api/admin/users', {
+        headers: { Authorization: `Bearer ${customerToken}` },
+    });
+    assert.equal(privEsc.status, 403, 'Customer JWT must be rejected on admin endpoints');
+
+    const staffToken = jwtMod.sign(
+        { id: '00000000-0000-0000-0000-000000000002', role: 'staff', permissions: { manageSettings: false } },
+        process.env.JWT_SECRET
+    );
+    const rbacDeny = await jsonFetch('/api/admin/settings', {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${staffToken}` },
+        body: JSON.stringify({ siteName: 'Hacked' }),
+    });
+    assert.equal(rbacDeny.status, 403, 'RBAC must block staff without manageSettings permission');
+
+    const unsignedWh = await jsonFetch('/api/payment/webhook', {
+        method: 'POST',
+        body: JSON.stringify({ event: 'payment.captured', payload: {} }),
+    });
+    assert.equal(unsignedWh.status, 401, 'Unsigned Razorpay webhook must fail closed with 401');
+
+    // Idempotency-Key deduplication on UPI order creation
+    const idemOtp = await jsonFetch('/api/upi/guest/send-otp', {
+        method: 'POST',
+        body: JSON.stringify({ email: 'idem@example.com', name: 'Idem Buyer' }),
+    });
+    const idemOtpCode = sentMails[sentMails.length - 1].subject.match(/(\d{6})/)[1];
+    const idemVer = await jsonFetch('/api/upi/guest/verify-otp', {
+        method: 'POST',
+        body: JSON.stringify({ email: 'idem@example.com', otp: idemOtpCode, challengeToken: idemOtp.body.challengeToken }),
+    });
+    const idemKey = 'idem_test_order_key_2026';
+    const idemPayload = {
+        customerName: 'Idem Buyer',
+        customerEmail: 'idem@example.com',
+        customerPhone: '9822233344',
+        shippingAddress: { pincode: '560001', street: '1 Test St', city: 'Bengaluru', state: 'Karnataka' },
+        items: [{ productId: 1, quantity: 1 }],
+        guestVerificationToken: idemVer.body.verificationToken,
+    };
+    const firstIdem = await jsonFetch('/api/upi/create-order', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': idemKey },
+        body: JSON.stringify(idemPayload),
+    });
+    const secondIdem = await jsonFetch('/api/upi/create-order', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': idemKey },
+        body: JSON.stringify(idemPayload),
+    });
+    assert.equal(firstIdem.status, 201);
+    assert.equal(secondIdem.status, 201);
+    assert.equal(firstIdem.body.order.orderNumber, secondIdem.body.order.orderNumber, 'Idempotency-Key must replay original order');
+
+    // Circuit Breaker & Queue unit checks
+    const { getCircuitBreaker } = await import('../modules/resilience/circuitBreaker.js');
+    const cb = getCircuitBreaker('test-cb', { failureThreshold: 2, resetTimeoutMs: 5000 });
+    await assert.rejects(() => cb.execute(async () => { throw new Error('boom1'); }));
+    await assert.rejects(() => cb.execute(async () => { throw new Error('boom2'); }));
+    assert.equal(cb.snapshot().state, 'OPEN', 'Circuit breaker must open after threshold failures');
+
+    const { enqueueJob, getQueueStats } = await import('../modules/queue/jobQueue.js');
+    let ran = false;
+    enqueueJob('unit-test-job', async () => { ran = true; });
+    await new Promise((r) => setTimeout(r, 50));
+    assert.equal(ran, true, 'Background job queue must execute enqueued job');
+    assert.ok(getQueueStats().completed >= 1);
+
     console.log('ALL POSTGRESQL E2E & SECURITY TESTS PASSED!');
 } finally {
     server.close();

@@ -22,6 +22,7 @@ import {
     getPublicSiteSettings
 } from '../controllers/adminController.js';
 import { authMiddleware } from '../middleware/auth.js';
+import { requireRole, requirePermission } from '../middleware/rbac.js';
 
 // Security imports
 import {
@@ -159,6 +160,7 @@ router.get('/settings', authMiddleware, getSiteSettings);
  */
 router.put('/settings',
     authMiddleware,
+    requirePermission('manageSettings'),
     sensitiveLimiter,
     allowedFields(['recoveryEmail', 'siteName', 'supportEmail', 'platformCharges', 'deliveryCharges', 'codEnabled', 'pickupAddress', 'lensSettings']),
     validateSiteSettings,
@@ -211,7 +213,7 @@ router.delete('/users/:id',
  * @desc    Get all admins
  * @access  Private (Super Admin)
  */
-router.get('/admins', authMiddleware, getAllAdmins);
+router.get('/admins', authMiddleware, requireRole('super_admin'), getAllAdmins);
 
 /**
  * @route   POST /api/admin/admins
@@ -221,6 +223,7 @@ router.get('/admins', authMiddleware, getAllAdmins);
  */
 router.post('/admins',
     authMiddleware,
+    requireRole('super_admin'),
     sensitiveLimiter,
     createAdmin
 );
@@ -230,7 +233,7 @@ router.post('/admins',
  * @desc    Update admin
  * @access  Private (Super Admin)
  */
-router.put('/admins/:id', authMiddleware, updateAdmin);
+router.put('/admins/:id', authMiddleware, requireRole('super_admin'), updateAdmin);
 
 /**
  * @route   DELETE /api/admin/admins/:id
@@ -240,6 +243,7 @@ router.put('/admins/:id', authMiddleware, updateAdmin);
  */
 router.delete('/admins/:id',
     authMiddleware,
+    requireRole('super_admin'),
     sensitiveLimiter,
     deleteAdmin
 );

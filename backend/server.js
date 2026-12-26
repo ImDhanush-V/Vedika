@@ -3,10 +3,15 @@ import cors from "cors";
 import dotenv from "dotenv";
 import fs from "fs";
 import path from "path";
+import zlib from "zlib";
 import { fileURLToPath } from "url";
 import helmet from "helmet";
 import compression from "compression";
 import connectDB, { closeDB, isDbConnected, getLastDbError } from "./config/db.js";
+import { getCacheBackendStatus } from "./config/cache.js";
+import { observabilityMiddleware, getMetricsSnapshot } from "./middleware/observability.js";
+import { authMiddleware } from "./middleware/auth.js";
+import { requireRole } from "./middleware/rbac.js";
 import productRoutes from "./routes/productRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
@@ -42,9 +47,46 @@ const app = express();
 connectDB();
 
 // =============================================================================
-// COMPRESSION MIDDLEWARE — gzip / brotli for API payloads
-// Reduces payload size by 60-80% for JSON responses
+// OBSERVABILITY (W3C traceparent / X-Request-Id / JSON logs / P95 latency)
+// & REQUEST TIMEOUT GUARD (25s)
 // =============================================================================
+
+app.use(observabilityMiddleware);
+app.use((req, res, next) => {
+  res.setTimeout(25_000, () => {
+    if (!res.headersSent) {
+      res.status(504).json({ message: "Request timed out", requestId: req.requestId });
+    }
+  });
+  next();
+});
+
+// =============================================================================
+// COMPRESSION MIDDLEWARE — Brotli (br) + gzip fallback for API JSON payloads
+// =============================================================================
+
+app.use((req, res, next) => {
+  const accept = req.headers["accept-encoding"] || "";
+  if (!accept.includes("br") || req.method === "HEAD") return next();
+  const origJson = res.json.bind(res);
+  res.json = (body) => {
+    try {
+      const payload = Buffer.from(JSON.stringify(body), "utf8");
+      if (payload.length < 1024 || res.headersSent) return origJson(body);
+      const compressed = zlib.brotliCompressSync(payload, {
+        params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 },
+      });
+      res.setHeader("Content-Encoding", "br");
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("Vary", "Accept-Encoding");
+      res.setHeader("Content-Length", compressed.length);
+      return res.end(compressed);
+    } catch {
+      return origJson(body);
+    }
+  };
+  next();
+});
 
 app.use(
   compression({
@@ -54,6 +96,7 @@ app.use(
     level: 6,
     // Skip already-compressed assets (images, video, etc.)
     filter: (req, res) => {
+      if (res.getHeader("Content-Encoding")) return false;
       const ct = res.getHeader("Content-Type") || "";
       if (/image|video|audio|font/.test(ct)) return false;
       return compression.filter(req, res);
@@ -226,6 +269,7 @@ app.use("/api/payment", paymentRoutes);
 app.get("/api/health", (req, res) => {
   const memUsage = process.memoryUsage();
   const dbReady = isDbConnected();
+  const metrics = getMetricsSnapshot();
   res.json({
     status: "OK",
     service: "VEDIKA Ayurveda Ecommerce Backend",
@@ -233,6 +277,9 @@ app.get("/api/health", (req, res) => {
     version: "2.0.0",
     uptime: Math.round(process.uptime()),
     database: dbReady ? "connected" : (getLastDbError() || "disconnected"),
+    cacheBackend: getCacheBackendStatus(),
+    p95LatencyMs: metrics.latency.p95Ms,
+    traceId: req.traceId,
     memory: {
       heapUsed:  Math.round(memUsage.heapUsed  / 1024 / 1024) + " MB",
       heapTotal: Math.round(memUsage.heapTotal / 1024 / 1024) + " MB",
@@ -240,6 +287,14 @@ app.get("/api/health", (req, res) => {
     },
     // Signal to load balancer that the node is ready
     ready: true,
+  });
+});
+
+// Admin-protected observability metrics (P50/P95/P99 latency, circuit breakers, queue)
+app.get("/api/metrics", authMiddleware, requireRole("super_admin", "admin"), (req, res) => {
+  res.json({
+    cacheBackend: getCacheBackendStatus(),
+    ...getMetricsSnapshot(),
   });
 });
 

@@ -2,6 +2,7 @@ import User from '../models/User.js';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { sendVerificationEmail, sendPasswordResetEmail, send2FAOTPEmail } from '../config/email.js';
+import { setAuthCookie } from '../middleware/auth.js';
 import { validatePasswordStrength } from '../config/security.js';
 import { generateOTP, generateOTPExpiry } from '../utils/otpGenerator.js';
 import { resolveProduct, getProductVariantInfo } from '../modules/catalog/productResolver.js';
@@ -279,8 +280,9 @@ export const login = async (req, res) => {
         // Reset failed login attempts on successful login
         await user.resetLoginAttempts();
 
-        // Generate token
+        // Generate token + hardened HttpOnly cookie
         const token = generateToken(user._id);
+        setAuthCookie(res, 'vedika_user_token', token, 7 * 24 * 60 * 60);
 
         res.json({
             message: 'Login successful',
@@ -1040,8 +1042,9 @@ export const verify2FAOTP = async (req, res) => {
         await user.resetLoginAttempts();
         await user.save();
 
-        // Generate token
+        // Generate token + hardened HttpOnly cookie
         const token = generateToken(user._id);
+        setAuthCookie(res, 'vedika_user_token', token, 7 * 24 * 60 * 60);
 
         res.json({
             message: 'Login successful',

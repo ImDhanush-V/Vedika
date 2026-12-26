@@ -353,21 +353,21 @@ export const razorpayWebhook = async (req, res) => {
             return res.status(400).json({ message: 'Invalid JSON body' });
         }
 
-        // Verify webhook signature (REQUIRED in production)
+        // Verify webhook signature (FAIL CLOSED — never grant paid access to unsigned webhooks)
         const sigCheck = verifyWebhookSignature(rawBody, req.headers['x-razorpay-signature']);
-        if (!sigCheck.skipped) {
-            if (!req.headers['x-razorpay-signature']) {
-                console.error('[Webhook] Missing signature header');
-                return res.status(400).json({ message: 'Missing webhook signature' });
-            }
-            if (!sigCheck.verified) {
-                console.error('[Webhook] Invalid signature');
-                return res.status(400).json({ message: 'Invalid webhook signature' });
-            }
-            console.log('[Webhook] Signature verified successfully');
-        } else {
-            console.warn('[Webhook] WARNING: RAZORPAY_WEBHOOK_SECRET not configured - skipping signature verification');
+        if (sigCheck.skipped) {
+            console.error('[Webhook] Rejected unsigned webhook: RAZORPAY_WEBHOOK_SECRET not configured');
+            return res.status(401).json({ message: 'Webhook verification secret not configured' });
         }
+        if (!req.headers['x-razorpay-signature']) {
+            console.error('[Webhook] Missing signature header');
+            return res.status(400).json({ message: 'Missing webhook signature' });
+        }
+        if (!sigCheck.verified) {
+            console.error('[Webhook] Invalid signature');
+            return res.status(400).json({ message: 'Invalid webhook signature' });
+        }
+        console.log('[Webhook] Signature verified successfully');
 
         const { payload } = event;
         const eventType = event.event;

@@ -7,6 +7,7 @@ import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import { query as dbQuery } from '../config/db.js';
 import { sendAdminPasswordResetEmail } from '../config/email.js';
+import { setAuthCookie } from '../middleware/auth.js';
 import { validatePasswordStrength, getClientIp, getSafeUserAgent } from '../config/security.js';
 
 // =============================================================================
@@ -107,6 +108,8 @@ export const adminLogin = async (req, res) => {
             process.env.JWT_SECRET,
             { expiresIn: '8h' }
         );
+
+        setAuthCookie(res, 'vedika_admin_token', token, 8 * 60 * 60);
 
         res.json({
             token,

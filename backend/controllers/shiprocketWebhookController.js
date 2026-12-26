@@ -1,4 +1,5 @@
 import Order from '../models/Order.js';
+import crypto from 'crypto';
 import { isValidId } from '../db/idUtils.js';
 import { sendOrderStatusEmail } from '../config/email.js';
 import dotenv from 'dotenv';
@@ -34,11 +35,20 @@ const statusMapping = {
 // Handle incoming webhook from Shiprocket
 export const handleShipmentWebhook = async (req, res) => {
     try {
-        // Verify security token if configured
+        // Verify security token with constant-time comparison (fail closed in production!)
         const webhookToken = process.env.SHIPROCKET_WEBHOOK_TOKEN;
-        if (webhookToken) {
-            const providedToken = req.headers['x-api-key'];
-            if (!providedToken || providedToken !== webhookToken) {
+        if (!webhookToken) {
+            if (process.env.NODE_ENV === 'production') {
+                return res.status(401).json({
+                    success: false,
+                    message: 'Webhook secret not configured on server'
+                });
+            }
+        } else {
+            const providedToken = String(req.headers['x-api-key'] || '');
+            const a = Buffer.from(providedToken, 'utf8');
+            const b = Buffer.from(String(webhookToken), 'utf8');
+            if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
                 console.log('❌ Webhook authentication failed - Invalid or missing x-api-key');
                 return res.status(401).json({
                     success: false,

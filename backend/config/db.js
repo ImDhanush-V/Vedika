@@ -35,10 +35,43 @@ export const normalizeDatabaseUrl = (raw = '') => {
 
 /**
  * Resolve PostgreSQL connection configuration from environment variables.
+ * Enforces preview/production database isolation so preview deployments never
+ * read or mutate production customer data.
  */
 const buildPoolConfig = () => {
-    const connectionString = normalizeDatabaseUrl(process.env.DATABASE_URL);
+    const isPreview =
+        process.env.APP_ENV === 'preview' ||
+        process.env.VERCEL_ENV === 'preview' ||
+        process.env.IS_PULL_REQUEST === 'true' ||
+        process.env.CLOUDFLARE_PREVIEW === 'true';
+
+    const rawUrl = isPreview && process.env.PREVIEW_DATABASE_URL
+        ? process.env.PREVIEW_DATABASE_URL
+        : process.env.DATABASE_URL;
+
+    const connectionString = normalizeDatabaseUrl(rawUrl);
     if (!connectionString) return null;
+
+    if (
+        isPreview &&
+        process.env.ALLOW_PROD_DB_IN_PREVIEW !== 'true' &&
+        !process.env.PREVIEW_DATABASE_URL
+    ) {
+        throw new Error(
+            'Preview isolation guard: set PREVIEW_DATABASE_URL to a dedicated test/staging Neon branch (never connect previews to production DATABASE_URL).'
+        );
+    }
+
+    if (
+        isPreview &&
+        process.env.PRODUCTION_DB_HOST &&
+        connectionString.includes(process.env.PRODUCTION_DB_HOST) &&
+        process.env.ALLOW_PROD_DB_IN_PREVIEW !== 'true'
+    ) {
+        throw new Error(
+            'Preview isolation guard: PREVIEW_DATABASE_URL matches PRODUCTION_DB_HOST. Aborting to protect production data.'
+        );
+    }
 
     const isLocal =
         connectionString.includes('localhost') ||

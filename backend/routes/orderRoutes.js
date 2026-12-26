@@ -13,6 +13,7 @@ import {
     trackOrderPublic
 } from '../controllers/orderController.js';
 import { authMiddleware, protect, protectOrAdmin } from '../middleware/auth.js';
+import { idempotencyMiddleware } from '../middleware/idempotency.js';
 import { sensitiveLimiter } from '../middleware/rateLimiter.js';
 
 const router = express.Router();
@@ -29,7 +30,7 @@ router.delete('/:id/user-delete', protect, userDeleteOrder);  // User soft-delet
 router.get('/:id', protectOrAdmin, getOrderById);
 
 // Admin routes
-router.post('/', authMiddleware, createOrder);
+router.post('/', authMiddleware, idempotencyMiddleware, createOrder);
 router.get('/', authMiddleware, getAllOrders);
 router.put('/:id/status', authMiddleware, updateOrderStatus);
 router.delete('/:id', authMiddleware, deleteOrder);
