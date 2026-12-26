@@ -2922,61 +2922,7 @@ export const AdminDashboard = () => {
                                                                 <span>Qty: <span className="font-medium text-[#0d0d0d]">{item.quantity}</span></span>
                                                                 <span>Price: <span className="font-medium text-[#c9a227]">₹{item.price.toFixed(2)}</span></span>
                                                             </div>
-                                                            {/* Lens Configuration Badge */}
-                                                            {item.lensConfig && (
-                                                                <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                                                                    <span
-                                                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs"
-                                                                        style={{
-                                                                            background: 'rgba(59,130,246,0.1)',
-                                                                            color: '#3b82f6',
-                                                                            fontWeight: 500
-                                                                        }}
-                                                                    >
-                                                                        <Eye className="h-3 w-3" />
-                                                                        {item.lensConfig.lensType === 'withPower' ? 'With Power' :
-                                                                            item.lensConfig.lensType === 'zeroPower' ? 'Zero Power' : 'Frame Only'}
-                                                                    </span>
-                                                                    {item.lensConfig.powerType && (
-                                                                        <span
-                                                                            className="px-2 py-0.5 rounded-full text-xs"
-                                                                            style={{
-                                                                                background: 'rgba(147,51,234,0.1)',
-                                                                                color: '#9333ea',
-                                                                                fontWeight: 500
-                                                                            }}
-                                                                        >
-                                                                            {item.lensConfig.powerType === 'antiGlare' ? 'Anti Glare' :
-                                                                                item.lensConfig.powerType === 'blueBlock' ? 'Blue Block' :
-                                                                                    item.lensConfig.powerType === 'photochromic' ? 'Photochromic' : 'Colour'}
-                                                                        </span>
-                                                                    )}
-                                                                    {item.lensConfig.powerRange && (
-                                                                        <span
-                                                                            className="px-2 py-0.5 rounded-full text-xs"
-                                                                            style={{
-                                                                                background: 'rgba(234,88,12,0.1)',
-                                                                                color: '#ea580c',
-                                                                                fontWeight: 500
-                                                                            }}
-                                                                        >
-                                                                            {item.lensConfig.powerRange === 'upto5' ? '±5' : '±10'}
-                                                                        </span>
-                                                                    )}
-                                                                    {item.lensConfig.lensPrice > 0 && (
-                                                                        <span
-                                                                            className="px-2 py-0.5 rounded-full text-xs"
-                                                                            style={{
-                                                                                background: 'rgba(22,163,74,0.1)',
-                                                                                color: '#16a34a',
-                                                                                fontWeight: 600
-                                                                            }}
-                                                                        >
-                                                                            +₹{item.lensConfig.lensPrice}
-                                                                        </span>
-                                                                    )}
-                                                                </div>
-                                                            )}
+                                                            {/* Subtotal */}
                                                             <div
                                                                 className="text-sm font-medium text-[#0d0d0d] mt-1"
                                                                 style={{ fontFamily: 'DM Sans, sans-serif' }}
@@ -4728,7 +4674,7 @@ export const AdminDashboard = () => {
                                                                         alt={`Product ${index + 1}`}
                                                                         className="w-full h-full object-cover"
                                                                         onError={(e) => {
-                                                                            (e.target as HTMLImageElement).src = 'https://via.placeholder.com/100?text=Error'
+                                                                            (e.target as HTMLImageElement).src = '/images/logo.jpg'
                                                                         }}
                                                                     />
                                                                 </div>
@@ -4758,13 +4704,13 @@ export const AdminDashboard = () => {
                                         </div>
                                     </div>
 
-                                    {/* Specifications */}
+                                    {/* Ayurvedic Formulation Details */}
                                     <div className="space-y-3">
                                         <h3
                                             className="font-medium text-[#0d0d0d] pb-2"
                                             style={{ fontFamily: 'DM Sans, sans-serif', borderBottom: '1px solid rgba(0,0,0,0.06)' }}
                                         >
-                                            Specifications
+                                            Formulation Details
                                         </h3>
                                         <div className="grid grid-cols-2 gap-3">
                                             <div>
@@ -4772,7 +4718,7 @@ export const AdminDashboard = () => {
                                                     className="block text-xs font-medium text-[#525252] mb-1"
                                                     style={{ fontFamily: 'DM Sans, sans-serif' }}
                                                 >
-                                                    Frame Width
+                                                    Volume / Net Qty
                                                 </label>
                                                 <input
                                                     type="text"
@@ -4783,7 +4729,7 @@ export const AdminDashboard = () => {
                                                     }))}
                                                     className="w-full px-3 py-2 text-sm bg-[#faf9f7] border border-[rgba(0,0,0,0.08)] rounded-xl focus:outline-none focus:border-[#c9a227]"
                                                     style={{ fontFamily: 'DM Sans, sans-serif' }}
-                                                    placeholder="e.g., 140mm"
+                                                    placeholder="e.g., 100 ml / 50 g"
                                                 />
                                             </div>
                                             <div>
@@ -4791,7 +4737,7 @@ export const AdminDashboard = () => {
                                                     className="block text-xs font-medium text-[#525252] mb-1"
                                                     style={{ fontFamily: 'DM Sans, sans-serif' }}
                                                 >
-                                                    Lens Width
+                                                    Skin / Hair Type
                                                 </label>
                                                 <input
                                                     type="text"
@@ -4802,7 +4748,7 @@ export const AdminDashboard = () => {
                                                     }))}
                                                     className="w-full px-3 py-2 text-sm bg-[#faf9f7] border border-[rgba(0,0,0,0.08)] rounded-xl focus:outline-none focus:border-[#c9a227]"
                                                     style={{ fontFamily: 'DM Sans, sans-serif' }}
-                                                    placeholder="e.g., 52mm"
+                                                    placeholder="e.g., All Skin Types"
                                                 />
                                             </div>
                                             <div>
@@ -4810,7 +4756,7 @@ export const AdminDashboard = () => {
                                                     className="block text-xs font-medium text-[#525252] mb-1"
                                                     style={{ fontFamily: 'DM Sans, sans-serif' }}
                                                 >
-                                                    Bridge Width
+                                                    Key Botanicals
                                                 </label>
                                                 <input
                                                     type="text"
@@ -4821,7 +4767,7 @@ export const AdminDashboard = () => {
                                                     }))}
                                                     className="w-full px-3 py-2 text-sm bg-[#faf9f7] border border-[rgba(0,0,0,0.08)] rounded-xl focus:outline-none focus:border-[#c9a227]"
                                                     style={{ fontFamily: 'DM Sans, sans-serif' }}
-                                                    placeholder="e.g., 18mm"
+                                                    placeholder="e.g., Saffron, Aloe Vera"
                                                 />
                                             </div>
                                             <div>
@@ -4829,7 +4775,7 @@ export const AdminDashboard = () => {
                                                     className="block text-xs font-medium text-[#525252] mb-1"
                                                     style={{ fontFamily: 'DM Sans, sans-serif' }}
                                                 >
-                                                    Temple Length
+                                                    Shelf Life
                                                 </label>
                                                 <input
                                                     type="text"
@@ -4840,7 +4786,7 @@ export const AdminDashboard = () => {
                                                     }))}
                                                     className="w-full px-3 py-2 text-sm bg-[#faf9f7] border border-[rgba(0,0,0,0.08)] rounded-xl focus:outline-none focus:border-[#c9a227]"
                                                     style={{ fontFamily: 'DM Sans, sans-serif' }}
-                                                    placeholder="e.g., 145mm"
+                                                    placeholder="e.g., 24 Months"
                                                 />
                                             </div>
                                             <div>
@@ -4848,7 +4794,7 @@ export const AdminDashboard = () => {
                                                     className="block text-xs font-medium text-[#525252] mb-1"
                                                     style={{ fontFamily: 'DM Sans, sans-serif' }}
                                                 >
-                                                    Material
+                                                    Formulation Base
                                                 </label>
                                                 <input
                                                     type="text"
@@ -4859,7 +4805,7 @@ export const AdminDashboard = () => {
                                                     }))}
                                                     className="w-full px-3 py-2 text-sm bg-[#faf9f7] border border-[rgba(0,0,0,0.08)] rounded-xl focus:outline-none focus:border-[#c9a227]"
                                                     style={{ fontFamily: 'DM Sans, sans-serif' }}
-                                                    placeholder="e.g., Titanium"
+                                                    placeholder="e.g., Cold-Pressed Oil"
                                                 />
                                             </div>
                                             <div>
@@ -4867,7 +4813,7 @@ export const AdminDashboard = () => {
                                                     className="block text-xs font-medium text-[#525252] mb-1"
                                                     style={{ fontFamily: 'DM Sans, sans-serif' }}
                                                 >
-                                                    Weight
+                                                    Packaging Weight
                                                 </label>
                                                 <input
                                                     type="text"
@@ -4878,7 +4824,7 @@ export const AdminDashboard = () => {
                                                     }))}
                                                     className="w-full px-3 py-2 text-sm bg-[#faf9f7] border border-[rgba(0,0,0,0.08)] rounded-xl focus:outline-none focus:border-[#c9a227]"
                                                     style={{ fontFamily: 'DM Sans, sans-serif' }}
-                                                    placeholder="e.g., 25g"
+                                                    placeholder="e.g., 120 g"
                                                 />
                                             </div>
                                             <div>
@@ -4886,7 +4832,7 @@ export const AdminDashboard = () => {
                                                     className="block text-xs font-medium text-[#525252] mb-1"
                                                     style={{ fontFamily: 'DM Sans, sans-serif' }}
                                                 >
-                                                    Lens Type
+                                                    Texture / Finish
                                                 </label>
                                                 <input
                                                     type="text"
@@ -4897,7 +4843,7 @@ export const AdminDashboard = () => {
                                                     }))}
                                                     className="w-full px-3 py-2 text-sm bg-[#faf9f7] border border-[rgba(0,0,0,0.08)] rounded-xl focus:outline-none focus:border-[#c9a227]"
                                                     style={{ fontFamily: 'DM Sans, sans-serif' }}
-                                                    placeholder="e.g., Polarized"
+                                                    placeholder="e.g., Lightweight Gel"
                                                 />
                                             </div>
                                             <div>
@@ -4905,7 +4851,7 @@ export const AdminDashboard = () => {
                                                     className="block text-xs font-medium text-[#525252] mb-1"
                                                     style={{ fontFamily: 'DM Sans, sans-serif' }}
                                                 >
-                                                    UV Protection
+                                                    Best Time to Use
                                                 </label>
                                                 <input
                                                     type="text"
@@ -4916,7 +4862,7 @@ export const AdminDashboard = () => {
                                                     }))}
                                                     className="w-full px-3 py-2 text-sm bg-[#faf9f7] border border-[rgba(0,0,0,0.08)] rounded-xl focus:outline-none focus:border-[#c9a227]"
                                                     style={{ fontFamily: 'DM Sans, sans-serif' }}
-                                                    placeholder="e.g., UV400"
+                                                    placeholder="e.g., Morning & Night"
                                                 />
                                             </div>
                                         </div>
@@ -5459,53 +5405,53 @@ export const AdminDashboard = () => {
                                                             className="mt-3 p-3 rounded-lg"
                                                             style={{ background: 'rgba(201,162,39,0.06)', border: '1px solid rgba(201,162,39,0.15)' }}
                                                         >
-                                                            <h5 className="text-xs mb-2 uppercase" style={{ fontWeight: 600, color: '#8b6f1b', letterSpacing: '0.05em' }}>Specifications</h5>
+                                                            <h5 className="text-xs mb-2 uppercase" style={{ fontWeight: 600, color: '#8b6f1b', letterSpacing: '0.05em' }}>Formulation Details</h5>
                                                             <div className="grid grid-cols-2 gap-2 text-xs">
                                                                 {product.specifications.frameWidth && (
                                                                     <div>
-                                                                        <span className="text-[#8a8a8a]">Frame Width: </span>
+                                                                        <span className="text-[#8a8a8a]">Volume / Net Qty: </span>
                                                                         <span className="font-medium text-[#0d0d0d]">{product.specifications.frameWidth}</span>
                                                                     </div>
                                                                 )}
                                                                 {product.specifications.lensWidth && (
                                                                     <div>
-                                                                        <span className="text-[#8a8a8a]">Lens Width: </span>
+                                                                        <span className="text-[#8a8a8a]">Skin / Hair Type: </span>
                                                                         <span className="font-medium text-[#0d0d0d]">{product.specifications.lensWidth}</span>
                                                                     </div>
                                                                 )}
                                                                 {product.specifications.bridgeWidth && (
                                                                     <div>
-                                                                        <span className="text-[#8a8a8a]">Bridge: </span>
+                                                                        <span className="text-[#8a8a8a]">Key Botanicals: </span>
                                                                         <span className="font-medium text-[#0d0d0d]">{product.specifications.bridgeWidth}</span>
                                                                     </div>
                                                                 )}
                                                                 {product.specifications.templeLength && (
                                                                     <div>
-                                                                        <span className="text-[#8a8a8a]">Temple: </span>
+                                                                        <span className="text-[#8a8a8a]">Shelf Life: </span>
                                                                         <span className="font-medium text-[#0d0d0d]">{product.specifications.templeLength}</span>
                                                                     </div>
                                                                 )}
                                                                 {product.specifications.material && (
                                                                     <div>
-                                                                        <span className="text-[#8a8a8a]">Material: </span>
+                                                                        <span className="text-[#8a8a8a]">Formulation Base: </span>
                                                                         <span className="font-medium text-[#0d0d0d]">{product.specifications.material}</span>
                                                                     </div>
                                                                 )}
                                                                 {product.specifications.weight && (
                                                                     <div>
-                                                                        <span className="text-[#8a8a8a]">Weight: </span>
+                                                                        <span className="text-[#8a8a8a]">Packaging Weight: </span>
                                                                         <span className="font-medium text-[#0d0d0d]">{product.specifications.weight}</span>
                                                                     </div>
                                                                 )}
                                                                 {product.specifications.lensType && (
                                                                     <div>
-                                                                        <span className="text-[#8a8a8a]">Lens Type: </span>
+                                                                        <span className="text-[#8a8a8a]">Texture / Finish: </span>
                                                                         <span className="font-medium text-[#0d0d0d]">{product.specifications.lensType}</span>
                                                                     </div>
                                                                 )}
                                                                 {product.specifications.uvProtection && (
                                                                     <div>
-                                                                        <span className="text-[#8a8a8a]">UV Protection: </span>
+                                                                        <span className="text-[#8a8a8a]">Best Time: </span>
                                                                         <span className="font-medium text-[#0d0d0d]">{product.specifications.uvProtection}</span>
                                                                     </div>
                                                                 )}
@@ -5525,124 +5471,6 @@ export const AdminDashboard = () => {
                                                         </div>
                                                     )}
 
-                                                    {/* Lens Configuration Details */}
-                                                    {item.lensConfig && (
-                                                        <div
-                                                            className="mt-3 p-3 rounded-lg"
-                                                            style={{ background: 'rgba(59,130,246,0.06)', border: '1px solid rgba(59,130,246,0.15)' }}
-                                                        >
-                                                            <h5 className="text-xs mb-2 uppercase flex items-center gap-1" style={{ fontWeight: 600, color: '#3b82f6', letterSpacing: '0.05em' }}>
-                                                                <Eye className="h-3 w-3" />
-                                                                Lens Configuration
-                                                            </h5>
-                                                            <div className="grid grid-cols-2 gap-2 text-xs">
-                                                                <div>
-                                                                    <span className="text-[#8a8a8a]">Lens Type: </span>
-                                                                    <span className="font-medium text-[#0d0d0d]">
-                                                                        {item.lensConfig.lensType === 'withPower' ? 'With Power' :
-                                                                            item.lensConfig.lensType === 'zeroPower' ? 'Zero Power' : 'Frame Only'}
-                                                                    </span>
-                                                                </div>
-                                                                {item.lensConfig.powerType && (
-                                                                    <div>
-                                                                        <span className="text-[#8a8a8a]">Power Type: </span>
-                                                                        <span className="font-medium text-[#0d0d0d]">
-                                                                            {item.lensConfig.powerType === 'antiGlare' ? 'Anti Glare' :
-                                                                                item.lensConfig.powerType === 'blueBlock' ? 'Blue Block' :
-                                                                                    item.lensConfig.powerType === 'photochromic' ? 'Photochromic' : 'Colour'}
-                                                                        </span>
-                                                                    </div>
-                                                                )}
-                                                                {item.lensConfig.lensColor && (
-                                                                    <div>
-                                                                        <span className="text-[#8a8a8a]">Lens Color: </span>
-                                                                        <span className="font-medium text-[#0d0d0d]">{item.lensConfig.lensColor}</span>
-                                                                    </div>
-                                                                )}
-                                                                {item.lensConfig.powerRange && (
-                                                                    <div>
-                                                                        <span className="text-[#8a8a8a]">Power Range: </span>
-                                                                        <span className="font-medium text-[#0d0d0d]">
-                                                                            {item.lensConfig.powerRange === 'upto5' ? 'Upto +/- 5' : 'Upto +/- 10'}
-                                                                        </span>
-                                                                    </div>
-                                                                )}
-                                                                {item.lensConfig.prescriptionMethod && (
-                                                                    <div>
-                                                                        <span className="text-[#8a8a8a]">Prescription: </span>
-                                                                        <span className="font-medium text-[#0d0d0d]">
-                                                                            {item.lensConfig.prescriptionMethod === 'manual' ? 'Manual Entry' :
-                                                                                item.lensConfig.prescriptionMethod === 'upload' ? 'Uploaded' : 'Email Later'}
-                                                                        </span>
-                                                                    </div>
-                                                                )}
-                                                                {item.lensConfig.lensPrice > 0 && (
-                                                                    <div>
-                                                                        <span className="text-[#8a8a8a]">Lens Price: </span>
-                                                                        <span className="font-medium text-[#16a34a]">₹{item.lensConfig.lensPrice}</span>
-                                                                    </div>
-                                                                )}
-                                                            </div>
-
-                                                            {/* Prescription Details */}
-                                                            {item.lensConfig.prescription && item.lensConfig.prescriptionMethod === 'manual' && (
-                                                                <div className="mt-3 pt-3" style={{ borderTop: '1px solid rgba(59,130,246,0.2)' }}>
-                                                                    <h6 className="text-xs mb-2" style={{ fontWeight: 600, color: '#3b82f6' }}>Prescription Details</h6>
-                                                                    <div className="grid grid-cols-2 gap-4">
-                                                                        <div className="p-2 rounded" style={{ background: 'rgba(59,130,246,0.05)' }}>
-                                                                            <p className="text-xs font-medium text-[#3b82f6] mb-1">Right Eye (OD)</p>
-                                                                            <div className="grid grid-cols-3 gap-1 text-xs">
-                                                                                <div>
-                                                                                    <span className="text-[#8a8a8a]">SPH: </span>
-                                                                                    <span className="font-medium">{item.lensConfig.prescription.rightEye.sph || '-'}</span>
-                                                                                </div>
-                                                                                <div>
-                                                                                    <span className="text-[#8a8a8a]">CYL: </span>
-                                                                                    <span className="font-medium">{item.lensConfig.prescription.rightEye.cyl || '-'}</span>
-                                                                                </div>
-                                                                                <div>
-                                                                                    <span className="text-[#8a8a8a]">AXIS: </span>
-                                                                                    <span className="font-medium">{item.lensConfig.prescription.rightEye.axis || '-'}</span>
-                                                                                </div>
-                                                                            </div>
-                                                                        </div>
-                                                                        <div className="p-2 rounded" style={{ background: 'rgba(59,130,246,0.05)' }}>
-                                                                            <p className="text-xs font-medium text-[#3b82f6] mb-1">Left Eye (OS)</p>
-                                                                            <div className="grid grid-cols-3 gap-1 text-xs">
-                                                                                <div>
-                                                                                    <span className="text-[#8a8a8a]">SPH: </span>
-                                                                                    <span className="font-medium">{item.lensConfig.prescription.leftEye.sph || '-'}</span>
-                                                                                </div>
-                                                                                <div>
-                                                                                    <span className="text-[#8a8a8a]">CYL: </span>
-                                                                                    <span className="font-medium">{item.lensConfig.prescription.leftEye.cyl || '-'}</span>
-                                                                                </div>
-                                                                                <div>
-                                                                                    <span className="text-[#8a8a8a]">AXIS: </span>
-                                                                                    <span className="font-medium">{item.lensConfig.prescription.leftEye.axis || '-'}</span>
-                                                                                </div>
-                                                                            </div>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            )}
-
-                                                            {/* Prescription File Link */}
-                                                            {item.lensConfig.prescriptionFile && item.lensConfig.prescriptionMethod === 'upload' && (
-                                                                <div className="mt-2">
-                                                                    <a
-                                                                        href={item.lensConfig.prescriptionFile}
-                                                                        target="_blank"
-                                                                        rel="noopener noreferrer"
-                                                                        className="text-xs text-[#3b82f6] hover:underline flex items-center gap-1"
-                                                                    >
-                                                                        <FileText className="h-3 w-3" />
-                                                                        View Uploaded Prescription
-                                                                    </a>
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                    )}
                                                 </div>
                                             </div>
                                         )
