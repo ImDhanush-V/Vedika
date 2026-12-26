@@ -453,60 +453,57 @@ export const AdminDashboard = () => {
     const fetchData = async (silent = false) => {
         const token = localStorage.getItem('adminToken')
         if (!silent) setLoading(true)
+        const authHeaders = { Authorization: `Bearer ${token}` }
         try {
-            // Fetch products
-            const productsRes = await fetch(`${API_URL}/products`)
-            const productsData = await productsRes.json()
-            const productList = Array.isArray(productsData) ? productsData : (productsData.products || [])
-            setProducts(productList)
+            // Run all 6 admin dashboard API calls in parallel for faster loads
+            const [
+                productsRes,
+                ordersRes,
+                usersRes,
+                statsRes,
+                settingsRes,
+                contactRes,
+            ] = await Promise.allSettled([
+                fetch(`${API_URL}/products`),
+                fetch(`${API_URL}/orders`, { headers: authHeaders }),
+                fetch(`${API_URL}/admin/users`, { headers: authHeaders }),
+                fetch(`${API_URL}/orders/stats/summary`, { headers: authHeaders }),
+                fetch(`${API_URL}/admin/settings`, { headers: authHeaders }),
+                fetch(`${API_URL}/contact`, { headers: authHeaders }),
+            ])
 
-            // Fetch orders
-            const ordersRes = await fetch(`${API_URL}/orders`, {
-                headers: { Authorization: `Bearer ${token}` }
-            })
-            if (ordersRes.ok) {
-                const ordersData = await ordersRes.json()
+            if (productsRes.status === 'fulfilled' && productsRes.value.ok) {
+                const productsData = await productsRes.value.json()
+                const productList = Array.isArray(productsData) ? productsData : (productsData.products || [])
+                setProducts(productList)
+            }
+
+            if (ordersRes.status === 'fulfilled' && ordersRes.value.ok) {
+                const ordersData = await ordersRes.value.json()
                 setOrders(ordersData)
             }
 
-            // Fetch users
-            const usersRes = await fetch(`${API_URL}/admin/users`, {
-                headers: { Authorization: `Bearer ${token}` }
-            })
-            if (usersRes.ok) {
-                const usersData = await usersRes.json()
+            if (usersRes.status === 'fulfilled' && usersRes.value.ok) {
+                const usersData = await usersRes.value.json()
                 setUsers(usersData.users || [])
             }
 
-            // Fetch stats
-            const statsRes = await fetch(`${API_URL}/orders/stats/summary`, {
-                headers: { Authorization: `Bearer ${token}` }
-            })
-            if (statsRes.ok) {
-                const statsData = await statsRes.json()
+            if (statsRes.status === 'fulfilled' && statsRes.value.ok) {
+                const statsData = await statsRes.value.json()
                 setStats(statsData)
-                // Update chart data with real revenue data
                 if (statsData.chartData && statsData.chartData.length > 0) {
                     setRevenueChartData(statsData.chartData)
                 }
             }
 
-            // Fetch site settings
-            const settingsRes = await fetch(`${API_URL}/admin/settings`, {
-                headers: { Authorization: `Bearer ${token}` }
-            })
-            if (settingsRes.ok) {
-                const settingsData = await settingsRes.json()
+            if (settingsRes.status === 'fulfilled' && settingsRes.value.ok) {
+                const settingsData = await settingsRes.value.json()
                 setSiteSettings(settingsData)
                 setSettingsForm(settingsData)
             }
 
-            // Fetch customer support inquiries
-            const contactRes = await fetch(`${API_URL}/contact`, {
-                headers: { Authorization: `Bearer ${token}` }
-            })
-            if (contactRes.ok) {
-                const contactData = await contactRes.json()
+            if (contactRes.status === 'fulfilled' && contactRes.value.ok) {
+                const contactData = await contactRes.value.json()
                 const list = Array.isArray(contactData) ? contactData : (contactData.messages || contactData.inquiries || [])
                 setContactMessages(list)
             }

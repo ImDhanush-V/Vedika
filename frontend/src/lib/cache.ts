@@ -68,22 +68,46 @@ export const CLIENT_TTL = {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// fetchWithCache — wraps fetch, serves stale from cache during revalidation
+// fetchWithCache — wraps fetch, caches responses AND deduplicates in-flight
+// requests so multiple components requesting the same URL share one call.
 // ─────────────────────────────────────────────────────────────────────────────
+const inflightRequests = new Map<string, Promise<unknown>>();
+
 export async function fetchWithCache<T>(
     url:     string,
     ttlMs:   number = CLIENT_TTL.SHORT,
     options?: RequestInit,
 ): Promise<T> {
-    const cached = apiCache.get<T>(url);
-    if (cached !== null) return cached;
+    const method = (options?.method || 'GET').toUpperCase();
+    const isCacheable = method === 'GET' && !options?.body;
 
-    const res = await fetch(url, options);
-    if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+    if (isCacheable) {
+        const cached = apiCache.get<T>(url);
+        if (cached !== null) return cached;
 
-    const data: T = await res.json();
-    apiCache.set(url, data, ttlMs);
-    return data;
+        const existing = inflightRequests.get(url) as Promise<T> | undefined;
+        if (existing) return existing;
+    }
+
+    const requestPromise = (async () => {
+        const res = await fetch(url, options);
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+
+        const data: T = await res.json();
+        if (isCacheable) {
+            apiCache.set(url, data, ttlMs);
+        }
+        return data;
+    })();
+
+    if (isCacheable) {
+        inflightRequests.set(url, requestPromise);
+        requestPromise.finally(() => {
+            inflightRequests.delete(url);
+        });
+    }
+
+    return requestPromise;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

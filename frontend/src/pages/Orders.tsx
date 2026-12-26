@@ -21,6 +21,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useAuth } from '@/context/AuthContext';
 import { API_URL } from '@/config/api';
 import { ConfirmationModal, Toast } from '@/components/ui/ConfirmationModal';
+import { ErrorState } from '@/components/ui/ErrorState';
 import ShipmentTracker from '@/components/ShipmentTracker';
 import PaymentTimeline from '@/components/PaymentTimeline';
 
@@ -172,6 +173,7 @@ export default function Orders() {
     const { token, isAuthenticated } = useAuth();
     const [orders, setOrders] = useState<Order[]>([]);
     const [loading, setLoading] = useState(true);
+    const [ordersError, setOrdersError] = useState<string | null>(null);
     const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
 
     // Guest order tracking state
@@ -236,6 +238,26 @@ export default function Orders() {
         }
     }, []);
 
+    const fetchOrders = useCallback(async () => {
+        if (!token) return;
+        setOrdersError(null);
+        try {
+            const response = await fetch(`${API_URL}/orders/my-orders`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data?.message || 'Unable to load your orders.');
+            }
+            setOrders(data);
+        } catch (error) {
+            console.error('Failed to fetch orders:', error);
+            setOrdersError(error instanceof Error ? error.message : 'Unable to load your orders right now.');
+        } finally {
+            setLoading(false);
+        }
+    }, [token]);
+
     useEffect(() => {
         if (!isAuthenticated) {
             setLoading(false);
@@ -248,22 +270,6 @@ export default function Orders() {
             }
             return;
         }
-
-        const fetchOrders = async () => {
-            try {
-                const response = await fetch(`${API_URL}/orders/my-orders`, {
-                    headers: { Authorization: `Bearer ${token}` },
-                });
-                const data = await response.json();
-                if (response.ok) {
-                    setOrders(data);
-                }
-            } catch (error) {
-                console.error('Failed to fetch orders:', error);
-            } finally {
-                setLoading(false);
-            }
-        };
 
         fetchOrders();
 
@@ -278,7 +284,7 @@ export default function Orders() {
         }, 30000); // 30 seconds
 
         return () => clearInterval(pollInterval);
-    }, [isAuthenticated, token, searchParams, handleTrackGuestOrder]);
+    }, [isAuthenticated, fetchOrders, searchParams, location.state, handleTrackGuestOrder]);
 
     const toggleOrderExpand = (orderId: string) => {
         setExpandedOrder(expandedOrder === orderId ? null : orderId);
@@ -577,6 +583,15 @@ export default function Orders() {
                         <div className="w-12 h-12 border-4 border-amber-200 dark:border-amber-900/50 border-t-amber-600 dark:border-t-amber-500 rounded-full animate-spin mx-auto mb-4"></div>
                         <p className="text-black/60 dark:text-white/60">Loading your orders...</p>
                     </div>
+                ) : ordersError ? (
+                    <ErrorState
+                        title="Could not load orders"
+                        message={ordersError}
+                        onRetry={() => {
+                            setLoading(true);
+                            fetchOrders();
+                        }}
+                    />
                 ) : orders.length === 0 ? (
                     <Card className="border-amber-200/60 dark:border-amber-900/30 rounded-2xl bg-white dark:bg-gray-900">
                         <CardContent className="p-12 text-center">
@@ -598,7 +613,7 @@ export default function Orders() {
                         {orders.map((order) => (
                             <Card
                                 key={order._id}
-                                className="border-amber-200/60 dark:border-amber-900/30 rounded-2xl overflow-hidden bg-white dark:bg-gray-900"
+                                className="cv-auto border-amber-200/60 dark:border-amber-900/30 rounded-2xl overflow-hidden bg-white dark:bg-gray-900"
                             >
                                 {/* Order Header - Always Visible */}
                                 <div

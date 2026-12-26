@@ -1,6 +1,6 @@
 import { Suspense, lazy, memo } from 'react'
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { motion, MotionConfig } from 'framer-motion'
 import { Navbar } from './components/Navbar'
 import { Footer } from './components/Footer'
 import { CartDrawer } from './components/CartDrawer'
@@ -96,9 +96,12 @@ const PublicLayout = memo(function PublicLayout() {
   const location = useLocation()
   return (
     <div className="min-h-screen bg-[#FAF5EE] dark:bg-[#12100E] text-[#191614] dark:text-[#FAF5EE] overflow-x-clip transition-colors duration-300">
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
       <Navbar />
       <CartDrawer />
-      <main>
+      <main id="main-content" tabIndex={-1} className="focus:outline-none">
         <motion.div
           key={location.pathname}
           initial={{ opacity: 0, y: 6 }}
@@ -119,6 +122,7 @@ if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
 
 function App() {
   return (
+    <MotionConfig reducedMotion="user">
     <ThemeProvider>
       <AuthProvider>
         <CartProvider>
@@ -164,6 +168,7 @@ function App() {
         </CartProvider>
       </AuthProvider>
     </ThemeProvider>
+    </MotionConfig>
   )
 }
 

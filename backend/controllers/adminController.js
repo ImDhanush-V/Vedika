@@ -714,11 +714,12 @@ export const adminForgotPassword = async (req, res) => {
             return res.status(400).json({ message: 'No recovery email configured for this admin account.' });
         }
 
-        // Generate reset token
+        // Generate reset token (store SHA-256 hash in DB, email raw token)
         const resetToken = crypto.randomBytes(32).toString('hex');
+        const resetTokenHash = crypto.createHash('sha256').update(resetToken).digest('hex');
         const resetTokenExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
 
-        admin.resetPasswordToken = resetToken;
+        admin.resetPasswordToken = resetTokenHash;
         admin.resetPasswordExpires = resetTokenExpires;
         await admin.save();
 
@@ -761,9 +762,10 @@ export const adminResetPassword = async (req, res) => {
             });
         }
 
-        // Find admin with valid reset token
+        // Find admin with valid hashed reset token
+        const tokenHash = crypto.createHash('sha256').update(String(token || '')).digest('hex');
         const admin = await Admin.findOne({
-            resetPasswordToken: token,
+            resetPasswordToken: tokenHash,
             resetPasswordExpires: { $gt: new Date() }
         }).select('+passwordHistory +password');
 
@@ -806,13 +808,25 @@ export const adminResetPassword = async (req, res) => {
             admin.passwordHistory = admin.passwordHistory.slice(-5);
         }
 
-        // Hash new password and save
+        // Atomically consume reset token so concurrent/replayed requests cannot reuse it
+        const consumed = await dbQuery(
+            `UPDATE admins
+             SET reset_password_token = NULL, reset_password_expires = NULL
+             WHERE id = $1 AND reset_password_token = $2 AND reset_password_expires > NOW()
+             RETURNING id`,
+            [admin._id || admin.id, tokenHash]
+        );
+        if (!consumed.rows || consumed.rows.length === 0) {
+            return res.status(400).json({ message: 'Reset link has already been used or expired' });
+        }
+
+        // Hash new password and save (use null so pgModel clears SQL columns)
         const hashedPassword = await bcrypt.hash(password, 12);
         admin.password = hashedPassword;
-        admin.resetPasswordToken = undefined;
-        admin.resetPasswordExpires = undefined;
+        admin.resetPasswordToken = null;
+        admin.resetPasswordExpires = null;
         admin.failedLoginAttempts = 0;
-        admin.lockUntil = undefined;
+        admin.lockUntil = null;
         admin.passwordChangedAt = new Date();
         await admin.save();
 

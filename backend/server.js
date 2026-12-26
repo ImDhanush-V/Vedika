@@ -12,6 +12,7 @@ import { getCacheBackendStatus } from "./config/cache.js";
 import { observabilityMiddleware, getMetricsSnapshot } from "./middleware/observability.js";
 import { authMiddleware } from "./middleware/auth.js";
 import { requireRole } from "./middleware/rbac.js";
+import { createCsrfProtection } from "./middleware/csrf.js";
 import productRoutes from "./routes/productRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
@@ -108,17 +109,40 @@ app.use(
 // SECURITY MIDDLEWARE (Applied before routes)
 // =============================================================================
 
+// Force HTTPS in production behind reverse proxy (Render / Cloudflare)
+app.set("trust proxy", 1);
+app.use((req, res, next) => {
+  if (
+    process.env.NODE_ENV === "production" &&
+    req.path !== "/api/health" &&
+    req.headers["x-forwarded-proto"] === "http"
+  ) {
+    return res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
+  }
+  next();
+});
+
 app.use(
   helmet({
-    contentSecurityPolicy: false,
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+        baseUri: ["'none'"],
+        formAction: ["'none'"],
+        upgradeInsecureRequests: [],
+      },
+    },
+    hsts: {
+      maxAge: 31536000,
+      includeSubDomains: true,
+      preload: true,
+    },
     crossOriginEmbedderPolicy: false,
     crossOriginResourcePolicy: { policy: "cross-origin" },
+    referrerPolicy: { policy: "strict-origin-when-cross-origin" },
   })
 );
-
-// Trust proxy for reverse proxies (Render, Railway, Vercel, Nginx, Cloudflare)
-// Required for correct IP detection behind load balancers
-app.set("trust proxy", 1);
 
 // =============================================================================
 // CDN & STATIC CACHE HEADERS — applied globally
@@ -205,6 +229,9 @@ app.use(express.urlencoded({ extended: true, limit: "15kb" }));
 
 // Global input sanitization - prevents NoSQL injection and XSS
 app.use(globalSanitizer);
+
+// CSRF protection for cookie-authenticated state-changing requests
+app.use(createCsrfProtection(allowedOrigins));
 
 // =============================================================================
 // RATE LIMITING

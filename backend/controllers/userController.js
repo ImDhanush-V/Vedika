@@ -1,4 +1,5 @@
 import User from '../models/User.js';
+import { query as dbQuery } from '../config/db.js';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { sendVerificationEmail, sendPasswordResetEmail, send2FAOTPEmail } from '../config/email.js';
@@ -912,11 +913,12 @@ export const forgotPassword = async (req, res) => {
             return res.status(404).json({ message: 'User not found' });
         }
 
-        // Generate reset token
+        // Generate reset token (store SHA-256 hash in DB, email raw token)
         const resetToken = crypto.randomBytes(32).toString('hex');
+        const resetTokenHash = crypto.createHash('sha256').update(resetToken).digest('hex');
         const resetTokenExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
 
-        user.resetPasswordToken = resetToken;
+        user.resetPasswordToken = resetTokenHash;
         user.resetPasswordExpires = resetTokenExpires;
         await user.save();
 
@@ -951,8 +953,9 @@ export const resetPassword = async (req, res) => {
             });
         }
 
+        const tokenHash = crypto.createHash('sha256').update(String(token || '')).digest('hex');
         const user = await User.findOne({
-            resetPasswordToken: token,
+            resetPasswordToken: tokenHash,
             resetPasswordExpires: { $gt: new Date() },
         }).select('+passwordHistory +password');
 
@@ -969,12 +972,24 @@ export const resetPassword = async (req, res) => {
             });
         }
 
+        // Atomically consume reset token so concurrent/replayed requests cannot reuse it
+        const consumed = await dbQuery(
+            `UPDATE users
+             SET reset_password_token = NULL, reset_password_expires = NULL
+             WHERE id = $1 AND reset_password_token = $2 AND reset_password_expires > NOW()
+             RETURNING id`,
+            [user._id || user.id, tokenHash]
+        );
+        if (!consumed.rows || consumed.rows.length === 0) {
+            return res.status(400).json({ message: 'Reset link has already been used or expired' });
+        }
+
         user.password = password;
-        user.resetPasswordToken = undefined;
-        user.resetPasswordExpires = undefined;
+        user.resetPasswordToken = null;
+        user.resetPasswordExpires = null;
         // Reset any account lockout
         user.failedLoginAttempts = 0;
-        user.lockUntil = undefined;
+        user.lockUntil = null;
         await user.save();
 
         res.json({ message: 'Password reset successful. You can now log in with your new password.' });

@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { SlidersHorizontal, Search, X, Eye, ChevronDown, Bell, Heart, ShoppingBag, Check, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { API_URL } from '@/config/api';
 import { useWishlist } from '@/context/WishlistContext';
 import { useCart } from '@/context/CartContext';
@@ -38,6 +39,7 @@ export default function Collections() {
     const [searchParams, setSearchParams] = useSearchParams();
     const [products, setProducts] = useState<ExtendedProduct[]>(vedikaProducts as ExtendedProduct[]);
     const [loading, setLoading] = useState(false);
+    const [fetchError, setFetchError] = useState<string | null>(null);
     const [selectedCategory, setSelectedCategory] = useState<string>('All');
     const [sortBy, setSortBy] = useState<'relevant' | 'price-low' | 'price-high'>('relevant');
     const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
@@ -62,33 +64,36 @@ export default function Collections() {
         }
     }, [searchParams]);
 
-    useEffect(() => {
-        const fetchProducts = async () => {
-            setLoading(true);
-            try {
-                // Short 15s client cache so Admin product/price updates appear quickly
-                const data = await fetchWithCache<{ products?: Product[] } | Product[]>(
-                    `${API_URL}/products`,
-                    15 * 1000,
-                );
-                const productList = Array.isArray(data) ? data : (data.products || []);
-                if (productList.length > 0) {
-                    const productsWithPrices = productList.map((p: Product) => ({
-                        ...p,
-                        originalPrice: Math.round(p.price * 1.6),
-                    }));
-                    setProducts(productsWithPrices);
-                    return;
-                }
-                setProducts(vedikaProducts as ExtendedProduct[]);
-            } catch {
-                setProducts(vedikaProducts as ExtendedProduct[]);
-            } finally {
-                setLoading(false);
+    const fetchProducts = useCallback(async () => {
+        setLoading(true);
+        setFetchError(null);
+        try {
+            // Short 15s client cache + in-flight deduplication so Admin updates appear quickly
+            const data = await fetchWithCache<{ products?: Product[] } | Product[]>(
+                `${API_URL}/products`,
+                15 * 1000,
+            );
+            const productList = Array.isArray(data) ? data : (data.products || []);
+            if (productList.length > 0) {
+                const productsWithPrices = productList.map((p: Product) => ({
+                    ...p,
+                    originalPrice: Math.round(p.price * 1.6),
+                }));
+                setProducts(productsWithPrices);
+                return;
             }
-        };
-        fetchProducts();
+            setProducts(vedikaProducts as ExtendedProduct[]);
+        } catch {
+            setFetchError('Could not reach live catalog — showing offline preview.');
+            setProducts(vedikaProducts as ExtendedProduct[]);
+        } finally {
+            setLoading(false);
+        }
     }, []);
+
+    useEffect(() => {
+        fetchProducts();
+    }, [fetchProducts]);
 
     const categories = ['All', 'Hair Care', 'Skin Care'];
 
@@ -271,6 +276,15 @@ export default function Collections() {
                     </div>
                 </div>
 
+                {/* Error banner with retry when live API fails */}
+                {fetchError && (
+                    <ErrorState
+                        compact
+                        message={fetchError}
+                        onRetry={fetchProducts}
+                    />
+                )}
+
                 {/* Products Grid */}
                 {loading ? (
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
@@ -319,7 +333,7 @@ export default function Collections() {
                             return (
                                 <div
                                     key={product._id || product.id}
-                                    className={`group bg-white dark:bg-[#1A1715] rounded-2xl border overflow-hidden flex flex-col justify-between transition-all duration-300 ${isOutOfStock
+                                    className={`cv-auto group bg-white dark:bg-[#1A1715] rounded-2xl border overflow-hidden flex flex-col justify-between transition-all duration-300 ${isOutOfStock
                                         ? 'border-gray-200 dark:border-gray-800 opacity-80'
                                         : 'border-[#EBE2D3] dark:border-gray-800/80 hover:border-[#C69745]/60 dark:hover:border-[#C69745]/50 hover:shadow-xl'
                                         }`}

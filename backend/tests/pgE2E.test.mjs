@@ -61,6 +61,8 @@ const { seedDatabase } = await import('../seedProducts.js');
 await seedDatabase();
 
 // Mount full Express app routes
+const { default: helmet } = await import('helmet');
+const { createCsrfProtection } = await import('../middleware/csrf.js');
 const { globalSanitizer } = await import('../middleware/validation.js');
 const productRoutes = (await import('../routes/productRoutes.js')).default;
 const userRoutes = (await import('../routes/userRoutes.js')).default;
@@ -75,6 +77,18 @@ const ecommerceRoutes = (await import('../routes/ecommerceRoutes.js')).default;
 const contactRoutes = (await import('../routes/contactRoutes.js')).default;
 
 const app = express();
+app.use(helmet({
+    contentSecurityPolicy: {
+        directives: {
+            defaultSrc: ["'none'"],
+            frameAncestors: ["'none'"],
+            baseUri: ["'none'"],
+            formAction: ["'none'"],
+            upgradeInsecureRequests: [],
+        },
+    },
+    hsts: { maxAge: 31536000, includeSubDomains: true, preload: true },
+}));
 app.use(express.json({
     limit: '15kb',
     verify: (req, res, buf) => {
@@ -82,6 +96,8 @@ app.use(express.json({
     },
 }));
 app.use(globalSanitizer);
+app.use(createCsrfProtection(['https://vedika.skinn.workers.dev']));
+app.get('/api/health', (req, res) => res.json({ status: 'OK' }));
 app.use('/api/products', productRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/orders', orderRoutes);
@@ -469,6 +485,45 @@ try {
     await new Promise((r) => setTimeout(r, 50));
     assert.equal(ran, true, 'Background job queue must execute enqueued job');
     assert.ok(getQueueStats().completed >= 1);
+
+    // 13. Security headers (CSP + HSTS preload), CSRF cookie guard & single-use reset tokens
+    const secHealth = await fetch(`${base}/api/health`);
+    assert.ok(secHealth.headers.get('content-security-policy'), 'CSP header must be present');
+    assert.ok(
+        (secHealth.headers.get('strict-transport-security') || '').includes('preload'),
+        'HSTS header with preload must be present'
+    );
+
+    const csrfBlocked = await fetch(`${base}/api/orders`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Cookie: `vedika_user_token=fake-cookie-token`,
+            Origin: 'https://evil-attacker.example',
+        },
+        body: JSON.stringify({}),
+    });
+    assert.equal(csrfBlocked.status, 403, 'Cross-origin cookie POST must be blocked by CSRF protection');
+
+    // Atomic single-use password reset token test (hashed in DB, consumed on first use)
+    const { default: cryptoMod } = await import('crypto');
+    const { default: UserModel } = await import('../models/User.js');
+    const rawReset = cryptoMod.randomBytes(32).toString('hex');
+    const hashReset = cryptoMod.createHash('sha256').update(rawReset).digest('hex');
+    await UserModel.findByIdAndUpdate(signup.body.user._id || signup.body.user.id, {
+        resetPasswordToken: hashReset,
+        resetPasswordExpires: new Date(Date.now() + 60 * 60 * 1000),
+    });
+    const reset1 = await jsonFetch(`/api/users/reset-password/${rawReset}`, {
+        method: 'POST',
+        body: JSON.stringify({ password: 'NewStrong@Pass2026!' }),
+    });
+    assert.equal(reset1.status, 200, 'First use of valid reset token must succeed');
+    const reset2 = await jsonFetch(`/api/users/reset-password/${rawReset}`, {
+        method: 'POST',
+        body: JSON.stringify({ password: 'AnotherStrong@Pass2027!' }),
+    });
+    assert.equal(reset2.status, 400, 'Replayed reset token must be rejected as already used');
 
     console.log('ALL POSTGRESQL E2E & SECURITY TESTS PASSED!');
 } finally {
