@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Mail, Lock, User as UserIcon, AlertCircle, Loader2, CheckCircle } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Mail, Lock, User as UserIcon, AlertCircle, Loader2, CheckCircle, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { API_URL } from '@/config/api';
+import { CustomerAuthShell } from '@/components/auth/CustomerAuthShell';
 
 export default function Signup() {
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState(false);
     const [successMessage, setSuccessMessage] = useState('');
@@ -27,7 +28,6 @@ export default function Signup() {
             return;
         }
 
-        // Validate password strength to match backend requirements
         if (password.length < 8) {
             setError('Password must be at least 8 characters long');
             setLoading(false);
@@ -53,7 +53,6 @@ export default function Signup() {
             const data = await response.json();
 
             if (!response.ok) {
-                // Handle validation errors from backend
                 if (data.errors && Array.isArray(data.errors)) {
                     const errorMessages = data.errors.map((err: { message: string }) => err.message).join('. ');
                     throw new Error(errorMessages);
@@ -75,131 +74,171 @@ export default function Signup() {
         }
     };
 
+    const inputClasses =
+        'w-full rounded-xl border border-[#E5D8C3] dark:border-white/15 bg-[#FAF5EE]/60 dark:bg-[#12100E] py-3 pl-10 pr-4 text-sm text-[#191614] dark:text-white placeholder:text-[#8C7B6B] transition-all focus:border-[#C69745] focus:bg-white dark:focus:bg-[#151210] focus:outline-none focus:ring-2 focus:ring-[#C69745]/25';
+
     return (
-        <div className="min-h-screen bg-gradient-to-br from-amber-50 via-white to-amber-50/30 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950 flex items-center justify-center p-4 transition-colors duration-300">
-            <Card className="w-full max-w-md p-8 shadow-xl bg-white dark:bg-gray-900 border-amber-100 dark:border-amber-900/30">
-                <div className="text-center mb-8">
-                    <h1 className="text-3xl font-bold text-black dark:text-white mb-2">Create Account</h1>
-                    <p className="text-black/60 dark:text-white/60">Sign up for Vedika Ayurveda</p>
+        <CustomerAuthShell
+            eyebrow="Join Vedika"
+            title="Create Account"
+            subtitle="Start your Ayurvedic ritual with order tracking, saved addresses & wishlist sync."
+            backTo="/"
+            backLabel="Back to Store"
+            imageSrc="/images/1000078466.jpg"
+            imageWebp="/images/1000078466.webp"
+            imageAlt="VEDIKA Herbal Care Collection"
+            panelHeadline="Begin your journey to timeless botanical glow."
+            panelCaption="Cold-pressed oils, saffron-infused gels, and handcrafted formulations inspired by classic Vedic rituals."
+            footer={
+                <p className="text-xs text-[#5C4E42] dark:text-white/55">
+                    Prefer to check out without an account?{' '}
+                    <Link to="/collections" className="font-medium underline underline-offset-2 hover:text-[#87322A] dark:hover:text-[#E2BE74]">
+                        Continue as Guest
+                    </Link>
+                </p>
+            }
+        >
+            {error && (
+                <div
+                    role="alert"
+                    className="mb-5 flex items-start gap-3 rounded-xl border border-[#87322A]/25 bg-[#87322A]/5 dark:bg-[#87322A]/15 p-3.5 text-sm text-[#5A1E18] dark:text-[#F6D5D1]"
+                >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#87322A] dark:text-[#F2A69E]" />
+                    <span>{error}</span>
+                </div>
+            )}
+
+            {success && (
+                <div className="mb-5 flex items-start gap-3 rounded-xl border border-emerald-600/25 bg-emerald-50 dark:bg-emerald-900/20 p-3.5 text-sm text-emerald-900 dark:text-emerald-200">
+                    <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    <div>
+                        <p className="font-semibold">Registration successful!</p>
+                        <p className="mt-0.5">{successMessage || 'Redirecting to login...'}</p>
+                    </div>
+                </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                    <label htmlFor="signup-name" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-[#5C4E42] dark:text-white/75">
+                        Full Name
+                    </label>
+                    <div className="relative group">
+                        <UserIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A6118]/70 group-focus-within:text-[#87322A]" />
+                        <input
+                            id="signup-name"
+                            type="text"
+                            autoComplete="name"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            className={inputClasses}
+                            placeholder="Your full name"
+                            required
+                        />
+                    </div>
                 </div>
 
-                {error && (
-                    <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900/30 rounded-lg flex items-start gap-3">
-                        <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
-                        <p className="text-sm text-red-800 dark:text-red-300">{error}</p>
+                <div>
+                    <label htmlFor="signup-email" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-[#5C4E42] dark:text-white/75">
+                        Email Address
+                    </label>
+                    <div className="relative group">
+                        <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A6118]/70 group-focus-within:text-[#87322A]" />
+                        <input
+                            id="signup-email"
+                            type="email"
+                            autoComplete="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            className={inputClasses}
+                            placeholder="you@example.com"
+                            required
+                        />
                     </div>
-                )}
+                </div>
 
-                {success && (
-                    <div className="mb-6 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-900/30 rounded-lg flex items-start gap-3">
-                        <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
-                        <div className="text-sm text-green-800 dark:text-green-300">
-                            <p className="font-medium">Registration successful!</p>
-                            <p className="mt-1">{successMessage || 'Redirecting to login...'}</p>
-                        </div>
-                    </div>
-                )}
-
-                <form onSubmit={handleSubmit} className="space-y-5">
-                    <div>
-                        <label className="block text-sm font-medium text-black/80 dark:text-white/80 mb-2">
-                            Full Name
-                        </label>
-                        <div className="relative">
-                            <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-black/40 dark:text-white/40" />
-                            <input
-                                type="text"
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                className="w-full pl-10 pr-4 py-3 border border-black/20 dark:border-white/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white dark:bg-gray-800 text-black dark:text-white"
-                                placeholder="John Doe"
-                                required
-                            />
-                        </div>
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-medium text-black/80 dark:text-white/80 mb-2">
-                            Email
-                        </label>
-                        <div className="relative">
-                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-black/40 dark:text-white/40" />
-                            <input
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                className="w-full pl-10 pr-4 py-3 border border-black/20 dark:border-white/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white dark:bg-gray-800 text-black dark:text-white"
-                                placeholder="you@example.com"
-                                required
-                            />
-                        </div>
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-medium text-black/80 dark:text-white/80 mb-2">
-                            Password
-                        </label>
-                        <div className="relative">
-                            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-black/40 dark:text-white/40" />
-                            <input
-                                type="password"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                className="w-full pl-10 pr-4 py-3 border border-black/20 dark:border-white/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white dark:bg-gray-800 text-black dark:text-white"
-                                placeholder="Min 8 chars, uppercase, lowercase, number & special char"
-                                required
-                            />
-                        </div>
-                        <p className="mt-1 text-xs text-black/50 dark:text-white/50">
-                            Must include uppercase, lowercase, number, and special character (@$!%*?&)
-                        </p>
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-medium text-black/80 dark:text-white/80 mb-2">
-                            Confirm Password
-                        </label>
-                        <div className="relative">
-                            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-black/40 dark:text-white/40" />
-                            <input
-                                type="password"
-                                value={confirmPassword}
-                                onChange={(e) => setConfirmPassword(e.target.value)}
-                                className="w-full pl-10 pr-4 py-3 border border-black/20 dark:border-white/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white dark:bg-gray-800 text-black dark:text-white"
-                                placeholder="Re-enter password"
-                                required
-                            />
-                        </div>
-                    </div>
-
-                    <Button
-                        type="submit"
-                        className="w-full bg-amber-600 hover:bg-amber-700 text-white py-6 text-base font-medium"
-                        disabled={loading || success}
-                    >
-                        {loading ? (
-                            <>
-                                <Loader2 className="h-5 w-5 animate-spin mr-2" />
-                                Creating account...
-                            </>
-                        ) : (
-                            'Sign Up'
-                        )}
-                    </Button>
-                </form>
-
-                <div className="mt-6 text-center">
-                    <p className="text-sm text-black/60 dark:text-white/60">
-                        Already have an account?{' '}
-                        <Link
-                            to="/login"
-                            className="text-amber-600 dark:text-amber-500 hover:text-amber-700 dark:hover:text-amber-400 font-medium"
+                <div>
+                    <label htmlFor="signup-password" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-[#5C4E42] dark:text-white/75">
+                        Password
+                    </label>
+                    <div className="relative group">
+                        <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A6118]/70 group-focus-within:text-[#87322A]" />
+                        <input
+                            id="signup-password"
+                            type={showPassword ? 'text' : 'password'}
+                            autoComplete="new-password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            className={`${inputClasses} pr-11`}
+                            placeholder="Create a strong password"
+                            required
+                        />
+                        <button
+                            type="button"
+                            aria-label={showPassword ? 'Hide password' : 'Show password'}
+                            onClick={() => setShowPassword(!showPassword)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#8C7B6B] hover:text-[#191614] dark:hover:text-white transition-colors"
                         >
-                            Login
-                        </Link>
+                            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                    </div>
+                    <p className="mt-1.5 text-[11px] text-[#5C4E42] dark:text-white/55">
+                        Min 8 characters with uppercase, lowercase, number &amp; special char (@$!%*?&amp;)
                     </p>
                 </div>
-            </Card>
-        </div>
+
+                <div>
+                    <label htmlFor="signup-confirm-password" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-[#5C4E42] dark:text-white/75">
+                        Confirm Password
+                    </label>
+                    <div className="relative group">
+                        <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A6118]/70 group-focus-within:text-[#87322A]" />
+                        <input
+                            id="signup-confirm-password"
+                            type={showConfirmPassword ? 'text' : 'password'}
+                            autoComplete="new-password"
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            className={`${inputClasses} pr-11`}
+                            placeholder="Re-enter your password"
+                            required
+                        />
+                        <button
+                            type="button"
+                            aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#8C7B6B] hover:text-[#191614] dark:hover:text-white transition-colors"
+                        >
+                            {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                    </div>
+                </div>
+
+                <button
+                    type="submit"
+                    disabled={loading || success}
+                    className="mt-1 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#87322A] py-3.5 text-sm font-semibold tracking-wide text-[#FAF5EE] shadow-[0_8px_24px_rgba(135,50,42,0.28)] transition-all duration-150 hover:bg-[#6E251E] active:scale-[0.98] disabled:opacity-60"
+                >
+                    {loading ? (
+                        <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Creating account...
+                        </>
+                    ) : (
+                        <>
+                            Create Account
+                            <ArrowRight className="h-4 w-4" />
+                        </>
+                    )}
+                </button>
+            </form>
+
+            <div className="mt-6 border-t border-[#E5D8C3]/80 dark:border-white/10 pt-5 text-center text-sm text-[#5C4E42] dark:text-white/65">
+                Already have an account?{' '}
+                <Link to="/login" className="font-semibold text-[#87322A] dark:text-[#E2BE74] hover:underline">
+                    Sign in
+                </Link>
+            </div>
+        </CustomerAuthShell>
     );
 }
