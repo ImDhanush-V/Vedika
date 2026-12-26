@@ -19,7 +19,7 @@ export default function AdminResetPassword() {
 
     useEffect(() => {
         if (!token) {
-            setError('Invalid or missing reset token. Please request a new password reset link.');
+            setError('This link is no longer valid. Please request a new reset link.');
         }
     }, [token]);
 

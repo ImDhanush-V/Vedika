@@ -38,7 +38,7 @@ export const AdminLogin = () => {
                 setError(data.message || 'Login failed')
             }
         } catch {
-            setError('Connection error. Please make sure the server is running.')
+            setError('Unable to sign in right now. Please check your connection and try again.')
         } finally {
             setLoading(false)
         }
@@ -82,7 +82,7 @@ export const AdminLogin = () => {
                                 VEDIKA
                             </p>
                             <p className="text-[11px] uppercase tracking-[0.26em] text-[#E2BE74]">
-                                Command Studio
+                                Store Management
                             </p>
                         </div>
                     </Link>
@@ -104,21 +104,21 @@ export const AdminLogin = () => {
                             Manage rituals, orders &amp; customers in real time.
                         </h2>
                         <p className="mt-4 text-sm leading-relaxed text-[#FAF5EE]/75">
-                            Verify UPI payments, update catalog pricing, track shipments, and respond to support inquiries — all from one encrypted workspace.
+                            Manage orders, update your collection, follow deliveries, and care for every Vedika customer from one calm workspace.
                         </p>
 
                         <div className="mt-8 grid grid-cols-3 gap-4 border-t border-[#C69745]/25 pt-6">
                             <div>
-                                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E2BE74]">RBAC</p>
-                                <p className="mt-1 text-xs text-[#FAF5EE]/70">Role-protected routes</p>
+                                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E2BE74]">Curated</p>
+                                <p className="mt-1 text-xs text-[#FAF5EE]/70">Ayurvedic essentials</p>
                             </div>
                             <div>
-                                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E2BE74]">Live</p>
-                                <p className="mt-1 text-xs text-[#FAF5EE]/70">15s order auto-sync</p>
+                                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E2BE74]">Rituals</p>
+                                <p className="mt-1 text-xs text-[#FAF5EE]/70">Hair, skin &amp; wellness</p>
                             </div>
                             <div>
-                                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E2BE74]">Secure</p>
-                                <p className="mt-1 text-xs text-[#FAF5EE]/70">HttpOnly &amp; CSRF guard</p>
+                                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E2BE74]">Care</p>
+                                <p className="mt-1 text-xs text-[#FAF5EE]/70">Orders in one place</p>
                             </div>
                         </div>
                     </motion.div>
@@ -308,7 +308,7 @@ export const AdminLogin = () => {
                 </motion.div>
 
                 <div className="text-center text-[11px] text-[#8C7B6B]">
-                    VEDIKA Ayurveda Command Studio • Protected Session
+                    VEDIKA Ayurveda • Private Store Portal
                 </div>
             </div>
         </div>

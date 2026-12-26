@@ -19,7 +19,7 @@ export default function ResetPassword() {
 
     useEffect(() => {
         if (!token) {
-            setError('Invalid or missing reset token. Please request a new password reset link.');
+            setError('This link is no longer valid. Please request a new reset link.');
         }
     }, [token]);
 
@@ -62,7 +62,7 @@ export default function ResetPassword() {
                 setError(data.message || 'Something went wrong. Please try again.');
             }
         } catch {
-            setError('Network error. Please check your connection and try again.');
+            setError("We couldn't update your password right now. Please try again in a moment.");
         } finally {
             setLoading(false);
         }
@@ -86,7 +86,7 @@ export default function ResetPassword() {
                         <CheckCircle className="h-7 w-7 text-emerald-600 dark:text-emerald-400" />
                     </div>
                     <p className="text-sm text-[#5C4E42] dark:text-white/75 leading-relaxed">
-                        This reset link has now been permanently closed. You can sign in using your new password.
+                        You&apos;re all set. Sign in with your new password to continue exploring Vedika.
                     </p>
                     <button
                         type="button"
@@ -118,7 +118,7 @@ export default function ResetPassword() {
                         <AlertCircle className="h-7 w-7 text-[#87322A] dark:text-[#F2A69E]" />
                     </div>
                     <p className="text-sm text-[#5C4E42] dark:text-white/75">
-                        For your security, each reset link works only once. Please request a fresh one below.
+                        Please request a fresh password reset link below.
                     </p>
                     <Link
                         to="/forgot-password"
@@ -140,7 +140,7 @@ export default function ResetPassword() {
             imageWebp="/images/1000078476.webp"
             imageAlt="VEDIKA Ayurveda"
             panelHeadline="A fresh start for your Vedika account."
-            panelCaption="We enforce strong passwords and block reuse of your last 5 passwords to keep your account protected."
+            panelCaption="Choose a fresh password you haven't used before to keep your favourites and orders private."
         >
             {error && (
                 <div
@@ -180,7 +180,7 @@ export default function ResetPassword() {
                         </button>
                     </div>
                     <p className="mt-1.5 text-[11px] text-[#5C4E42] dark:text-white/55">
-                        Min 8 characters with uppercase, lowercase, number &amp; special char (@$!%*?&amp;)
+                        At least 8 characters with a capital letter, number &amp; symbol.
                     </p>
                 </div>
 

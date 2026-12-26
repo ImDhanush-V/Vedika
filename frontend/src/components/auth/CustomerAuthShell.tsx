@@ -28,7 +28,7 @@ export function CustomerAuthShell({
     imageWebp = '/images/hero.webp',
     imageAlt = 'VEDIKA Luxury Ayurvedic Formulations',
     panelHeadline = 'Pure Ayurvedic care crafted for modern rituals.',
-    panelCaption = 'Create your account for saved addresses, faster checkout, wishlist sync, and live order tracking.',
+    panelCaption = 'Save your favourites, enjoy effortless checkout, and follow every ritual to your doorstep.',
     footer,
     children,
 }: CustomerAuthShellProps) {

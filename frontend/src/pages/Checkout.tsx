@@ -611,7 +611,7 @@ export default function Checkout() {
 
                     <div className="flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
                         <Lock className="w-3 h-3" />
-                        <span>256-Bit SSL Secured</span>
+                        <span>Safe &amp; Secure Checkout</span>
                     </div>
                 </div>
 
@@ -1157,7 +1157,7 @@ export default function Checkout() {
                                         <div className="mt-6 pt-4 border-t border-[#E8DCC8] dark:border-gray-800 space-y-2 text-[11px] text-[#191614]/60 dark:text-white/60">
                                             <div className="flex items-center gap-1.5">
                                                 <ShieldCheck className="h-3.5 w-3.5 text-[#87322A]" />
-                                                Encrypted Checkout • UPI, Cards & COD
+                                                Safe & Easy Checkout • UPI, Cards & COD
                                             </div>
                                             <div className="flex items-center gap-1.5">
                                                 <Truck className="h-3.5 w-3.5 text-amber-600" />

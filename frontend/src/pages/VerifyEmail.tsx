@@ -13,7 +13,7 @@ export default function VerifyEmail() {
         !token ? 'error' : 'loading'
     );
     const [message, setMessage] = useState(
-        !token ? 'Invalid verification link. No token provided.' : ''
+        !token ? 'This verification link is incomplete or expired.' : ''
     );
     const verificationAttempted = useRef(false);
 
@@ -45,7 +45,7 @@ export default function VerifyEmail() {
             } catch (err) {
                 console.error('Verification error:', err);
                 setStatus('error');
-                setMessage(err instanceof Error ? err.message : 'Network error. Please try again.');
+                setMessage(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
             }
         };
 

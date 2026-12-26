@@ -81,7 +81,7 @@ export default function Signup() {
         <CustomerAuthShell
             eyebrow="Join Vedika"
             title="Create Account"
-            subtitle="Start your Ayurvedic ritual with order tracking, saved addresses & wishlist sync."
+            subtitle="Save your favourite rituals, track deliveries, and enjoy effortless checkout."
             backTo="/"
             backLabel="Back to Store"
             imageSrc="/images/1000078466.jpg"
@@ -183,7 +183,7 @@ export default function Signup() {
                         </button>
                     </div>
                     <p className="mt-1.5 text-[11px] text-[#5C4E42] dark:text-white/55">
-                        Min 8 characters with uppercase, lowercase, number &amp; special char (@$!%*?&amp;)
+                        At least 8 characters with a capital letter, number &amp; symbol.
                     </p>
                 </div>
 

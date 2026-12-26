@@ -128,7 +128,7 @@ function SidebarContent({
                 VEDIKA
               </p>
               <p className="truncate text-[10px] uppercase tracking-[0.22em] text-[#C69745]">
-                Command Studio
+                Store Panel
               </p>
             </div>
           )}
@@ -448,7 +448,7 @@ export function AdminShell({
             {/* Live real-time pulse indicator */}
             <div
               className="hidden items-center gap-2 rounded-full border border-emerald-200/80 bg-emerald-50/90 px-3 py-1 text-[11px] font-medium text-emerald-800 sm:inline-flex"
-              title="Auto-syncing live PostgreSQL data every 15 seconds"
+              title="Live store updates"
             >
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />

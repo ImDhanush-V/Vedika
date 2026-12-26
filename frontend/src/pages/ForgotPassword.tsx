@@ -32,7 +32,7 @@ export default function ForgotPassword() {
                 setError(data.message || 'Something went wrong. Please try again.');
             }
         } catch {
-            setError('Network error. Please check your connection and try again.');
+            setError("We couldn't reach our store right now. Please try again in a moment.");
         } finally {
             setLoading(false);
         }
@@ -43,12 +43,12 @@ export default function ForgotPassword() {
             <CustomerAuthShell
                 eyebrow="Reset Link Sent"
                 title="Check Your Email"
-                subtitle="A single-use secure link is on its way to your inbox."
+                subtitle="A private reset link is on its way to your inbox."
                 imageSrc="/images/1000078468.jpg"
                 imageWebp="/images/1000078468.webp"
                 imageAlt="VEDIKA Ayurveda"
-                panelHeadline="Secure recovery, crafted for peace of mind."
-                panelCaption="Reset links are hashed, single-use, and expire automatically after 1 hour."
+                panelHeadline="Back to your rituals in moments."
+                panelCaption="Simple, private access back to your favourite Vedic essentials and saved orders."
             >
                 <div className="text-center">
                     <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-900/30">
@@ -89,12 +89,12 @@ export default function ForgotPassword() {
         <CustomerAuthShell
             eyebrow="Account Recovery"
             title="Forgot Password?"
-            subtitle="Enter your registered email and we'll send you a one-time reset link."
+            subtitle="Enter your email and we'll send you a link to set a new password."
             imageSrc="/images/1000078468.jpg"
             imageWebp="/images/1000078468.webp"
             imageAlt="VEDIKA Ayurveda"
             panelHeadline="We'll get you back to your ritual in moments."
-            panelCaption="Reset links are SHA-256 hashed, work once, and automatically expire after 1 hour for your safety."
+            panelCaption="We'll send a private link straight to your inbox so you can pick up where you left off."
         >
             {error && (
                 <div

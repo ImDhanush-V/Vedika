@@ -68,7 +68,7 @@ export function AdminSupportTab({ messages, onUpdated, onToast }: AdminSupportTa
         onToast(data.message || 'Failed to update inquiry status', 'error')
       }
     } catch {
-      onToast('Network error updating inquiry', 'error')
+      onToast('Could not update inquiry. Please try again.', 'error')
     } finally {
       setUpdatingId(null)
     }

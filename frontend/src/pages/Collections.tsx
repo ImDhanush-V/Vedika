@@ -86,7 +86,7 @@ export default function Collections() {
             }
             setProducts(vedikaProducts as ExtendedProduct[]);
         } catch {
-            setFetchError('Could not reach live catalog — showing offline preview.');
+            setFetchError('Showing our curated collection while we refresh the latest stock.');
             setProducts(vedikaProducts as ExtendedProduct[]);
         } finally {
             setLoading(false);
