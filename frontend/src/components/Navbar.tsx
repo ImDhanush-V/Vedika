@@ -107,10 +107,10 @@ export const Navbar = () => {
                 <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10">
 
                     {/* ══════════════ DESKTOP LAYOUT ══════════════ */}
-                    <div className="hidden lg:flex items-center h-[62px] gap-8">
+                    <div className="hidden lg:grid lg:grid-cols-3 items-center h-[62px]">
 
                         {/* Left — nav links */}
-                        <nav className="flex items-center gap-6" aria-label="Primary links">
+                        <nav className="flex items-center gap-6 justify-self-start" aria-label="Primary links">
                             {navLinks.map((link) =>
                                 link.to ? (
                                     <Link
@@ -135,22 +135,25 @@ export const Navbar = () => {
                             )}
                         </nav>
 
-                        {/* Center — Logo */}
+                        {/* Center — Logo (mathematically centered regardless of side link widths) */}
                         <button
                             type="button"
                             onClick={handleLogoClick}
                             aria-label="Go to home"
-                            className="flex-1 flex justify-center"
+                            className="justify-self-center flex items-center justify-center"
                         >
-                            <img
-                                src="/images/logo.jpg"
-                                alt="Vedika"
-                                className="h-10 w-10 rounded-full object-cover ring-1 ring-[#C69745]/40 shadow-sm hover:ring-[#C69745]/70 hover:scale-105 transition-all duration-300"
-                            />
+                            <picture>
+                                <source srcSet="/images/logo.webp" type="image/webp" />
+                                <img
+                                    src="/images/logo.jpg"
+                                    alt="Vedika"
+                                    className="h-11 w-11 rounded-full object-cover ring-1 ring-[#C69745]/40 shadow-sm hover:ring-[#C69745]/70 hover:scale-105 transition-all duration-300"
+                                />
+                            </picture>
                         </button>
 
                         {/* Right — actions */}
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1 justify-self-end">
 
                             {/* User menu / Login */}
                             {isAuthenticated ? (
