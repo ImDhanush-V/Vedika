@@ -96,7 +96,7 @@ app.use(express.json({
     },
 }));
 app.use(globalSanitizer);
-app.use(createCsrfProtection(['https://vedika.skinn.workers.dev']));
+app.use(createCsrfProtection(['https://vedikaayurveda.in', 'https://www.vedikaayurveda.in', 'https://vedika.skinn.workers.dev']));
 app.get('/api/health', (req, res) => res.json({ status: 'OK' }));
 app.use('/api/products', productRoutes);
 app.use('/api/users', userRoutes);

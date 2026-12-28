@@ -8,7 +8,7 @@ export const config = {
 
     frontendUrl: import.meta.env.VITE_FRONTEND_URL || (isDevelopment
         ? 'http://localhost:5173'
-        : 'https://vedika.skinn.workers.dev'),
+        : 'https://vedikaayurveda.in'),
 };
 
 export const API_URL = config.apiUrl;

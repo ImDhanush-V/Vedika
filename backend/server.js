@@ -182,6 +182,8 @@ const allowedOrigins = [
   "http://localhost:5174",
   "http://localhost:3000",
   "http://localhost:4173",
+  "https://vedikaayurveda.in",
+  "https://www.vedikaayurveda.in",
   "https://vedika.skinn.workers.dev",
   ...envOrigins,
 ].filter(Boolean);

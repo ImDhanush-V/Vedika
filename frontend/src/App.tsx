@@ -44,6 +44,7 @@ const Orders              = lazyWithRetry(() => import('./pages/Orders'))
 const Collections         = lazyWithRetry(() => import('./pages/Collections'))
 const Profile             = lazyWithRetry(() => import('./pages/Profile'))
 const Contact             = lazyWithRetry(() => import('./pages/Contact'))
+const PolicyPage          = lazyWithRetry(() => import('./pages/PolicyPage'))
 const NotFound            = lazyWithRetry(() => import('./pages/NotFound'))
 
 // Auth pages
@@ -159,7 +160,11 @@ function App() {
                       <Route path="/orders"        element={<Orders />} />
                       <Route path="/collections"   element={<Collections />} />
                       <Route path="/profile"       element={<Profile />} />
-                      <Route path="/contact"       element={<Contact />} />
+                      <Route path="/contact"          element={<Contact />} />
+                      <Route path="/privacy-policy"   element={<PolicyPage type="privacy" />} />
+                      <Route path="/terms"            element={<PolicyPage type="terms" />} />
+                      <Route path="/shipping-policy"  element={<PolicyPage type="shipping" />} />
+                      <Route path="/refund-policy"    element={<PolicyPage type="refund" />} />
                     </Route>
 
                     {/* 404 Not Found */}

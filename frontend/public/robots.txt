@@ -5,4 +5,4 @@ Disallow: /admin/
 Disallow: /checkout
 Disallow: /orders
 
-Sitemap: https://vedika.skinn.workers.dev/sitemap.xml
+Sitemap: https://vedikaayurveda.in/sitemap.xml

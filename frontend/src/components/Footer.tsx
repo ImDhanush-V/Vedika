@@ -24,9 +24,11 @@ const footerLinks = {
     ],
     clientCare: [
         { label: 'Client Inquiries', href: '/contact' },
-        { label: 'Track Sacred Order', href: '/orders' },
-        { label: 'Shipping & Returns', href: '/contact' },
-        { label: 'Ayurvedic Consultations', href: '/contact' },
+        { label: 'Track Order', href: '/orders' },
+        { label: 'Shipping Policy', href: '/shipping-policy' },
+        { label: 'Returns & Refunds', href: '/refund-policy' },
+        { label: 'Privacy Policy', href: '/privacy-policy' },
+        { label: 'Terms & Conditions', href: '/terms' },
     ],
 }
 
@@ -191,7 +193,10 @@ export const Footer = () => {
                             © 2026 VEDIKA Ayurveda. Ancient Ayurvedic wisdom. Modern beauty rituals. All rights reserved.
                         </p>
                         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-[#FAF5EE]/40">
-                            <Link to="/contact" className="hover:text-[#C69745] transition-colors">Client Care</Link>
+                            <Link to="/privacy-policy" className="hover:text-[#C69745] transition-colors">Privacy</Link>
+                            <Link to="/terms" className="hover:text-[#C69745] transition-colors">Terms</Link>
+                            <Link to="/shipping-policy" className="hover:text-[#C69745] transition-colors">Shipping</Link>
+                            <Link to="/refund-policy" className="hover:text-[#C69745] transition-colors">Refunds</Link>
                             <a href="tel:+919380164882" className="flex items-center gap-1.5 hover:text-[#C69745] transition-colors">
                                 <Phone className="h-3 w-3 shrink-0" />
                                 <span>+91 93801 64882</span>
