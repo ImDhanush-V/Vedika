@@ -7,6 +7,7 @@ import { useCart } from '@/context/CartContext'
 import { useAuth } from '@/context/AuthContext'
 import { useWishlist } from '@/context/WishlistContext'
 import { API_URL } from '@/config/api'
+import { PincodeChecker } from '@/components/PincodeChecker'
 import type { Product } from '@/types/product'
 import { vedikaProducts } from '@/data/products'
 
@@ -544,6 +545,9 @@ export const ProductDetail = () => {
                                 In Stock - Ships within 2-3 business days
                             </p>
                         )}
+
+                        {/* Pincode Delivery & COD Checker */}
+                        <PincodeChecker />
 
                         {/* Features */}
                         {product.features && product.features.length > 0 && (

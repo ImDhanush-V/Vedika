@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { Minus, Plus, Trash2, ShoppingBag, AlertCircle, Sparkles, ShieldCheck, Truck, Leaf } from 'lucide-react'
+import { Minus, Plus, Trash2, ShoppingBag, AlertCircle, Sparkles, ShieldCheck, Truck, Leaf, Tag, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { useCart } from '@/context/CartContext'
@@ -33,6 +33,22 @@ export const Cart = () => {
 
     // Stock error messages
     const [stockErrors, setStockErrors] = useState<{ [key: string]: string }>({})
+    const [copiedCode, setCopiedCode] = useState<string | null>(null)
+
+    const REWARD_TIERS = [
+        { amount: 499, code: 'VEDIKA10', label: '10% off' },
+        { amount: 799, code: 'WELCOME100', label: '₹100 off' },
+        { amount: 999, code: 'AYURVEDA', label: '15% off' },
+    ]
+    const nextTier = REWARD_TIERS.find((t) => totalPrice < t.amount)
+    const unlockedTier = [...REWARD_TIERS].reverse().find((t) => totalPrice >= t.amount)
+    const progressPct = Math.min(100, Math.round((totalPrice / 999) * 100))
+
+    const handleCopyCoupon = (code: string) => {
+        navigator.clipboard?.writeText(code).catch(() => {})
+        setCopiedCode(code)
+        setTimeout(() => setCopiedCode(null), 2000)
+    }
 
     const getItemKey = (item: typeof items[0]) => item.cartItemId || item._id || item.id
 
@@ -94,7 +110,7 @@ export const Cart = () => {
                     <span className="text-[#191614] dark:text-white font-medium">Sacred Cart</span>
                 </div>
 
-                <div className="flex items-center justify-between mb-8">
+                <div className="flex items-center justify-between mb-6">
                     <div>
                         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase bg-[#87322A]/10 text-[#87322A] dark:bg-amber-900/30 dark:text-amber-300 mb-2">
                             <Sparkles className="w-3.5 h-3.5" />
@@ -103,6 +119,63 @@ export const Cart = () => {
                         <h1 className="text-3xl sm:text-4xl font-bold font-['Cormorant_Garamond'] text-[#191614] dark:text-white">
                             Your Wellness Bag
                         </h1>
+                    </div>
+                </div>
+
+                {/* Free Shipping & Real Savings Milestone Progress Bar */}
+                <div className="mb-8 rounded-2xl border border-[#C69745]/35 bg-white dark:bg-[#1A1715] p-4 sm:p-5 shadow-sm">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                        <div className="flex items-center gap-2 text-sm text-[#191614] dark:text-white">
+                            <Truck className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                            {nextTier ? (
+                                <span>
+                                    Free Express Shipping unlocked! Add{' '}
+                                    <strong className="text-[#87322A] dark:text-[#E2BE74]">
+                                        ₹{Math.ceil(nextTier.amount - totalPrice)}
+                                    </strong>{' '}
+                                    more to unlock <strong>{nextTier.label}</strong> with code{' '}
+                                    <strong className="font-mono">{nextTier.code}</strong>
+                                </span>
+                            ) : (
+                                <span className="font-medium text-emerald-700 dark:text-emerald-400">
+                                    Free Express Shipping &amp; our best <strong>15% off</strong> reward unlocked!
+                                </span>
+                            )}
+                        </div>
+                        {unlockedTier && (
+                            <button
+                                type="button"
+                                onClick={() => handleCopyCoupon(unlockedTier.code)}
+                                className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-full border border-[#C69745]/50 bg-[#FAF5EE] dark:bg-white/5 px-3 py-1 text-xs font-semibold text-[#8A6118] dark:text-[#E2BE74] hover:border-[#87322A]"
+                            >
+                                {copiedCode === unlockedTier.code ? (
+                                    <>
+                                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                        Copied {unlockedTier.code}
+                                    </>
+                                ) : (
+                                    <>
+                                        <Tag className="h-3.5 w-3.5" />
+                                        Copy {unlockedTier.code}
+                                    </>
+                                )}
+                            </button>
+                        )}
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#F0E5D3] dark:bg-gray-800">
+                        <div
+                            className="h-full rounded-full transition-all duration-500"
+                            style={{
+                                width: `${progressPct}%`,
+                                background: 'linear-gradient(90deg, #C69745 0%, #87322A 100%)',
+                            }}
+                        />
+                    </div>
+                    <div className="mt-2 flex justify-between text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5C4E42] dark:text-white/55">
+                        <span>Free Delivery</span>
+                        <span className={totalPrice >= 499 ? 'text-[#87322A] dark:text-[#E2BE74]' : ''}>₹499 · 10%</span>
+                        <span className={totalPrice >= 799 ? 'text-[#87322A] dark:text-[#E2BE74]' : ''}>₹799 · ₹100</span>
+                        <span className={totalPrice >= 999 ? 'text-[#87322A] dark:text-[#E2BE74]' : ''}>₹999 · 15%</span>
                     </div>
                 </div>
 
@@ -127,7 +200,7 @@ export const Cart = () => {
                                                     alt={item.name}
                                                     className="w-full h-full object-cover"
                                                     onError={(e) => {
-                                                        (e.target as HTMLImageElement).src = 'https://via.placeholder.com/200x200?text=Vedika';
+                                                        (e.target as HTMLImageElement).src = '/images/logo.jpg';
                                                     }}
                                                 />
                                             </div>

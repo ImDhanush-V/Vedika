@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ProductSkeletonGrid } from '@/components/ui/SkeletonCard';
+import { ComboBundlesSection } from '@/components/ComboBundlesSection';
 import { API_URL } from '@/config/api';
 import { useWishlist } from '@/context/WishlistContext';
 import { useCart } from '@/context/CartContext';
@@ -470,6 +471,8 @@ export default function Collections() {
                     )}
                     </>
                 )}
+                {/* Curated Ritual Combo Kits */}
+                <ComboBundlesSection />
             </div>
         </div>
     );

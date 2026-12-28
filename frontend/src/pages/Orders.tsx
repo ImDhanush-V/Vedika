@@ -553,6 +553,15 @@ export default function Orders() {
                                         <p>AWB Code: <span className="font-mono font-semibold">{guestOrder.shiprocket.awbCode}</span></p>
                                     </div>
                                 )}
+
+                                <a
+                                    href={`https://wa.me/919380164882?text=${encodeURIComponent(`Hi Vedika! Please send packing & delivery updates for my order ${guestOrder.orderNumber || guestOrder._id}.`)}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex w-full items-center justify-center rounded-xl border border-emerald-600/35 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300 transition-colors hover:bg-emerald-100 dark:hover:bg-emerald-900/40"
+                                >
+                                    Get Updates on WhatsApp
+                                </a>
                             </CardContent>
                         </Card>
                     )}
@@ -969,6 +978,14 @@ export default function Orders() {
 
                                         {/* Order Actions */}
                                         <div className="p-4 sm:p-6 border-t border-amber-200/60 flex flex-wrap gap-3">
+                                            <a
+                                                href={`https://wa.me/919380164882?text=${encodeURIComponent(`Hi Vedika! Please send packing & delivery updates for my order ${order.orderNumber || order._id}.`)}`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center justify-center rounded-md border border-emerald-600/35 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-2 text-sm font-medium text-emerald-800 dark:text-emerald-300 transition-colors hover:bg-emerald-100 dark:hover:bg-emerald-900/40"
+                                            >
+                                                WhatsApp Updates
+                                            </a>
                                             <Button
                                                 variant="outline"
                                                 className="border-amber-200 hover:border-amber-400 hover:bg-amber-50"

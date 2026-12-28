@@ -1449,13 +1449,21 @@ export default function Checkout() {
                                 </div>
                             </div>
 
-                            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                            <div className="flex flex-col sm:flex-row gap-3 justify-center flex-wrap">
                                 <Button
                                     onClick={() => navigate(`/orders?order=${encodeURIComponent(createdOrder.orderNumber)}`, { state: { contact: address.phone || customerEmail } })}
                                     className="h-11 bg-[#87322A] hover:bg-[#72251F] text-white rounded-xl text-sm font-semibold"
                                 >
                                     Track My Order Status
                                 </Button>
+                                <a
+                                    href={`https://wa.me/919380164882?text=${encodeURIComponent(`Hi Vedika! Please send packing & delivery updates for my order ${createdOrder.orderNumber}.`)}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex h-11 items-center justify-center rounded-xl border border-emerald-600/35 bg-emerald-50 dark:bg-emerald-950/40 px-4 text-sm font-semibold text-emerald-800 dark:text-emerald-300 transition-colors hover:bg-emerald-100 dark:hover:bg-emerald-900/40"
+                                >
+                                    Get Updates on WhatsApp
+                                </a>
                                 <Button
                                     variant="outline"
                                     onClick={() => navigate('/collections')}
