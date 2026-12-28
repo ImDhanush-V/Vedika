@@ -1,6 +1,7 @@
 import React from 'react'
 import { VedikaHero } from '@/components/VedikaHero'
 import { ProductStage } from '@/components/story/ProductStage'
+import { RitualQuizSection } from '@/components/story/RitualQuizSection'
 import { PhilosophySection } from '@/components/PhilosophySection'
 import { Testimonials } from '@/components/Testimonials'
 import { FinalCTA } from '@/components/FinalCTA'
@@ -18,6 +19,9 @@ export const Home: React.FC = () => {
             <div id="rituals">
                 <ProductStage />
             </div>
+
+            {/* 30-second personalised ritual matcher */}
+            <RitualQuizSection />
 
             {/* Founder story + Why Vedika (saffron animated) + Vision */}
             <PhilosophySection />
