@@ -52,7 +52,7 @@ export function RitualQuizSection() {
     }
 
     return (
-        <section id="ritual-quiz" className="bg-[#F3EAD9]/70 py-20 sm:py-28 text-[#191614]">
+        <section id="ritual-quiz" className="relative z-20 bg-[#F3EAD9]/70 py-20 sm:py-28 text-[#191614]">
             <div className="mx-auto max-w-[960px] px-4 sm:px-6 lg:px-10">
                 <div className="mb-10 text-center">
                     <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#8A6118]">

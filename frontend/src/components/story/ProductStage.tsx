@@ -87,15 +87,15 @@ export const ProductStage: React.FC = () => {
         const mm = gsap.matchMedia()
 
         const setupTimeline = (isMobile: boolean) => {
-            // Master Scrubbed Timeline pinned to the viewport
+            // Scrubbed timeline driven by the container height; CSS `sticky top-0` on `stage`
+            // keeps the viewport locked inside `<section>` with zero pin-spacer overflow.
             const tl = gsap.timeline({
                 scrollTrigger: {
                     trigger: container,
                     start: 'top top',
-                    end: isMobile ? '+=380%' : '+=500%',
-                    pin: stage,
-                    scrub: isMobile ? 0.9 : 1.2,
-                    anticipatePin: 1,
+                    end: 'bottom bottom',
+                    scrub: isMobile ? 0.8 : 1.0,
+                    invalidateOnRefresh: true,
                     onUpdate: (self) => {
                         const progress = self.progress
                         const idx = Math.min(4, Math.floor(progress * 5))
@@ -386,12 +386,12 @@ export const ProductStage: React.FC = () => {
     return (
         <section
             ref={containerRef}
-            className="product-story relative w-full h-[430vh] lg:h-[550vh]"
+            className="product-story relative z-10 w-full h-[430vh] lg:h-[520vh] overflow-x-clip"
         >
-            {/* PINNED VIEWPORT STAGE */}
+            {/* STICKY VIEWPORT STAGE — never overflows into following sections */}
             <div
                 ref={stageRef}
-                className="product-stage relative w-full h-[100svh] min-h-[540px] overflow-hidden flex flex-col justify-between"
+                className="product-stage sticky top-0 w-full h-[100svh] min-h-[540px] overflow-hidden flex flex-col justify-between"
             >
                 {/* Dynamic Atmospheric Story Background */}
                 <StoryBackground />
@@ -454,32 +454,32 @@ export const ProductStage: React.FC = () => {
                     </div>
 
                     {/* EDITORIAL STORY COLUMN (Bottom on mobile, Left on desktop) */}
-                    <div className="order-2 lg:order-1 relative lg:col-span-6 flex-1 min-h-0 lg:flex-none lg:h-[460px] flex items-center">
+                    <div className="order-2 lg:order-1 relative lg:col-span-6 flex-1 min-h-0 lg:flex-none lg:h-full flex items-center">
                         {stageProducts.map((product, idx) => (
                             <div
                                 key={product.id}
                                 id={`prod-copy-${idx}`}
-                                className="absolute inset-0 flex flex-col justify-start sm:justify-center will-change-transform pt-1 sm:pt-0"
+                                className="absolute inset-0 flex flex-col justify-start sm:justify-center will-change-transform pt-1 sm:pt-0 pb-2"
                             >
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-[#C69745]/15 border border-[#C69745]/30 text-[#87322A] text-[9px] sm:text-[10px] tracking-[0.18em] sm:tracking-[0.2em] uppercase font-medium w-fit mb-1.5 sm:mb-4">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-[#C69745]/15 border border-[#C69745]/30 text-[#87322A] text-[9px] sm:text-[10px] tracking-[0.18em] sm:tracking-[0.2em] uppercase font-medium w-fit mb-1.5 sm:mb-3">
                                     <Sparkles className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#C69745]" />
                                     {product.badge}
                                 </span>
 
-                                <h2 className="text-2xl sm:text-4xl lg:text-6xl font-light text-[#191614] tracking-tight leading-[1.08] mb-1 sm:mb-3">
+                                <h2 className="text-2xl sm:text-4xl lg:text-5xl xl:text-6xl font-light text-[#191614] tracking-tight leading-[1.06] mb-1 sm:mb-2.5">
                                     {product.name}
                                 </h2>
 
-                                <p className="text-[10px] sm:text-sm font-semibold tracking-[0.14em] sm:tracking-[0.16em] uppercase text-[#A87528] mb-1.5 sm:mb-4">
+                                <p className="text-[10px] sm:text-sm font-semibold tracking-[0.14em] sm:tracking-[0.16em] uppercase text-[#A87528] mb-1.5 sm:mb-3">
                                     {product.headline}
                                 </p>
 
-                                <p className="text-xs sm:text-base text-[#29221D]/80 font-light leading-snug sm:leading-relaxed max-w-lg line-clamp-2 sm:line-clamp-none mb-2.5 sm:mb-6">
+                                <p className="text-xs sm:text-sm lg:text-base text-[#29221D]/80 font-light leading-snug sm:leading-relaxed max-w-lg line-clamp-2 sm:line-clamp-none mb-2.5 sm:mb-4">
                                     {product.subheadline}
                                 </p>
 
                                 {/* Staggered Feature Reveal Rows (2x2 compact grid on mobile, single column on sm+) */}
-                                <div id={`feat-list-${idx}`} className="grid grid-cols-2 gap-1.5 sm:grid-cols-1 sm:gap-0 sm:space-y-2.5 mb-3 sm:mb-8 max-w-md">
+                                <div id={`feat-list-${idx}`} className="grid grid-cols-2 gap-1.5 sm:grid-cols-1 sm:gap-0 sm:space-y-2 mb-3 sm:mb-5 max-w-md">
                                     {product.scrollyFeatures.map((feat, fIdx) => (
                                         <div
                                             key={fIdx}
