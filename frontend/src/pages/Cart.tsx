@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { Minus, Plus, Trash2, ShoppingBag, AlertCircle, Sparkles, ShieldCheck, Truck, Leaf, Tag, Check } from 'lucide-react'
+import { Minus, Plus, Trash2, ShoppingBag, AlertCircle, Sparkles, Truck, Tag, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { useCart } from '@/context/CartContext'
@@ -337,21 +337,10 @@ export const Cart = () => {
                                     Continue Shopping
                                 </Button>
 
-                                {/* Ayurvedic Trust Highlights */}
-                                <div className="mt-6 pt-6 border-t border-[#E8DCC8] dark:border-gray-800 space-y-2.5 font-['Plus_Jakarta_Sans']">
-                                    <p className="text-xs text-[#191614]/70 dark:text-white/70 flex items-center gap-2">
-                                        <Leaf className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-                                        100% Natural Ayurvedic formulations
-                                    </p>
-                                    <p className="text-xs text-[#191614]/70 dark:text-white/70 flex items-center gap-2">
-                                        <Truck className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />
-                                        Dispatched in 24–48 hours via Shiprocket
-                                    </p>
-                                    <p className="text-xs text-[#191614]/70 dark:text-white/70 flex items-center gap-2">
-                                        <ShieldCheck className="w-3.5 h-3.5 text-[#87322A] flex-shrink-0" />
-                                        Secure Direct UPI Payment (0% Gateway Fee)
-                                    </p>
-                                </div>
+                                {/* Single calm reassurance line (reduces visual noise & choice friction) */}
+                                <p className="mt-5 text-center text-[11px] text-[#5C4E42] dark:text-white/60 font-['Plus_Jakarta_Sans']">
+                                    Dispatched in 24–48 hrs · Free delivery across India
+                                </p>
                             </CardContent>
                         </Card>
                     </div>
