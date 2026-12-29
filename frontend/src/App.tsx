@@ -4,6 +4,7 @@ import { motion, MotionConfig } from 'framer-motion'
 import { Navbar } from './components/Navbar'
 import { Footer } from './components/Footer'
 import { CartDrawer } from './components/CartDrawer'
+import { AddedToCartPopup } from './components/AddedToCartPopup'
 import { CartProvider } from './context/CartContext'
 import { AuthProvider } from './context/AuthContext'
 import { WishlistProvider } from './context/WishlistContext'
@@ -103,6 +104,7 @@ const PublicLayout = memo(function PublicLayout() {
       </a>
       <Navbar />
       <CartDrawer />
+      <AddedToCartPopup />
       <main id="main-content" tabIndex={-1} className="focus:outline-none">
         <ErrorBoundary>
           <motion.div

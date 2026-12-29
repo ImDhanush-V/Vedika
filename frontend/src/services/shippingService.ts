@@ -15,6 +15,7 @@ export interface PincodeServiceability {
 export interface PostalLookupResult {
     city: string;
     state: string;
+    area?: string;
 }
 
 export const lookupIndianPincode = async (pincode: string): Promise<PostalLookupResult | null> => {
@@ -22,12 +23,14 @@ export const lookupIndianPincode = async (pincode: string): Promise<PostalLookup
     if (clean.length !== 6) return null;
 
     const res = await fetch(`https://api.postalpincode.in/pincode/${clean}`);
+    if (!res.ok) return null;
     const data = await res.json();
     if (Array.isArray(data) && data[0]?.Status === 'Success' && data[0]?.PostOffice?.length > 0) {
         const po = data[0].PostOffice[0];
         return {
             city: po.District || po.Block || po.Name || '',
             state: po.State || '',
+            area: po.Name || po.Block || '',
         };
     }
     return null;

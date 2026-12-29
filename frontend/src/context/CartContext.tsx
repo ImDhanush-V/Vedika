@@ -8,6 +8,13 @@ interface AddToCartOptions {
     openDrawer?: boolean
 }
 
+interface LastAddedItem {
+    product: Product
+    quantity: number
+    selectedColor?: string
+    timestamp: number
+}
+
 interface CartContextType {
     items: CartItem[]
     addToCart: (
@@ -29,6 +36,8 @@ interface CartContextType {
     isCartOpen: boolean
     openCart: () => void
     closeCart: () => void
+    lastAddedItem: LastAddedItem | null
+    dismissAddedPopup: () => void
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined)
@@ -78,9 +87,11 @@ export const CartProvider = ({ children }: CartProviderProps) => {
     })
     const [loading, setLoading] = useState(false)
     const [isCartOpen, setIsCartOpen] = useState(false)
+    const [lastAddedItem, setLastAddedItem] = useState<LastAddedItem | null>(null)
 
     const openCart = useCallback(() => setIsCartOpen(true), [])
     const closeCart = useCallback(() => setIsCartOpen(false), [])
+    const dismissAddedPopup = useCallback(() => setLastAddedItem(null), [])
 
     // Persist cart locally whenever items change
     useEffect(() => {
@@ -224,8 +235,15 @@ export const CartProvider = ({ children }: CartProviderProps) => {
             return [...currentItems, { ...product, quantity, selectedColor, selectedColorPrice }]
         })
 
-        if (options.openDrawer !== false) {
+        if (options.openDrawer === true) {
             setIsCartOpen(true)
+        } else {
+            setLastAddedItem({
+                product,
+                quantity,
+                selectedColor,
+                timestamp: Date.now(),
+            })
         }
 
         if (token) {
@@ -392,6 +410,8 @@ export const CartProvider = ({ children }: CartProviderProps) => {
                 isCartOpen,
                 openCart,
                 closeCart,
+                lastAddedItem,
+                dismissAddedPopup,
             }}
         >
             {children}

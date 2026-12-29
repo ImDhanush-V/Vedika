@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
     ArrowLeft,
     MapPin,
@@ -21,7 +22,11 @@ import {
     X,
     Lock,
     CreditCard,
-    Banknote
+    Banknote,
+    Package,
+    Leaf,
+    CalendarDays,
+    MessageCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -102,7 +107,10 @@ export default function Checkout() {
     // Pincode & Shiprocket serviceability state
     const [pincodeLoading, setPincodeLoading] = useState(false);
     const [pincodeSuccess, setPincodeSuccess] = useState<string | null>(null);
+    const [pincodeLookupFailed, setPincodeLookupFailed] = useState(false);
     const [serviceability, setServiceability] = useState<PincodeServiceability | null>(null);
+    const [confirmedItems, setConfirmedItems] = useState<Array<{ name: string; image: string; quantity: number; price: number; selectedColor?: string }>>([]);
+    const [copiedOrderNo, setCopiedOrderNo] = useState(false);
 
     // Payment gateway capabilities & selection
     const [gatewayConfig, setGatewayConfig] = useState<PaymentGatewayConfig>({
@@ -249,6 +257,7 @@ export default function Checkout() {
         setAddress(prev => ({ ...prev, pincode: cleanPin }));
         setErrors(prev => ({ ...prev, pincode: undefined }));
         setPincodeSuccess(null);
+        setPincodeLookupFailed(false);
         setServiceability(null);
 
         if (cleanPin.length === 6) {
@@ -259,13 +268,20 @@ export default function Checkout() {
                     checkShiprocketServiceability(cleanPin, parcelWeightKg, false).catch(() => null),
                 ]);
 
-                if (postal) {
+                if (postal && (postal.city || postal.state)) {
                     setAddress(prev => ({
                         ...prev,
-                        city: postal.city,
-                        state: postal.state,
+                        city: postal.city || prev.city,
+                        state: postal.state || prev.state,
                     }));
-                    setPincodeSuccess(`${postal.city}, ${postal.state}`);
+                    setErrors(prev => ({ ...prev, city: undefined, state: undefined }));
+                    setPincodeSuccess(
+                        [postal.area && postal.area !== postal.city ? postal.area : '', postal.city, postal.state]
+                            .filter(Boolean)
+                            .join(', ')
+                    );
+                } else {
+                    setPincodeLookupFailed(true);
                 }
 
                 if (ship) {
@@ -456,6 +472,15 @@ export default function Checkout() {
                                 },
                                 token
                             );
+                            setConfirmedItems(
+                                items.map(it => ({
+                                    name: it.name,
+                                    image: (Array.isArray(it.images) && it.images[0]) || it.image || '/images/logo.jpg',
+                                    quantity: it.quantity,
+                                    price: it.selectedColorPrice || it.price,
+                                    selectedColor: it.selectedColor,
+                                }))
+                            );
                             setCreatedOrder({
                                 ...rzOrder.order,
                                 _id: verified.order?._id || rzOrder.orderId,
@@ -494,6 +519,15 @@ export default function Checkout() {
 
             // ── Flow B: Cash on Delivery (COD) ───────────────────────────────
             if (paymentMethod === 'cod') {
+                setConfirmedItems(
+                    items.map(it => ({
+                        name: it.name,
+                        image: (Array.isArray(it.images) && it.images[0]) || it.image || '/images/logo.jpg',
+                        quantity: it.quantity,
+                        price: it.selectedColorPrice || it.price,
+                        selectedColor: it.selectedColor,
+                    }))
+                );
                 const codRes = await createCodOrder(payload, token);
                 setCreatedOrder(codRes.order);
                 setCompletedMethod('cod');
@@ -841,9 +875,11 @@ export default function Checkout() {
                                                 <div className="relative">
                                                     <input
                                                         type="text"
+                                                        inputMode="numeric"
+                                                        autoComplete="postal-code"
                                                         value={address.pincode}
                                                         onChange={(e) => handlePincodeChange(e.target.value)}
-                                                        placeholder="6-digit Pincode (e.g. 110001)"
+                                                        placeholder="6-digit Pincode (e.g. 560029)"
                                                         maxLength={6}
                                                         className={`w-full px-4 py-3 pr-10 rounded-xl border text-base sm:text-sm bg-[#FAF5EE]/50 dark:bg-[#12100E] text-[#191614] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#87322A] ${errors.pincode ? 'border-red-500' : 'border-[#E8DCC8] dark:border-gray-800'}`}
                                                     />
@@ -852,10 +888,20 @@ export default function Checkout() {
                                                         {pincodeSuccess && !pincodeLoading && <CheckCircle2 className="h-4 w-4 text-emerald-600" />}
                                                     </div>
                                                 </div>
-                                                {pincodeSuccess && (
+                                                {pincodeLoading && (
+                                                    <p className="text-[11px] text-[#8C7B6B] mt-1">
+                                                        Finding your city, state &amp; delivery date...
+                                                    </p>
+                                                )}
+                                                {pincodeSuccess && !pincodeLoading && (
                                                     <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium mt-1 flex items-center gap-1">
-                                                        <MapPin className="h-3 w-3" />
-                                                        Location: {pincodeSuccess}
+                                                        <MapPin className="h-3 w-3 shrink-0" />
+                                                        Auto-filled: {pincodeSuccess}
+                                                    </p>
+                                                )}
+                                                {pincodeLookupFailed && !pincodeLoading && !errors.pincode && (
+                                                    <p className="text-[11px] text-amber-700 dark:text-amber-400 mt-1">
+                                                        Couldn&rsquo;t auto-fill city/state for this pincode — please enter them below.
                                                     </p>
                                                 )}
                                                 {serviceability && (
@@ -1325,122 +1371,296 @@ export default function Checkout() {
                     </div>
                 )}
 
-                {/* Step 3: Order Placed & Real-Time Tracking */}
-                {step === 'success' && createdOrder && (
-                    <div className="max-w-2xl mx-auto text-center font-['Plus_Jakarta_Sans']">
-                        <Card className="border-[#E8DCC8] dark:border-gray-800/80 rounded-2xl bg-white dark:bg-[#1A1715] shadow-xl p-6 sm:p-10">
-                            <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 ${
-                                completedMethod === 'upi' && liveUpiStatus === 'PAYMENT_FAILED'
-                                    ? 'bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400'
-                                    : completedMethod === 'upi' && liveUpiStatus === 'PAYMENT_VERIFICATION'
-                                        ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400'
-                                        : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400'
-                            }`}>
-                                {completedMethod === 'upi' && liveUpiStatus === 'PAYMENT_FAILED' ? (
-                                    <AlertCircle className="h-10 w-10 stroke-[2.5]" />
-                                ) : completedMethod === 'upi' && liveUpiStatus === 'PAYMENT_VERIFICATION' ? (
-                                    <Loader2 className="h-9 w-9 animate-spin" />
-                                ) : (
-                                    <CheckCircle2 className="h-10 w-10 stroke-[2.5]" />
-                                )}
-                            </div>
+                {/* Step 3: Vedika Signature Order Confirmation */}
+                {step === 'success' && createdOrder && (() => {
+                    const isUpiFailed = completedMethod === 'upi' && liveUpiStatus === 'PAYMENT_FAILED';
+                    const isUpiPending = completedMethod === 'upi' && liveUpiStatus === 'PAYMENT_VERIFICATION';
+                    const firstName = (address.name || 'Friend').trim().split(/\s+/)[0];
+                    const orderNo = createdOrder.orderNumber || '';
+                    const waLink = `https://wa.me/919380164882?text=${encodeURIComponent(`Hi Vedika! Please send packing & delivery updates for my order ${orderNo}.`)}`;
+                    const etaText = serviceability?.estimatedDays || '3–7 business days';
 
-                            <h1 className="text-2xl sm:text-3xl font-bold font-['Cormorant_Garamond'] text-[#191614] dark:text-white mb-2">
-                                {completedMethod === 'razorpay'
-                                    ? 'Order Confirmed & Payment Verified!'
-                                    : completedMethod === 'cod'
-                                        ? 'Order Confirmed (Cash on Delivery)!'
-                                        : liveUpiStatus === 'PAID'
-                                            ? 'Payment Verified & Order Confirmed!'
-                                            : liveUpiStatus === 'PAYMENT_FAILED'
-                                                ? 'Payment Verification Unsuccessful'
-                                                : 'Order Received & Payment Verification In Progress'}
-                            </h1>
-                            <p className="text-xs sm:text-sm text-[#191614]/70 dark:text-white/70 max-w-md mx-auto mb-6">
-                                Thank you, <span className="font-semibold text-[#87322A] dark:text-[#D4AF37]">{address.name}</span>.{' '}
-                                {completedMethod === 'upi' && liveUpiStatus === 'PAYMENT_VERIFICATION'
-                                    ? 'Your order is secured. This page updates automatically the moment your UPI payment is confirmed.'
-                                    : completedMethod === 'upi' && liveUpiStatus === 'PAYMENT_FAILED'
-                                        ? 'We could not verify this UTR reference. Please contact us on WhatsApp (+91 93801 64882) with your payment screenshot.'
-                                        : 'Your order is confirmed, receipt sent to your email, and we are preparing it for dispatch.'}
-                            </p>
+                    return (
+                        <motion.div
+                            initial={{ opacity: 0, y: 18 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                            className="max-w-2xl mx-auto font-['Plus_Jakarta_Sans']"
+                        >
+                            <div className="relative overflow-hidden rounded-[28px] border border-[#E5D5B9] dark:border-[#C69745]/30 bg-[#FFFCF8] dark:bg-[#191614] shadow-[0_24px_70px_rgba(25,22,20,0.12)]">
+                                {/* Vermilion & Gold Top Accent */}
+                                <div className="h-1.5 w-full bg-gradient-to-r from-[#87322A] via-[#C69745] to-[#87322A]" />
 
-                            <div className="p-4 rounded-xl bg-[#FAF5EE] dark:bg-[#12100E] border border-[#E8DCC8] dark:border-gray-800 text-left mb-6 space-y-2.5 text-xs sm:text-sm">
-                                <div className="flex justify-between items-center">
-                                    <span className="text-[#191614]/60 dark:text-white/60">Order Number:</span>
-                                    <span className="font-bold text-[#87322A] dark:text-[#D4AF37]">{createdOrder.orderNumber}</span>
+                                {/* Editorial Celebration Header */}
+                                <div
+                                    className="relative px-5 pt-8 pb-7 sm:px-10 sm:pt-10 sm:pb-8 text-center border-b border-[#EFE3D0] dark:border-white/10"
+                                    style={{
+                                        background: isUpiFailed
+                                            ? 'radial-gradient(circle at 50% 0%, rgba(220,38,38,0.10) 0%, rgba(255,252,248,0) 65%)'
+                                            : isUpiPending
+                                                ? 'radial-gradient(circle at 50% 0%, rgba(198,151,69,0.16) 0%, rgba(255,252,248,0) 65%)'
+                                                : 'radial-gradient(circle at 50% 0%, rgba(198,151,69,0.20) 0%, rgba(135,50,42,0.04) 40%, rgba(255,252,248,0) 72%)',
+                                    }}
+                                >
+                                    {/* Vedika Seal Logo */}
+                                    <motion.div
+                                        initial={{ scale: 0.8, opacity: 0 }}
+                                        animate={{ scale: 1, opacity: 1 }}
+                                        transition={{ delay: 0.05, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                                        className="mx-auto mb-5 relative w-fit"
+                                    >
+                                        <picture>
+                                            <source srcSet="/images/logo.webp" type="image/webp" />
+                                            <img
+                                                src="/images/logo.jpg"
+                                                alt="VEDIKA Ayurveda"
+                                                className="h-16 w-16 rounded-full object-cover ring-2 ring-[#C69745] shadow-[0_10px_30px_rgba(198,151,69,0.3)]"
+                                            />
+                                        </picture>
+                                        <motion.span
+                                            initial={{ scale: 0 }}
+                                            animate={{ scale: 1 }}
+                                            transition={{ delay: 0.28, type: 'spring', stiffness: 320, damping: 18 }}
+                                            className={`absolute -right-1.5 -bottom-1.5 flex h-7 w-7 items-center justify-center rounded-full ring-2 ring-[#FFFCF8] dark:ring-[#191614] text-white ${
+                                                isUpiFailed
+                                                    ? 'bg-red-600'
+                                                    : isUpiPending
+                                                        ? 'bg-amber-600'
+                                                        : 'bg-emerald-600'
+                                            }`}
+                                        >
+                                            {isUpiFailed ? (
+                                                <AlertCircle className="h-4 w-4" />
+                                            ) : isUpiPending ? (
+                                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                            ) : (
+                                                <Check className="h-4 w-4 stroke-[3]" />
+                                            )}
+                                        </motion.span>
+                                    </motion.div>
+
+                                    <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#9A6E26] dark:text-[#E2BE74] mb-2">
+                                        {isUpiFailed
+                                            ? 'Action Needed'
+                                            : isUpiPending
+                                                ? 'Awaiting Confirmation'
+                                                : 'Vedika Ayurveda • Order Confirmed'}
+                                    </p>
+
+                                    <h1
+                                        className="text-3xl sm:text-4xl font-semibold text-[#191614] dark:text-[#FAF5EE] leading-tight"
+                                        style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+                                    >
+                                        {isUpiFailed
+                                            ? 'We Could Not Verify This Payment'
+                                            : isUpiPending
+                                                ? 'Holding Your Ritual Carefully'
+                                                : completedMethod === 'cod'
+                                                    ? `Your Ritual Is Reserved, ${firstName}.`
+                                                    : `Your Ritual Is Confirmed, ${firstName}.`}
+                                    </h1>
+
+                                    <p className="mt-2.5 text-xs sm:text-sm text-[#5C4E42] dark:text-white/70 max-w-md mx-auto leading-relaxed">
+                                        {isUpiFailed
+                                            ? 'Please message us on WhatsApp with your payment screenshot so our team can assist right away.'
+                                            : isUpiPending
+                                                ? 'This screen updates automatically the moment your payment is confirmed.'
+                                                : 'A confirmation email with your receipt is on its way. We are preparing your parcel for dispatch.'}
+                                    </p>
+
+                                    {/* 1-Tap Order Number Pill */}
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            navigator.clipboard?.writeText(orderNo);
+                                            setCopiedOrderNo(true);
+                                            window.setTimeout(() => setCopiedOrderNo(false), 2000);
+                                        }}
+                                        className="mt-5 inline-flex items-center gap-2 rounded-full border border-[#C69745]/50 bg-white dark:bg-[#12100E] px-4 py-2 text-xs font-semibold text-[#191614] dark:text-[#FAF5EE] shadow-sm transition-all hover:border-[#87322A] active:scale-[0.98]"
+                                    >
+                                        <span className="text-[#8C7B6B] font-normal">Order</span>
+                                        <span className="font-mono tracking-wide text-[#87322A] dark:text-[#E2BE74]">#{orderNo}</span>
+                                        {copiedOrderNo ? (
+                                            <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                        ) : (
+                                            <Copy className="h-3.5 w-3.5 text-[#8C7B6B]" />
+                                        )}
+                                    </button>
                                 </div>
-                                {completedMethod === 'upi' && utr && (
-                                    <div className="flex justify-between items-center">
-                                        <span className="text-[#191614]/60 dark:text-white/60">Submitted UTR:</span>
-                                        <span className="font-mono font-semibold">{utr}</span>
-                                    </div>
-                                )}
-                                {completedMethod === 'razorpay' && createdOrder.paymentId && (
-                                    <div className="flex justify-between items-center">
-                                        <span className="text-[#191614]/60 dark:text-white/60">Payment ID:</span>
-                                        <span className="font-mono font-semibold">{createdOrder.paymentId}</span>
-                                    </div>
-                                )}
-                                <div className="flex justify-between items-center">
-                                    <span className="text-[#191614]/60 dark:text-white/60">
-                                        {completedMethod === 'cod' ? 'Payable on Delivery:' : 'Total Paid:'}
-                                    </span>
-                                    <span className="font-bold">₹{createdOrder.totalAmount} (Free Express Shipping)</span>
-                                </div>
-                                <div className="flex justify-between items-center">
-                                    <span className="text-[#191614]/60 dark:text-white/60">Status:</span>
-                                    {completedMethod === 'upi' && liveUpiStatus === 'PAYMENT_VERIFICATION' ? (
-                                        <span className="inline-flex items-center gap-1 font-semibold text-amber-600 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded text-xs">
-                                            <Loader2 className="w-3 h-3 animate-spin" />
-                                            Checking Live · Under Verification
-                                        </span>
-                                    ) : completedMethod === 'upi' && liveUpiStatus === 'PAYMENT_FAILED' ? (
-                                        <span className="inline-flex items-center gap-1 font-semibold text-red-700 bg-red-50 dark:bg-red-950/40 px-2 py-0.5 rounded text-xs">
-                                            <AlertCircle className="w-3 h-3" />
-                                            Verification Failed
-                                        </span>
-                                    ) : (
-                                        <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded text-xs">
-                                            <CheckCircle2 className="w-3 h-3" />
-                                            {completedMethod === 'cod' ? 'Confirmed • Preparing Dispatch' : 'PAID • Confirmed & Preparing Dispatch'}
-                                        </span>
+
+                                <div className="p-5 sm:p-8 space-y-6">
+                                    {/* 4-Step Live Journey Bar */}
+                                    {!isUpiFailed && (
+                                        <div className="rounded-2xl bg-[#FAF5EE] dark:bg-[#12100E] border border-[#EDE1CE] dark:border-white/10 p-4 sm:p-5">
+                                            <div className="grid grid-cols-4 gap-1 text-center relative">
+                                                {[
+                                                    { label: 'Placed', active: true, done: !isUpiPending },
+                                                    { label: 'Preparing', active: !isUpiPending, done: false },
+                                                    { label: 'Shipped', active: false, done: false },
+                                                    { label: 'Delivered', active: false, done: false },
+                                                ].map((st, idx) => (
+                                                    <div key={st.label} className="flex flex-col items-center">
+                                                        <div
+                                                            className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold mb-1.5 transition-colors ${
+                                                                st.done
+                                                                    ? 'bg-emerald-600 text-white'
+                                                                    : st.active
+                                                                        ? isUpiPending
+                                                                            ? 'bg-amber-500 text-white'
+                                                                            : 'bg-[#87322A] text-white'
+                                                                        : 'bg-[#E8DCC8] dark:bg-white/10 text-[#8C7B6B]'
+                                                            }`}
+                                                        >
+                                                            {st.done ? <Check className="h-3.5 w-3.5 stroke-[3]" /> : idx + 1}
+                                                        </div>
+                                                        <span className={`text-[10px] sm:text-[11px] font-semibold tracking-wide ${st.active || st.done ? 'text-[#191614] dark:text-[#FAF5EE]' : 'text-[#8C7B6B]'}`}>
+                                                            {st.label}
+                                                        </span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                            <div className="mt-3.5 pt-3 border-t border-[#E8DCC8]/70 dark:border-white/10 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-[#5C4E42] dark:text-white/65">
+                                                <span className="inline-flex items-center gap-1.5">
+                                                    <CalendarDays className="h-3.5 w-3.5 text-[#9A6E26]" />
+                                                    Estimated delivery: <strong className="text-[#191614] dark:text-white">{etaText}</strong>
+                                                </span>
+                                                <span className="inline-flex items-center gap-1.5">
+                                                    <Package className="h-3.5 w-3.5 text-[#9A6E26]" />
+                                                    Dispatched in 24–48 hrs
+                                                </span>
+                                            </div>
+                                        </div>
                                     )}
-                                </div>
-                                <div className="flex justify-between items-start pt-2 border-t border-[#E8DCC8]/60 dark:border-gray-800">
-                                    <span className="text-[#191614]/60 dark:text-white/60">Delivery Address:</span>
-                                    <span className="font-medium text-right max-w-[260px]">
-                                        {address.street}, {address.city}, {address.state} - {address.pincode}
-                                    </span>
-                                </div>
-                            </div>
 
-                            <div className="flex flex-col sm:flex-row gap-3 justify-center flex-wrap">
-                                <Button
-                                    onClick={() => navigate(`/orders?order=${encodeURIComponent(createdOrder.orderNumber)}`, { state: { contact: address.phone || customerEmail } })}
-                                    className="h-11 bg-[#87322A] hover:bg-[#72251F] text-white rounded-xl text-sm font-semibold"
-                                >
-                                    Track My Order Status
-                                </Button>
-                                <a
-                                    href={`https://wa.me/919380164882?text=${encodeURIComponent(`Hi Vedika! Please send packing & delivery updates for my order ${createdOrder.orderNumber}.`)}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex h-11 items-center justify-center rounded-xl border border-emerald-600/35 bg-emerald-50 dark:bg-emerald-950/40 px-4 text-sm font-semibold text-emerald-800 dark:text-emerald-300 transition-colors hover:bg-emerald-100 dark:hover:bg-emerald-900/40"
-                                >
-                                    Get Updates on WhatsApp
-                                </a>
-                                <Button
-                                    variant="outline"
-                                    onClick={() => navigate('/collections')}
-                                    className="h-11 border-[#E8DCC8] rounded-xl hover:bg-[#FAF5EE] text-sm"
-                                >
-                                    Continue Exploring
-                                </Button>
+                                    {/* Purchased Items Snapshot */}
+                                    {confirmedItems.length > 0 && (
+                                        <div className="rounded-2xl border border-[#EDE1CE] dark:border-white/10 bg-white dark:bg-[#141210] overflow-hidden">
+                                            <div className="px-4 py-2.5 bg-[#FAF5EE]/70 dark:bg-white/5 border-b border-[#EDE1CE] dark:border-white/10 text-[10px] font-bold uppercase tracking-[0.18em] text-[#9A6E26]">
+                                                In Your Parcel
+                                            </div>
+                                            <div className="divide-y divide-[#F0E7D8] dark:divide-white/10">
+                                                {confirmedItems.map((it, i) => (
+                                                    <div key={`${it.name}-${i}`} className="flex items-center gap-3 p-3.5">
+                                                        <img
+                                                            src={it.image}
+                                                            alt={it.name}
+                                                            className="h-12 w-12 rounded-xl object-cover border border-[#E8DCC8] shrink-0"
+                                                            onError={(e) => { e.currentTarget.src = '/images/logo.jpg'; }}
+                                                        />
+                                                        <div className="min-w-0 flex-1 text-left">
+                                                            <p className="text-sm font-semibold text-[#191614] dark:text-white truncate">{it.name}</p>
+                                                            <p className="text-[11px] text-[#7A6A5C] dark:text-white/60">
+                                                                Qty {it.quantity}{it.selectedColor ? ` · ${it.selectedColor}` : ''}
+                                                            </p>
+                                                        </div>
+                                                        <p className="text-sm font-bold text-[#87322A] dark:text-[#E2BE74] whitespace-nowrap">
+                                                            ₹{(it.price * it.quantity).toFixed(0)}
+                                                        </p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Compact Receipt Summary */}
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left text-xs sm:text-sm">
+                                        <div className="rounded-2xl bg-[#FAF5EE]/70 dark:bg-[#12100E] border border-[#EDE1CE] dark:border-white/10 p-4 space-y-2">
+                                            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9A6E26]">Payment Summary</p>
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-[#5C4E42] dark:text-white/60">
+                                                    {completedMethod === 'cod' ? 'Pay on Delivery' : 'Amount Paid'}
+                                                </span>
+                                                <span className="text-base font-bold text-[#191614] dark:text-white">
+                                                    ₹{createdOrder.totalAmount}
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center justify-between text-xs">
+                                                <span className="text-[#5C4E42] dark:text-white/60">Shipping</span>
+                                                <span className="font-semibold text-emerald-700 dark:text-emerald-400">FREE</span>
+                                            </div>
+                                            <div className="flex items-center justify-between text-xs">
+                                                <span className="text-[#5C4E42] dark:text-white/60">Status</span>
+                                                <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                                    isUpiFailed
+                                                        ? 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300'
+                                                        : isUpiPending
+                                                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                                            : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                                }`}>
+                                                    {isUpiFailed ? 'Failed' : isUpiPending ? 'Verifying' : completedMethod === 'cod' ? 'Confirmed (COD)' : 'PAID'}
+                                                </span>
+                                            </div>
+                                            {completedMethod === 'razorpay' && createdOrder.paymentId && (
+                                                <p className="pt-1.5 border-t border-[#E8DCC8]/70 dark:border-white/10 text-[11px] text-[#7A6A5C] dark:text-white/55 break-all">
+                                                    Ref: <span className="font-mono">{createdOrder.paymentId}</span>
+                                                </p>
+                                            )}
+                                            {completedMethod === 'upi' && utr && (
+                                                <p className="pt-1.5 border-t border-[#E8DCC8]/70 dark:border-white/10 text-[11px] text-[#7A6A5C] dark:text-white/55 break-all">
+                                                    UTR: <span className="font-mono">{utr}</span>
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div className="rounded-2xl bg-[#FAF5EE]/70 dark:bg-[#12100E] border border-[#EDE1CE] dark:border-white/10 p-4 space-y-1.5">
+                                            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9A6E26]">Delivering To</p>
+                                            <p className="font-semibold text-[#191614] dark:text-white">{address.name}</p>
+                                            <p className="text-xs leading-relaxed text-[#5C4E42] dark:text-white/70">
+                                                {address.street}
+                                                {address.landmark ? `, ${address.landmark}` : ''}
+                                                <br />
+                                                {address.city}, {address.state} - {address.pincode}
+                                            </p>
+                                            <p className="text-xs text-[#7A6A5C] dark:text-white/60 pt-0.5">{address.phone}</p>
+                                        </div>
+                                    </div>
+
+                                    {/* Apothecary Ritual Wisdom Quote */}
+                                    <div className="rounded-2xl border-l-[3px] border-[#C69745] bg-[#FAF5EE] dark:bg-[#12100E] px-4 py-3.5 text-left flex items-start gap-3">
+                                        <Leaf className="h-4 w-4 text-[#9A6E26] shrink-0 mt-0.5" />
+                                        <div>
+                                            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9A6E26] mb-0.5">
+                                                Ritual Care Note
+                                            </p>
+                                            <p
+                                                className="text-sm italic text-[#3D3229] dark:text-white/80 leading-relaxed"
+                                                style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+                                            >
+                                                &ldquo;Store your botanicals in a cool, dry place away from direct sunlight. Consistency turns gentle care into lasting radiance.&rdquo;
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {/* Mobile-first Thumb-Friendly Action Buttons */}
+                                    <div className="flex flex-col sm:grid sm:grid-cols-3 gap-2.5 pt-1">
+                                        <Button
+                                            onClick={() => navigate(`/orders?order=${encodeURIComponent(orderNo)}`, { state: { contact: address.phone || customerEmail } })}
+                                            className="min-h-[48px] w-full bg-[#87322A] hover:bg-[#72251F] text-white rounded-xl text-sm font-semibold shadow-sm active:scale-[0.98]"
+                                        >
+                                            Track My Order
+                                        </Button>
+                                        <a
+                                            href={waLink}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-600/35 bg-emerald-50 dark:bg-emerald-950/40 px-4 text-sm font-semibold text-emerald-800 dark:text-emerald-300 transition-colors hover:bg-emerald-100 dark:hover:bg-emerald-900/40 active:scale-[0.98]"
+                                        >
+                                            <MessageCircle className="h-4 w-4" />
+                                            WhatsApp Updates
+                                        </a>
+                                        <Button
+                                            variant="outline"
+                                            onClick={() => navigate('/collections')}
+                                            className="min-h-[48px] w-full border-[#E5D5B9] rounded-xl hover:bg-[#FAF5EE] dark:hover:bg-white/5 text-sm font-semibold active:scale-[0.98]"
+                                        >
+                                            Keep Exploring
+                                        </Button>
+                                    </div>
+                                </div>
                             </div>
-                        </Card>
-                    </div>
-                )}
+                        </motion.div>
+                    );
+                })()}
             </div>
 
             {/* Fullscreen QR Modal */}
