@@ -186,7 +186,7 @@ export const CartDrawer = () => {
                         </div>
                         <p className="text-[11px] text-[#191614]/55 dark:text-white/55 flex items-center gap-1.5">
                             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                            Pay via Razorpay (Cards/UPI/Netbanking), Direct UPI, or COD
+                            UPI, Cards, NetBanking &amp; Cash on Delivery
                         </p>
 
                         <div className="grid grid-cols-1 gap-2 pt-1">

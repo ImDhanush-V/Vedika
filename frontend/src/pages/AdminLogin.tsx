@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Lock, User, ArrowRight, ArrowLeft, Eye, EyeOff, ShieldCheck, AlertCircle } from 'lucide-react'
+import { Lock, User, ArrowRight, ArrowLeft, Eye, EyeOff, AlertCircle } from 'lucide-react'
 import { API_URL } from '@/config/api'
 import '@/styles/admin.css'
 
@@ -94,8 +94,7 @@ export const AdminLogin = () => {
                         className="max-w-lg"
                     >
                         <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#C69745]/40 bg-[#191614]/65 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.2em] text-[#E2BE74] backdrop-blur-sm">
-                            <ShieldCheck className="h-3.5 w-3.5" />
-                            Operations &amp; Store Control
+                            Vedika Store
                         </div>
                         <h2
                             className="text-4xl xl:text-5xl font-medium leading-tight text-[#FAF5EE]"
@@ -193,13 +192,13 @@ export const AdminLogin = () => {
                         </picture>
                         <div>
                             <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#8A6118]">
-                                Restricted Portal
+                                Welcome back
                             </p>
                             <h1
                                 className="text-4xl font-semibold leading-tight text-[#191614]"
                                 style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
                             >
-                                Admin Sign In
+                                Sign In
                             </h1>
                         </div>
                     </div>
@@ -232,7 +231,7 @@ export const AdminLogin = () => {
                                         value={username}
                                         onChange={(e) => setUsername(e.target.value)}
                                         className="w-full rounded-xl border border-[#E5D8C3] bg-[#FAF5EE]/60 py-3 pl-10 pr-4 text-sm text-[#191614] placeholder:text-[#8C7B6B] transition-all focus:border-[#C69745] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C69745]/25"
-                                        placeholder="admin or pureayurvedicvedika@gmail.com"
+                                        placeholder="Enter your username or email"
                                         required
                                     />
                                 </div>
@@ -289,26 +288,21 @@ export const AdminLogin = () => {
                                 {loading ? (
                                     <>
                                         <div className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
-                                        Authenticating...
+                                        Signing in...
                                     </>
                                 ) : (
                                     <>
-                                        Access Dashboard
+                                        Sign In
                                         <ArrowRight className="h-4 w-4" />
                                     </>
                                 )}
                             </button>
                         </form>
                     </div>
-
-                    <div className="mt-6 flex items-center justify-center gap-2 text-xs text-[#5C4E42]">
-                        <ShieldCheck className="h-4 w-4 text-[#8A6118]" />
-                        <span>Authorised Vedika Ayurveda administrators only</span>
-                    </div>
                 </motion.div>
 
                 <div className="text-center text-[11px] text-[#8C7B6B]">
-                    VEDIKA Ayurveda • Private Store Portal
+                    &copy; 2026 Vedika Ayurveda
                 </div>
             </div>
         </div>

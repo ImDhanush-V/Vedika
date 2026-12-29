@@ -106,9 +106,9 @@ export default function Checkout() {
 
     // Payment gateway capabilities & selection
     const [gatewayConfig, setGatewayConfig] = useState<PaymentGatewayConfig>({
-        razorpay: { enabled: false, mode: 'test', keyId: null },
+        razorpay: { enabled: true, mode: 'live', keyId: null },
         upi: {
-            enabled: true,
+            enabled: false,
             upiId: 'vedikaayurveda@upi',
             displayName: 'Vedika Ayurveda',
             qrImage: '/images/vedika-upi-qr.jpeg',
@@ -116,7 +116,7 @@ export default function Checkout() {
         cod: { enabled: true, maxOrderAmount: 5000 },
         guestVerification: { enabled: false, mode: 'all', emailConfigured: false },
     });
-    const [paymentMethod, setPaymentMethod] = useState<PaymentMethodOption>('upi');
+    const [paymentMethod, setPaymentMethod] = useState<PaymentMethodOption>('razorpay');
 
     // Guest Email OTP Verification state (only needed when not logged in & policy enabled)
     const [guestOtpChallenge, setGuestOtpChallenge] = useState<string | null>(null);
@@ -207,6 +207,8 @@ export default function Checkout() {
                 }
                 if (cfg.razorpay?.enabled) {
                     setPaymentMethod('razorpay');
+                } else if (cfg.cod?.enabled) {
+                    setPaymentMethod('cod');
                 }
             } catch {
                 // Fallback to /api/upi/config if payment config fails
@@ -269,7 +271,7 @@ export default function Checkout() {
                 if (ship) {
                     setServiceability(ship);
                     if (!ship.codAvailable && paymentMethod === 'cod') {
-                        setPaymentMethod(gatewayConfig.razorpay.enabled ? 'razorpay' : 'upi');
+                        setPaymentMethod('razorpay');
                     }
                 }
             } finally {
@@ -419,11 +421,11 @@ export default function Checkout() {
         try {
             const payload = buildOrderPayload();
 
-            // ── Flow A: Razorpay Online Payment Gateway ──────────────────────
+            // ── Flow A: Online Payment (Razorpay) ────────────────────────────
             if (paymentMethod === 'razorpay') {
                 const sdkLoaded = await loadRazorpaySdk();
                 if (!sdkLoaded || !(window as any).Razorpay) {
-                    throw new Error('Could not load Razorpay Checkout SDK. Please check your connection or use Direct UPI.');
+                    throw new Error('Could not open online payment. Please check your connection and try again.');
                 }
 
                 const rzOrder = await createRazorpayOrder(payload, token);
@@ -483,7 +485,7 @@ export default function Checkout() {
                         { orderId: rzOrder.orderId, reason: resp?.error?.description || 'Payment failed' },
                         token
                     );
-                    setErrors({ general: resp?.error?.description || 'Payment was declined. You can retry or choose UPI / COD.' });
+                    setErrors({ general: resp?.error?.description || 'Payment was declined. Please try again or choose Cash on Delivery.' });
                     setSubmittingOrder(false);
                 });
                 rzp.open();
@@ -582,13 +584,13 @@ export default function Checkout() {
 
     const ctaLabel = () => {
         if (submittingOrder) {
-            if (paymentMethod === 'razorpay') return 'Opening Razorpay Gateway...';
-            if (paymentMethod === 'cod') return 'Confirming COD Order...';
-            return 'Securing Order & Preparing UPI QR...';
+            if (paymentMethod === 'razorpay') return 'Opening payment...';
+            if (paymentMethod === 'cod') return 'Placing your order...';
+            return 'Processing...';
         }
-        if (paymentMethod === 'razorpay') return `Pay Securely Online • ₹${payableTotal.toFixed(2)}`;
-        if (paymentMethod === 'cod') return `Place Cash on Delivery Order • ₹${payableTotal.toFixed(2)}`;
-        return `Continue to UPI Payment • ₹${payableTotal.toFixed(2)}`;
+        if (paymentMethod === 'razorpay') return `Pay Online • ₹${payableTotal.toFixed(2)}`;
+        if (paymentMethod === 'cod') return `Place Order (COD) • ₹${payableTotal.toFixed(2)}`;
+        return `Continue to Payment • ₹${payableTotal.toFixed(2)}`;
     };
 
     return (
@@ -610,7 +612,7 @@ export default function Checkout() {
 
                     <div className="flex items-center gap-1.5 text-xs text-[#5C4E42] dark:text-white/60">
                         <Lock className="w-3.5 h-3.5 text-[#8A6118] dark:text-[#E2BE74]" />
-                        <span>Private Checkout</span>
+                        <span>Checkout</span>
                     </div>
                 </div>
 
@@ -941,7 +943,7 @@ export default function Checkout() {
                                                 </label>
 
                                                 <div className="space-y-2.5">
-                                                    {/* Option 1: Razorpay Online Gateway (when configured) */}
+                                                    {/* Option 1: Online Payment (UPI, Cards, NetBanking, Wallets) */}
                                                     {gatewayConfig.razorpay.enabled && (
                                                         <button
                                                             type="button"
@@ -962,11 +964,6 @@ export default function Checkout() {
                                                                     <p className="text-[11px] text-[#5C4E42] dark:text-white/60">
                                                                         Google Pay, PhonePe, Paytm, Cards &amp; NetBanking
                                                                     </p>
-                                                                    {gatewayConfig.razorpay.mode === 'test' && (
-                                                                        <p className="mt-1 text-[10px] font-medium text-amber-700 dark:text-amber-300">
-                                                                            Test mode: enter <span className="font-mono">success@razorpay</span> in UPI
-                                                                        </p>
-                                                                    )}
                                                                 </div>
                                                             </div>
                                                             <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${paymentMethod === 'razorpay' ? 'border-[#87322A]' : 'border-gray-300'}`}>
@@ -975,36 +972,7 @@ export default function Checkout() {
                                                         </button>
                                                     )}
 
-                                                    {/* Option 2: Direct UPI QR & UTR (fallback only when Razorpay is not enabled) */}
-                                                    {!gatewayConfig.razorpay.enabled && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setPaymentMethod('upi')}
-                                                        className={`w-full p-3.5 rounded-xl border text-left flex items-center justify-between transition-all ${paymentMethod === 'upi'
-                                                            ? 'border-[#87322A] bg-[#87322A]/5 ring-1 ring-[#87322A]'
-                                                            : 'border-[#E8DCC8] dark:border-gray-800 hover:border-[#C69745]'
-                                                            }`}
-                                                    >
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="w-9 h-9 rounded-lg bg-[#87322A]/10 text-[#87322A] dark:text-[#D4AF37] flex items-center justify-center shrink-0">
-                                                                <QrCode className="w-4 h-4" />
-                                                            </div>
-                                                            <div>
-                                                                <p className="text-sm font-semibold">
-                                                                    Pay via UPI
-                                                                </p>
-                                                                <p className="text-[11px] text-[#5C4E42] dark:text-white/60">
-                                                                    Google Pay, PhonePe, Paytm or any UPI app
-                                                                </p>
-                                                            </div>
-                                                        </div>
-                                                        <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${paymentMethod === 'upi' ? 'border-[#87322A]' : 'border-gray-300'}`}>
-                                                            {paymentMethod === 'upi' && <div className="w-2 h-2 rounded-full bg-[#87322A]" />}
-                                                        </div>
-                                                    </button>
-                                                    )}
-
-                                                    {/* Option 3: Cash on Delivery */}
+                                                    {/* Option 2: Cash on Delivery */}
                                                     {gatewayConfig.cod.enabled && (
                                                         <button
                                                             type="button"
@@ -1410,7 +1378,7 @@ export default function Checkout() {
                                 )}
                                 {completedMethod === 'razorpay' && createdOrder.paymentId && (
                                     <div className="flex justify-between items-center">
-                                        <span className="text-[#191614]/60 dark:text-white/60">Razorpay Payment ID:</span>
+                                        <span className="text-[#191614]/60 dark:text-white/60">Payment ID:</span>
                                         <span className="font-mono font-semibold">{createdOrder.paymentId}</span>
                                     </div>
                                 )}
