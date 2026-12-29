@@ -743,8 +743,8 @@ export const sendOrderStatusEmail = async (customerEmail, customerName, order, n
 
   const statusConfig = {
     confirmed: {
-      title: 'Your Ritual Is Confirmed',
-      subtitle: 'Payment received • Preparing your parcel',
+      title: 'Order Confirmed',
+      subtitle: 'Payment received • Preparing your ritual',
       step: 1,
       message: 'Your payment has been received and your order is confirmed. We will lovingly pack and dispatch your rituals within 24–48 hours.',
     },

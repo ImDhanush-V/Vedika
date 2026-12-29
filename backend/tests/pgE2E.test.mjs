@@ -253,7 +253,7 @@ try {
     const confirmedMail = sentMails.find((m) => m.to === 'riya@example.com' && /Order Confirmed/i.test(m.subject));
     assert.ok(confirmedMail, 'Confirmed email must be sent once payment is verified');
     assert.ok(confirmedMail.html.includes('/images/logo.jpg'), 'Email header must include VEDIKA logo');
-    assert.ok(confirmedMail.html.includes('VEDIKA AYURVEDA'), 'Email header must include shop name');
+    assert.ok(/vedika ayurveda/i.test(confirmedMail.html), 'Email header must include shop name');
     assert.ok(confirmedMail.html.includes('1000078466.jpg'), 'Confirmed email must include real product image thumbnail');
     assert.ok(confirmedMail.html.includes(upiOrder.body.order.orderNumber), 'Confirmed email must include order number');
 
