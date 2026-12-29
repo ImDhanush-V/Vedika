@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { MapPin, Truck, CheckCircle2, Banknote, AlertCircle } from 'lucide-react'
+import { useState, useCallback } from 'react'
+import { MapPin, Truck, CheckCircle2, Banknote, AlertCircle, Loader2 } from 'lucide-react'
+import { API_URL } from '@/config/api'
 
 const STORAGE_KEY = 'vedika_last_pincode'
 
@@ -8,11 +9,14 @@ interface DeliveryEstimate {
     zoneLabel: string
     days: string
     codAvailable: boolean
+    serviceable: boolean
+    courier?: string
+    isLive?: boolean
 }
 
 const METRO_PREFIXES = ['110', '122', '201', '380', '400', '401', '411', '500', '600', '700']
 
-function estimateDelivery(pin: string): DeliveryEstimate | null {
+function estimateFallback(pin: string): DeliveryEstimate | null {
     if (!/^[1-9]\d{5}$/.test(pin)) return null
 
     if (pin.startsWith('560')) {
@@ -21,6 +25,7 @@ function estimateDelivery(pin: string): DeliveryEstimate | null {
             zoneLabel: 'Bengaluru Express Zone',
             days: '1–2 business days',
             codAvailable: true,
+            serviceable: true,
         }
     }
     if (pin.startsWith('56') || pin.startsWith('57') || pin.startsWith('58') || pin.startsWith('59')) {
@@ -29,6 +34,7 @@ function estimateDelivery(pin: string): DeliveryEstimate | null {
             zoneLabel: 'Karnataka Priority',
             days: '2–3 business days',
             codAvailable: true,
+            serviceable: true,
         }
     }
     if (METRO_PREFIXES.some((prefix) => pin.startsWith(prefix))) {
@@ -37,6 +43,7 @@ function estimateDelivery(pin: string): DeliveryEstimate | null {
             zoneLabel: 'Metro Express',
             days: '3–4 business days',
             codAvailable: true,
+            serviceable: true,
         }
     }
     return {
@@ -44,6 +51,7 @@ function estimateDelivery(pin: string): DeliveryEstimate | null {
         zoneLabel: 'Standard Pan-India',
         days: '4–6 business days',
         codAvailable: true,
+        serviceable: true,
     }
 }
 
@@ -58,30 +66,65 @@ export function PincodeChecker() {
     const [result, setResult] = useState<DeliveryEstimate | null>(() => {
         try {
             const saved = localStorage.getItem(STORAGE_KEY) || ''
-            return saved ? estimateDelivery(saved) : null
+            return saved ? estimateFallback(saved) : null
         } catch {
             return null
         }
     })
+    const [checking, setChecking] = useState(false)
     const [error, setError] = useState('')
 
-    const handleCheck = (e: React.FormEvent) => {
+    const handleCheck = useCallback(async (e: React.FormEvent) => {
         e.preventDefault()
         const clean = pincode.trim()
-        const est = estimateDelivery(clean)
-        if (!est) {
+        if (!/^[1-9]\d{5}$/.test(clean)) {
             setResult(null)
             setError('Please enter a valid 6-digit Indian pincode.')
             return
         }
+
         setError('')
-        setResult(est)
+        setChecking(true)
+        try {
+            const res = await fetch(`${API_URL}/shiprocket/serviceability/${encodeURIComponent(clean)}`)
+            const data = await res.json()
+            if (res.ok && data?.success) {
+                if (!data.serviceable) {
+                    setResult(null)
+                    setError('Sorry, delivery is currently unavailable for this pincode.')
+                    return
+                }
+                const est: DeliveryEstimate = {
+                    pincode: clean,
+                    zoneLabel: data.mode === 'live' ? 'Express Courier' : 'Standard Pan-India',
+                    days: data.estimatedDays ? `by ${data.estimatedDays}` : '3–5 business days',
+                    codAvailable: Boolean(data.codAvailable),
+                    serviceable: true,
+                    courier: data.recommendedCourier || undefined,
+                    isLive: data.mode === 'live',
+                }
+                setResult(est)
+                try {
+                    localStorage.setItem(STORAGE_KEY, clean)
+                } catch {
+                    // Ignore storage errors
+                }
+                return
+            }
+        } catch {
+            // Fall through to local estimate if courier check temporarily times out
+        } finally {
+            setChecking(false)
+        }
+
+        const fallback = estimateFallback(clean)
+        setResult(fallback)
         try {
             localStorage.setItem(STORAGE_KEY, clean)
         } catch {
             // Ignore storage errors
         }
-    }
+    }, [pincode])
 
     return (
         <div className="rounded-2xl border border-[#E5D8C3] dark:border-amber-900/30 bg-[#FAF5EE]/70 dark:bg-[#1A1715] p-4 sm:p-5">
@@ -106,9 +149,10 @@ export function PincodeChecker() {
                 />
                 <button
                     type="submit"
-                    className="shrink-0 rounded-xl bg-[#191614] dark:bg-[#C69745] px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#FAF5EE] dark:text-[#191614] transition-all duration-150 hover:bg-[#87322A] dark:hover:bg-[#E2BE74] active:scale-[0.98]"
+                    disabled={checking}
+                    className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-[#191614] dark:bg-[#C69745] px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#FAF5EE] dark:text-[#191614] transition-all duration-150 hover:bg-[#87322A] dark:hover:bg-[#E2BE74] active:scale-[0.98] disabled:opacity-60"
                 >
-                    Check
+                    {checking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Check'}
                 </button>
             </form>
 

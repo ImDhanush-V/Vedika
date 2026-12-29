@@ -20,6 +20,7 @@ import {
     verifyWebhookSignature,
 } from '../modules/payments/razorpayGateway.js';
 import { assertGuestVerifiedIfRequired } from '../modules/auth/guestVerificationService.js';
+import { enqueueAutoShiprocketOrder } from '../modules/shipping/autoDispatch.js';
 
 // Load environment variables
 dotenv.config();
@@ -229,6 +230,7 @@ export const verifyPayment = async (req, res) => {
             }
         }
         sendAdminOrderNotification(order).catch(() => {});
+        enqueueAutoShiprocketOrder(order._id);
 
         res.json({
             success: true,
@@ -500,6 +502,8 @@ export const razorpayWebhook = async (req, res) => {
                             console.error('[Webhook] Failed to send confirmation email:', emailError.message);
                         }
                     }
+
+                    enqueueAutoShiprocketOrder(order._id);
                 }
                 break;
             }
@@ -829,6 +833,7 @@ export const razorpayWebhook = async (req, res) => {
                     });
                     await order.save();
                     console.log(`[Webhook] Order ${order._id} marked as paid via order.paid event`);
+                    enqueueAutoShiprocketOrder(order._id);
                 }
                 break;
             }
@@ -1028,6 +1033,7 @@ export const createCODOrder = async (req, res) => {
             }
         }
         sendAdminOrderNotification(order).catch(() => {});
+        enqueueAutoShiprocketOrder(order._id);
 
         res.status(201).json({
             success: true,

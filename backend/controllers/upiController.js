@@ -14,6 +14,7 @@ import {
 } from '../modules/auth/guestVerificationService.js';
 import { verifyQuickActionToken } from '../modules/auth/quickActionToken.js';
 import { enqueueJob } from '../modules/queue/jobQueue.js';
+import { enqueueAutoShiprocketOrder } from '../modules/shipping/autoDispatch.js';
 import {
     SHIPPING_CONFIG,
     calculateServerTotal,
@@ -450,6 +451,7 @@ export const verifyUpiPayment = async (req, res) => {
         }
 
         await order.save();
+        enqueueAutoShiprocketOrder(order._id);
 
         // Audit log
         await AuditLog.create({
@@ -604,6 +606,7 @@ export const quickActionUpi = async (req, res) => {
                 order.emailsSent.orderConfirmed = true;
             }
             await order.save();
+            enqueueAutoShiprocketOrder(order._id);
             await AuditLog.create({
                 adminUsername: 'email-quick-action',
                 action: 'PAYMENT_VERIFIED',
