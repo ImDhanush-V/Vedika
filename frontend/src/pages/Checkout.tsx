@@ -957,14 +957,16 @@ export default function Checkout() {
                                                                 </div>
                                                                 <div>
                                                                     <p className="text-sm font-semibold">
-                                                                        Online Payment (Razorpay)
-                                                                        <span className="ml-2 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
-                                                                            Instant Confirm
-                                                                        </span>
+                                                                        Pay Online
                                                                     </p>
-                                                                    <p className="text-[11px] text-[#191614]/60 dark:text-white/60">
-                                                                        Cards, Google Pay, PhonePe, Paytm, NetBanking & Wallets
+                                                                    <p className="text-[11px] text-[#5C4E42] dark:text-white/60">
+                                                                        Google Pay, PhonePe, Paytm, Cards &amp; NetBanking
                                                                     </p>
+                                                                    {gatewayConfig.razorpay.mode === 'test' && (
+                                                                        <p className="mt-1 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                                                                            Test mode: enter <span className="font-mono">success@razorpay</span> in UPI
+                                                                        </p>
+                                                                    )}
                                                                 </div>
                                                             </div>
                                                             <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${paymentMethod === 'razorpay' ? 'border-[#87322A]' : 'border-gray-300'}`}>
@@ -973,7 +975,8 @@ export default function Checkout() {
                                                         </button>
                                                     )}
 
-                                                    {/* Option 2: Direct Merchant UPI QR & UTR */}
+                                                    {/* Option 2: Direct UPI QR & UTR (fallback only when Razorpay is not enabled) */}
+                                                    {!gatewayConfig.razorpay.enabled && (
                                                     <button
                                                         type="button"
                                                         onClick={() => setPaymentMethod('upi')}
@@ -999,6 +1002,7 @@ export default function Checkout() {
                                                             {paymentMethod === 'upi' && <div className="w-2 h-2 rounded-full bg-[#87322A]" />}
                                                         </div>
                                                     </button>
+                                                    )}
 
                                                     {/* Option 3: Cash on Delivery */}
                                                     {gatewayConfig.cod.enabled && (
