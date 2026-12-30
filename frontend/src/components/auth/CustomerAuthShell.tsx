@@ -56,7 +56,7 @@ export function CustomerAuthShell({
 
             {/* Right Open Ivory Form Canvas */}
             <div className="relative flex min-h-screen flex-col lg:col-span-6 xl:col-span-5">
-                {/* Mobile Seamless Edge-to-Edge Product Carousel Banner */}
+                {/* Mobile Crisp Uncropped Gallery Header (Includes Centered Seal) */}
                 <AuthProductCarousel
                     variant="ivory"
                     mode="mobile"
@@ -68,24 +68,6 @@ export function CustomerAuthShell({
                     leadImageSrc={imageSrc}
                     leadImageWebp={imageWebp}
                 />
-
-                {/* Mobile Floating Centered Logo Seal */}
-                <div className="relative z-20 -mt-8 flex justify-center lg:hidden">
-                    <Link
-                        to="/"
-                        className="group rounded-full transition-transform duration-300 active:scale-95"
-                        aria-label="Vedika Ayurveda Home"
-                    >
-                        <picture>
-                            <source srcSet="/images/logo.webp" type="image/webp" />
-                            <img
-                                src="/images/logo.jpg"
-                                alt="VEDIKA"
-                                className="h-16 w-16 rounded-full object-cover ring-2 ring-[#C69745]/80 shadow-[0_10px_28px_rgba(25,22,20,0.16)] transition-transform duration-500 group-hover:scale-105"
-                            />
-                        </picture>
-                    </Link>
-                </div>
 
                 {/* Desktop Top Bar */}
                 <div className="hidden lg:flex items-center justify-between px-12 pt-10 xl:px-16">
@@ -104,8 +86,8 @@ export function CustomerAuthShell({
                     </Link>
                 </div>
 
-                {/* Open Form Area — Zero White SaaS Box */}
-                <div className="flex flex-1 items-center justify-center px-6 pt-5 pb-10 sm:px-10 lg:px-12 xl:px-16">
+                {/* Open Form Area — Zero White SaaS Box (Tight, Balanced Phone Rhythm) */}
+                <div className="flex flex-1 items-start lg:items-center justify-center px-6 pt-3 pb-6 sm:pt-5 sm:pb-10 sm:px-10 lg:px-12 xl:px-16">
                     <motion.div
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -120,17 +102,17 @@ export function CustomerAuthShell({
                             </span>
                         </div>
 
-                        <div className="mb-8 text-center lg:text-left">
+                        <div className="mb-5 sm:mb-8 text-center lg:text-left">
                             <p className="lg:hidden text-[10px] font-semibold uppercase tracking-[0.28em] text-[#9A6E26] dark:text-[#E2BE74]">
                                 {eyebrow}
                             </p>
                             <h1
-                                className="mt-1.5 lg:mt-0 text-[38px] sm:text-[46px] font-medium leading-[1.06] tracking-tight text-[#191614] dark:text-[#FAF5EE]"
+                                className="mt-1 lg:mt-0 text-[34px] sm:text-[46px] font-medium leading-[1.05] tracking-tight text-[#191614] dark:text-[#FAF5EE]"
                                 style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
                             >
                                 {title}
                             </h1>
-                            <p className="mt-2.5 text-sm text-[#6A5B4E] dark:text-white/60 leading-relaxed">
+                            <p className="mt-1.5 sm:mt-2.5 text-[13px] sm:text-sm text-[#6A5B4E] dark:text-white/60 leading-relaxed">
                                 {subtitle}
                             </p>
                         </div>
@@ -138,16 +120,16 @@ export function CustomerAuthShell({
                         {children}
 
                         {footer && (
-                            <div className="mt-8 text-center lg:text-left">
+                            <div className="mt-6 sm:mt-8 text-center lg:text-left">
                                 {footer}
                             </div>
                         )}
 
-                        {belowFooter && <div className="mt-7">{belowFooter}</div>}
+                        {belowFooter && <div className="mt-5 sm:mt-7">{belowFooter}</div>}
                     </motion.div>
                 </div>
 
-                <div className="pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-[11px] tracking-[0.12em] uppercase text-[#9C8C7C]">
+                <div className="pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-[10px] tracking-[0.16em] uppercase text-[#9C8C7C]">
                     © {new Date().getFullYear()} VEDIKA Ayurveda
                 </div>
             </div>

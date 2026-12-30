@@ -42,7 +42,7 @@ export function AdminAuthShell({
 
             {/* Right Deep Obsidian Form Canvas */}
             <div className="relative flex min-h-screen flex-col lg:col-span-6 xl:col-span-5 bg-[#14110F]">
-                {/* Mobile Seamless Dark Product Carousel Banner */}
+                {/* Mobile Crisp Uncropped Gallery Header (Includes Centered Seal) */}
                 <AuthProductCarousel
                     variant="obsidian"
                     mode="mobile"
@@ -54,24 +54,6 @@ export function AdminAuthShell({
                     leadImageSrc="/images/1000078477.jpg"
                     leadImageWebp="/images/1000078477.webp"
                 />
-
-                {/* Mobile Floating Centered Seal */}
-                <div className="relative z-20 -mt-8 flex justify-center lg:hidden">
-                    <Link
-                        to="/"
-                        className="group rounded-full transition-transform duration-300 active:scale-95"
-                        aria-label="Vedika Ayurveda Home"
-                    >
-                        <picture>
-                            <source srcSet="/images/logo.webp" type="image/webp" />
-                            <img
-                                src="/images/logo.jpg"
-                                alt="VEDIKA"
-                                className="h-16 w-16 rounded-full object-cover ring-2 ring-[#C69745]/80 shadow-[0_12px_30px_rgba(0,0,0,0.5)] transition-transform duration-500 group-hover:scale-105"
-                            />
-                        </picture>
-                    </Link>
-                </div>
 
                 {/* Desktop Top Bar */}
                 <div className="hidden lg:flex items-center justify-between px-12 pt-10 xl:px-16">

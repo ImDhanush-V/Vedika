@@ -97,6 +97,9 @@ function PageSkeleton() {
 // and adds smooth, lightweight fade-in transitions between routes.
 const PublicLayout = memo(function PublicLayout() {
   const location = useLocation()
+  const hasBottomNav =
+    !location.pathname.startsWith('/cart') &&
+    !location.pathname.startsWith('/checkout')
   return (
     <div className="min-h-screen bg-[#FAF5EE] dark:bg-[#12100E] text-[#191614] dark:text-[#FAF5EE] overflow-x-clip transition-colors duration-300">
       <a href="#main-content" className="skip-link">
@@ -117,7 +120,9 @@ const PublicLayout = memo(function PublicLayout() {
           </motion.div>
         </ErrorBoundary>
       </main>
-      <Footer />
+      <div className={hasBottomNav ? 'pb-[calc(58px+env(safe-area-inset-bottom))] lg:pb-0' : ''}>
+        <Footer />
+      </div>
     </div>
   )
 })

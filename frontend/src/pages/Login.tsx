@@ -113,16 +113,16 @@ export default function Login() {
                             <span className="h-px flex-1 bg-[#E5D7C2] dark:bg-white/15" />
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                             <Link
                                 to="/signup"
-                                className="inline-flex min-h-[46px] items-center justify-center rounded-full border border-[#87322A]/45 px-4 text-xs font-medium uppercase tracking-[0.14em] text-[#87322A] dark:text-[#E2BE74] dark:border-[#E2BE74]/40 transition-all duration-300 hover:bg-[#87322A] hover:text-[#FAF5EE] hover:border-[#87322A] active:scale-[0.98]"
+                                className="inline-flex min-h-[44px] sm:min-h-[46px] items-center justify-center rounded-full border border-[#87322A]/45 px-3 text-[11px] sm:text-xs font-medium uppercase tracking-[0.1em] sm:tracking-[0.14em] text-[#87322A] dark:text-[#E2BE74] dark:border-[#E2BE74]/40 transition-all duration-300 hover:bg-[#87322A] hover:text-[#FAF5EE] hover:border-[#87322A] active:scale-[0.98]"
                             >
                                 Create Account
                             </Link>
                             <Link
                                 to="/collections"
-                                className="group inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-full border border-[#D5C3A6] dark:border-white/20 px-4 text-xs font-medium uppercase tracking-[0.14em] text-[#5B4D41] dark:text-white/75 transition-all duration-300 hover:border-[#C69745] hover:text-[#191614] dark:hover:text-[#FAF5EE] active:scale-[0.98]"
+                                className="group inline-flex min-h-[44px] sm:min-h-[46px] items-center justify-center gap-1.5 rounded-full border border-[#D5C3A6] dark:border-white/20 px-3 text-[11px] sm:text-xs font-medium uppercase tracking-[0.1em] sm:tracking-[0.14em] text-[#5B4D41] dark:text-white/75 transition-all duration-300 hover:border-[#C69745] hover:text-[#191614] dark:hover:text-[#FAF5EE] active:scale-[0.98]"
                             >
                                 Browse Store
                                 <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
@@ -169,7 +169,7 @@ export default function Login() {
                     </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="space-y-6">
+                <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
                     <div>
                         <label
                             htmlFor="customer-email"
