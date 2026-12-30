@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { Instagram, Youtube, Mail, Phone, Sparkles } from 'lucide-react'
+import { VedikaWordmark } from '@/components/ui/VedikaWordmark'
 
 const socialLinks = [
     { icon: Instagram, href: 'https://www.instagram.com/vedika_pure_ayur?stkn=emRzOTlkMHpudnVv', label: 'Instagram' },
@@ -108,9 +109,7 @@ export const Footer = () => {
                                     className="h-12 w-12 rounded-full object-cover ring-1 ring-[#C69745]/55 transition-transform duration-500 group-hover:scale-105"
                                 />
                             </picture>
-                            <span className="font-serif text-3xl tracking-[0.2em] font-medium text-[#FAF5EE]">
-                                VEDIKA
-                            </span>
+                            <VedikaWordmark tone="light" className="text-[36px]" />
                         </Link>
                         <p className="text-[11px] uppercase tracking-[0.2em] text-[#C69745] mb-4 font-medium">
                             Ancient Ayurvedic wisdom. Modern beauty rituals.

@@ -4,6 +4,7 @@ import { useNavigate, Link, useLocation } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { useCart } from '@/context/CartContext'
 import { useAuth } from '@/context/AuthContext'
+import { VedikaWordmark } from '@/components/ui/VedikaWordmark'
 
 export const Navbar = () => {
     const [isScrolled, setIsScrolled] = useState(false)
@@ -277,12 +278,7 @@ export const Navbar = () => {
                                     className="h-8 w-8 rounded-full object-cover ring-1 ring-[#C69745]/65 shadow-sm"
                                 />
                             </picture>
-                            <span
-                                className="text-[12px] font-medium tracking-[0.2em] text-[#191614] dark:text-[#FAF5EE] leading-none"
-                                style={{ fontFamily: 'Cinzel, Cormorant Garamond, Georgia, serif' }}
-                            >
-                                VEDIKA
-                            </span>
+                            <VedikaWordmark className="text-[19px] dark:text-[#FAF5EE]" />
                         </button>
 
                         {/* Right — Login/Profile + Cart */}
@@ -417,12 +413,7 @@ export const Navbar = () => {
                                 className="h-8 w-8 rounded-full object-cover ring-1 ring-[#C69745]/60"
                             />
                         </picture>
-                        <span
-                            className="text-[12px] font-medium tracking-[0.24em] uppercase text-[#191614] dark:text-[#FAF5EE]"
-                            style={{ fontFamily: 'Cinzel, Cormorant Garamond, Georgia, serif' }}
-                        >
-                            Vedika
-                        </span>
+                        <VedikaWordmark className="text-[19px] dark:text-[#FAF5EE]" />
                     </button>
                     <button
                         type="button"

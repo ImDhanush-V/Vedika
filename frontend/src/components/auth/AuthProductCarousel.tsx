@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { API_URL } from '@/config/api';
 import { fetchWithCache } from '@/lib/cache';
 import { vedikaProducts, type VedikaStoryProduct } from '@/data/products';
+import { VedikaWordmark } from '@/components/ui/VedikaWordmark';
 import type { Product } from '@/types/product';
 
 export interface AuthCarouselSlide {
@@ -43,22 +44,11 @@ const SHORT_LABELS: Record<VedikaStoryProduct['theme'], string> = {
     'aloe-gel': 'Aloe Gel',
 };
 
-const FOUNDER_PORTRAITS = [
-    {
-        id: 'saree',
-        label: 'Founder',
-        src: '/images/bhanu-saree.jpg',
-        webp: '/images/bhanu-saree.webp',
-        alt: 'Dr. Bhanupriya — Founder of Vedika',
-    },
-    {
-        id: 'clinical',
-        label: 'Clinical',
-        src: '/images/bhanu.jpg',
-        webp: '/images/bhanu.webp',
-        alt: 'Dr. Bhanupriya, BAMS MPH — Founder of Vedika',
-    },
-];
+const FOUNDER_GLOW_PHOTO = {
+    src: '/images/vedika-founder-glow.jpg',
+    webp: '/images/vedika-founder-glow.webp',
+    alt: 'Dr. Bhanupriya — Founder of Vedika',
+};
 
 const toLocalWebp = (src?: string): string | undefined => {
     if (!src || !src.startsWith('/images/')) return undefined;
@@ -87,7 +77,6 @@ export function AuthProductCarousel({
 
     const [catalog, setCatalog] = useState<Product[]>(vedikaProducts);
     const [activeIndex, setActiveIndex] = useState(0);
-    const [portraitIndex, setPortraitIndex] = useState(0);
     const [paused, setPaused] = useState(false);
     const touchStartX = useRef<number | null>(null);
 
@@ -168,14 +157,6 @@ export function AuthProductCarousel({
         return () => window.clearInterval(timer);
     }, [paused, total, prefersReducedMotion, goNext]);
 
-    useEffect(() => {
-        if (!founderWelcome || paused || prefersReducedMotion) return;
-        const timer = window.setInterval(() => {
-            setPortraitIndex((prev) => (prev + 1) % FOUNDER_PORTRAITS.length);
-        }, 4200);
-        return () => window.clearInterval(timer);
-    }, [founderWelcome, paused, prefersReducedMotion]);
-
     const handleTouchStart = (e: React.TouchEvent) => {
         touchStartX.current = e.touches[0]?.clientX ?? null;
     };
@@ -203,9 +184,8 @@ export function AuthProductCarousel({
     if (!active) return null;
 
     const padNum = (n: number) => String(n + 1).padStart(2, '0');
-    const activePortrait = FOUNDER_PORTRAITS[portraitIndex];
 
-    // ─── MOBILE FOUNDER WELCOME (/login) ─────────────────────────────────────────
+    // ─── MOBILE FOUNDER WELCOME (/login — Uses Glowing Car Portrait Only) ─────
     if (mode === 'mobile' && founderWelcome && !isObsidian) {
         return (
             <div className="lg:hidden px-5 pt-[max(0.85rem,env(safe-area-inset-top))] pb-2">
@@ -238,31 +218,20 @@ export function AuthProductCarousel({
                     </span>
                 </div>
 
-                {/* Warm Welcoming Founder Card with Dr. Bhanupriya's Saree Portrait & Quote */}
+                {/* Warm Welcoming Founder Card with Dr. Bhanupriya's Glowing Portrait & Quote */}
                 <Link
                     to="/#philosophy"
                     className="group flex items-center gap-3.5 rounded-2xl border border-[#C69745]/32 bg-[#F4EADD] p-2.5 shadow-[0_8px_24px_-12px_rgba(92,50,20,0.16)] active:scale-[0.99] transition-transform"
                 >
-                    <div className="relative h-[128px] w-[100px] shrink-0 overflow-hidden rounded-xl border border-[#C69745]/35 bg-[#EAE0D0]">
-                        <AnimatePresence mode="sync" initial={false}>
-                            <motion.div
-                                key={activePortrait.id}
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                exit={{ opacity: 0 }}
-                                transition={{ duration: 0.6 }}
-                                className="absolute inset-0"
-                            >
-                                <picture className="block h-full w-full">
-                                    <source srcSet={activePortrait.webp} type="image/webp" />
-                                    <img
-                                        src={activePortrait.src}
-                                        alt={activePortrait.alt}
-                                        className="h-full w-full object-cover object-top"
-                                    />
-                                </picture>
-                            </motion.div>
-                        </AnimatePresence>
+                    <div className="relative h-[108px] w-[108px] shrink-0 overflow-hidden rounded-xl border border-[#C69745]/35 bg-[#EAE0D0]">
+                        <picture className="block h-full w-full">
+                            <source srcSet={FOUNDER_GLOW_PHOTO.webp} type="image/webp" />
+                            <img
+                                src={FOUNDER_GLOW_PHOTO.src}
+                                alt={FOUNDER_GLOW_PHOTO.alt}
+                                className="h-full w-full object-cover object-center"
+                            />
+                        </picture>
                     </div>
 
                     <div className="min-w-0 flex-1 pr-1">
@@ -270,14 +239,14 @@ export function AuthProductCarousel({
                             A Note From Our Founder
                         </p>
                         <p
-                            className="mt-1.5 text-[16px] italic leading-[1.32] text-[#191614]"
+                            className="mt-1 text-[16px] italic leading-[1.3] text-[#191614]"
                             style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
                         >
                             &ldquo;Pure Ayurveda brought into everyday life — simply, thoughtfully, and beautifully.&rdquo;
                         </p>
-                        <div className="mt-2.5 flex items-center justify-between gap-2">
+                        <div className="mt-2 flex items-center justify-between gap-2">
                             <p className="text-[9px] uppercase tracking-[0.18em] text-[#8A6118] font-semibold truncate">
-                                Dr. Bhanupriya • BAMS, MPH
+                                Dr. Bhanupriya • Founder
                             </p>
                             <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#87322A] transition-transform group-hover:translate-x-0.5" />
                         </div>
@@ -287,7 +256,7 @@ export function AuthProductCarousel({
         );
     }
 
-    // ─── DESKTOP FOUNDER WELCOME (/login) ────────────────────────────────────────
+    // ─── DESKTOP FOUNDER WELCOME (/login — Uses Glowing Car Portrait Only) ────
     if (mode === 'desktop' && founderWelcome && !isObsidian) {
         return (
             <div
@@ -301,7 +270,7 @@ export function AuthProductCarousel({
             >
                 <div className="pointer-events-none absolute inset-6 border border-[#C69745]/28" />
 
-                {/* Top Row: New Matte-Obsidian Gold Lotus Brand Mark */}
+                {/* Top Row: New Matte-Obsidian Gold Lotus + Bottle-Label Vedika Wordmark */}
                 <div className="relative z-10 flex items-center justify-between">
                     <Link to="/" className="inline-flex items-center gap-3.5 w-fit group">
                         <picture>
@@ -313,12 +282,7 @@ export function AuthProductCarousel({
                             />
                         </picture>
                         <div className="leading-none">
-                            <p
-                                className="text-lg font-medium tracking-[0.26em] text-[#191614]"
-                                style={{ fontFamily: 'Cinzel, Cormorant Garamond, Georgia, serif' }}
-                            >
-                                VEDIKA
-                            </p>
+                            <VedikaWordmark className="text-[28px]" />
                             <p className="mt-1 text-[9px] uppercase tracking-[0.34em] text-[#8A6118]">
                                 Pure Ayurveda
                             </p>
@@ -330,46 +294,17 @@ export function AuthProductCarousel({
                     </span>
                 </div>
 
-                {/* Center: Dr. Bhanupriya's Welcoming Portrait + Quote */}
+                {/* Center: Dr. Bhanupriya's Glowing Portrait + Quote (Zero Saree / Clinical Toggle) */}
                 <div className="relative z-10 my-auto py-4 flex flex-col items-center text-center max-w-[460px] mx-auto">
-                    <div className="relative aspect-[4/5] w-full max-w-[330px] xl:max-w-[360px] rounded-[28px] overflow-hidden border border-[#C69745]/40 bg-[#EAE0D0] shadow-[0_26px_64px_-20px_rgba(70,40,18,0.3)]">
-                        <AnimatePresence mode="sync" initial={false}>
-                            <motion.div
-                                key={activePortrait.id}
-                                initial={{ opacity: 0, scale: prefersReducedMotion ? 1 : 1.03 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                exit={{ opacity: 0 }}
-                                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                                className="absolute inset-0"
-                            >
-                                <picture className="block h-full w-full">
-                                    <source srcSet={activePortrait.webp} type="image/webp" />
-                                    <img
-                                        src={activePortrait.src}
-                                        alt={activePortrait.alt}
-                                        className="h-full w-full object-cover object-top"
-                                    />
-                                </picture>
-                            </motion.div>
-                        </AnimatePresence>
-
-                        {/* Subtle Portrait Switch Toggle */}
-                        <div className="absolute bottom-3.5 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-full bg-[#191614]/60 backdrop-blur-md p-1 border border-[#E2BE74]/35">
-                            {FOUNDER_PORTRAITS.map((p, idx) => (
-                                <button
-                                    key={p.id}
-                                    type="button"
-                                    onClick={() => setPortraitIndex(idx)}
-                                    className={`px-3 py-1 rounded-full text-[9px] font-semibold uppercase tracking-[0.16em] transition-all ${
-                                        idx === portraitIndex
-                                            ? 'bg-[#E2BE74] text-[#191614]'
-                                            : 'text-[#FAF5EE]/80 hover:text-white'
-                                    }`}
-                                >
-                                    {p.label}
-                                </button>
-                            ))}
-                        </div>
+                    <div className="relative aspect-square w-full max-w-[320px] xl:max-w-[350px] rounded-[28px] overflow-hidden border border-[#C69745]/45 bg-[#EAE0D0] shadow-[0_26px_64px_-20px_rgba(70,40,18,0.28)]">
+                        <picture className="block h-full w-full">
+                            <source srcSet={FOUNDER_GLOW_PHOTO.webp} type="image/webp" />
+                            <img
+                                src={FOUNDER_GLOW_PHOTO.src}
+                                alt={FOUNDER_GLOW_PHOTO.alt}
+                                className="h-full w-full object-cover object-center"
+                            />
+                        </picture>
                     </div>
 
                     <div className="mt-6 h-px w-12 bg-[#C69745]/75" />
@@ -656,14 +591,10 @@ export function AuthProductCarousel({
                         />
                     </picture>
                     <div className="leading-none">
-                        <p
-                            className={`text-lg font-medium tracking-[0.26em] ${
-                                isObsidian ? 'text-[#FAF5EE]' : 'text-[#191614]'
-                            }`}
-                            style={{ fontFamily: 'Cinzel, Cormorant Garamond, Georgia, serif' }}
-                        >
-                            VEDIKA
-                        </p>
+                        <VedikaWordmark
+                            tone={isObsidian ? 'light' : 'dark'}
+                            className="text-[28px]"
+                        />
                         <p className="mt-1 text-[9px] uppercase tracking-[0.34em] text-[#9A6E26]">
                             {isObsidian ? 'Store Studio' : 'Pure Ayurveda'}
                         </p>

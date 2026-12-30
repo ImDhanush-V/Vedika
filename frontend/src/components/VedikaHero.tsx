@@ -1,12 +1,11 @@
 /**
- * VedikaHero — Saffron-Lit Editorial Hero + Animated Conscious Formulations
+ * VedikaHero — Flagship Editorial Hero + Hover-Illuminated Conscious Formulations
  *
- * - Restores the signature floating saffron strand & golden dust ambient background.
- * - Mobile: Crisp full-bleed auto-cycling collection gallery (native 3:4/2:3 portrait match!).
- * - Desktop: Asymmetric open editorial split with an UNCROPPED 3:4 studio gallery pedestal
- *   frame (zero zoomed labels, zero text overlapping product labels!) + clean short selector.
- * - Conscious Formulations: Animated gold hairline + staggered reveal + gentle auto-cycling
- *   spotlight across the 5 founding pillars over the warm saffron canvas.
+ * - Iconic bottle-label "Vedika" wordmark (Playfair Display + golden leaf on "i").
+ * - Mobile: Crisp full-bleed auto-cycling portrait showcase (2.8s).
+ * - Desktop: Centered 5-product panoramic gallery stage over floating saffron strands —
+ *   all 5 rituals visible simultaneously, spotlighting each cleanly every 2.8s!
+ * - Conscious Formulations: Calm at rest; illuminates warmly on hover/focus only.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -24,14 +23,15 @@ import {
 import { API_URL } from '@/config/api'
 import { fetchWithCache } from '@/lib/cache'
 import { vedikaProducts, type VedikaStoryProduct } from '@/data/products'
+import { VedikaWordmark } from '@/components/ui/VedikaWordmark'
 import type { Product } from '@/types/product'
 
 const SLIDE_MS = 2800
 
 const HERO_ORDER: VedikaStoryProduct['theme'][] = [
-    'kumkumadi',
     'hair-oil',
     'saffron-pack',
+    'kumkumadi',
     'hair-cleanser',
     'aloe-gel',
 ]
@@ -197,8 +197,8 @@ function SaffronBotanicalAmbient({ density = 'normal' }: { density?: 'normal' | 
 export const VedikaHero: React.FC = () => {
     const prefersReducedMotion = useReducedMotion()
     const [catalog, setCatalog] = useState<Product[]>(vedikaProducts)
-    const [activeIndex, setActiveIndex] = useState(0)
-    const [activePillar, setActivePillar] = useState(0)
+    // Start centered on Kumkumadi Oil (index 2)
+    const [activeIndex, setActiveIndex] = useState(2)
     const [paused, setPaused] = useState(false)
     const touchStartX = useRef<number | null>(null)
 
@@ -232,7 +232,6 @@ export const VedikaHero: React.FC = () => {
                 category: live?.category || story.category,
                 name: live?.name || story.name,
                 short: SHORT_LABELS[theme],
-                volume: story.volumeText,
                 price: Number(live?.price ?? story.price),
                 image,
                 webp: toLocalWebp(image),
@@ -252,21 +251,11 @@ export const VedikaHero: React.FC = () => {
         setActiveIndex((prev) => (prev - 1 + total) % total)
     }, [total])
 
-    // Auto-cycle hero products smoothly on BOTH mobile and desktop
     useEffect(() => {
         if (paused || prefersReducedMotion || total <= 1) return
         const id = window.setInterval(goNext, SLIDE_MS)
         return () => window.clearInterval(id)
     }, [paused, prefersReducedMotion, total, goNext])
-
-    // Gently cycle spotlight highlight across the 5 Conscious Formulations pillars
-    useEffect(() => {
-        if (prefersReducedMotion) return
-        const id = window.setInterval(() => {
-            setActivePillar((prev) => (prev + 1) % CONSCIOUS_PILLARS.length)
-        }, 2800)
-        return () => window.clearInterval(id)
-    }, [prefersReducedMotion])
 
     const scrollToRituals = (e: React.MouseEvent) => {
         const el = document.getElementById('rituals')
@@ -290,7 +279,13 @@ export const VedikaHero: React.FC = () => {
         touchStartX.current = null
     }
 
-    const pad = (n: number) => String(n + 1).padStart(2, '0')
+    // Circular relative offset (-2, -1, 0, +1, +2) for the desktop panoramic fan
+    const getOffset = (idx: number) => {
+        let diff = idx - activeIndex
+        if (diff > Math.floor(total / 2)) diff -= total
+        if (diff < -Math.floor(total / 2)) diff += total
+        return diff
+    }
 
     return (
         <section
@@ -298,10 +293,10 @@ export const VedikaHero: React.FC = () => {
             className="relative bg-[#FAF5EE] text-[#191614] overflow-x-clip pt-[calc(56px+env(safe-area-inset-top))] lg:pt-[64px]"
         >
             {/* ════════════════════════════════════════════════════════════════
-                MOBILE HERO (Full-Bleed Portrait Gallery — Loved by Founder!)
+                MOBILE HERO (Full-Bleed Portrait Gallery — Crisp & Fast 2.8s)
             ════════════════════════════════════════════════════════════════ */}
             <div
-                className="lg:hidden relative w-full h-[calc(100svh-114px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[500px] max-h-[720px] overflow-hidden bg-[#191614] select-none"
+                className="lg:hidden relative w-full h-[calc(100svh-116px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[500px] max-h-[720px] overflow-hidden bg-[#191614] select-none"
                 onTouchStart={handleTouchStart}
                 onTouchEnd={handleTouchEnd}
             >
@@ -312,8 +307,8 @@ export const VedikaHero: React.FC = () => {
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0 }}
                         transition={{
-                            opacity: { duration: 0.75, ease: [0.22, 1, 0.36, 1] },
-                            scale: { duration: 4.5, ease: 'easeOut' },
+                            opacity: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
+                            scale: { duration: 3.1, ease: 'easeOut' },
                         }}
                         className="absolute inset-0"
                     >
@@ -322,7 +317,7 @@ export const VedikaHero: React.FC = () => {
                             <img
                                 src={active.image}
                                 alt={active.name}
-                                fetchPriority={activeIndex === 0 ? 'high' : 'auto'}
+                                fetchPriority={activeIndex === 2 ? 'high' : 'auto'}
                                 className="h-full w-full object-cover object-center"
                             />
                         </picture>
@@ -356,15 +351,10 @@ export const VedikaHero: React.FC = () => {
 
                 {/* Bottom Lockup */}
                 <div className="absolute inset-x-0 bottom-0 z-10 px-5 pb-5 text-[#FAF5EE]">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[#E2BE74] mb-1.5">
-                        Ancient Ayurvedic Beauty Rituals
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#E2BE74] mb-1.5">
+                        Pure Ayurveda • Made in India
                     </p>
-                    <h1
-                        className="text-[46px] leading-[0.95] font-light tracking-[0.14em] uppercase"
-                        style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
-                    >
-                        VEDIKA
-                    </h1>
+                    <VedikaWordmark as="h1" tone="light" className="text-[54px]" />
                     <p className="mt-2 max-w-[300px] text-[13px] leading-relaxed text-[#FAF5EE]/85 font-light">
                         Pure botanical oils, saffron elixirs &amp; herbal care crafted for calm skin and luminous hair.
                     </p>
@@ -428,72 +418,166 @@ export const VedikaHero: React.FC = () => {
             </div>
 
             {/* ════════════════════════════════════════════════════════════════
-                DESKTOP HERO (Saffron-Lit Editorial Canvas + Uncropped 3:4 Gallery)
+                DESKTOP HERO (Centered 5-Product Flagship Gallery + Saffron Canvas)
             ════════════════════════════════════════════════════════════════ */}
             <div
                 className="hidden lg:block relative overflow-hidden"
                 style={{
                     background:
-                        'radial-gradient(ellipse at 50% 42%, #FAF5EE 0%, #F5ECE0 52%, #EBDBC7 100%)',
+                        'radial-gradient(ellipse at 50% 35%, #FAF5EE 0%, #F4EADB 54%, #E8D5BC 100%)',
                 }}
+                onMouseEnter={() => setPaused(true)}
+                onMouseLeave={() => setPaused(false)}
             >
-                {/* Signature Saffron Strands & Golden Dust Ambient Layer */}
                 <SaffronBotanicalAmbient density="normal" />
 
-                {/* Soft Ambient Golden Glow + Ethereal Watermark */}
+                {/* Subtle Golden Center Glow */}
                 <div
-                    className="pointer-events-none absolute top-1/2 left-[60%] -translate-x-1/2 -translate-y-1/2 h-[640px] w-[640px] rounded-full z-[1]"
+                    className="pointer-events-none absolute top-[54%] left-1/2 -translate-x-1/2 -translate-y-1/2 h-[540px] w-[780px] rounded-full z-[1]"
                     style={{
                         background:
-                            'radial-gradient(circle, rgba(198,151,69,0.18) 0%, rgba(245,236,224,0.08) 52%, transparent 72%)',
-                        filter: 'blur(48px)',
+                            'radial-gradient(ellipse, rgba(198,151,69,0.22) 0%, rgba(245,236,224,0.06) 58%, transparent 78%)',
+                        filter: 'blur(42px)',
                     }}
                     aria-hidden="true"
                 />
-                <div
-                    className="pointer-events-none absolute inset-0 flex items-center justify-center z-[1] overflow-hidden"
-                    aria-hidden="true"
-                >
-                    <span
-                        className="font-serif tracking-[0.14em] whitespace-nowrap text-[#C69745]/[0.055] leading-none select-none"
-                        style={{ fontSize: 'clamp(140px, 18vw, 290px)', fontWeight: 300 }}
-                    >
-                        VEDIKA
-                    </span>
-                </div>
 
-                <div className="relative z-10 max-w-7xl mx-auto px-10 xl:px-14 py-10 xl:py-14 min-h-[calc(88svh-64px)] max-h-[780px] grid lg:grid-cols-12 gap-10 xl:gap-14 items-center">
-                    {/* Left Editorial Typography & Crisp Short Product Index */}
-                    <div className="lg:col-span-6 flex flex-col justify-center">
-                        <div className="flex items-center gap-3 mb-5">
-                            <span className="h-px w-10 bg-[#C69745]" />
-                            <span className="text-[10px] font-semibold uppercase tracking-[0.32em] text-[#87322A]">
-                                Ayurvedic Skin &amp; Hair Care
-                            </span>
+                <div className="relative z-10 max-w-[1380px] mx-auto px-10 pt-10 pb-12 xl:pt-12 xl:pb-14 flex flex-col items-center text-center">
+                    {/* Centered Signature Wordmark Header */}
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.34em] text-[#87322A]">
+                        Pure Ayurveda &nbsp;•&nbsp; Made in India
+                    </p>
+                    <div className="mt-2.5">
+                        <VedikaWordmark as="h1" className="text-[70px] xl:text-[82px]" />
+                    </div>
+                    <p
+                        className="mt-2 text-xl italic font-light text-[#5F5043]"
+                        style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+                    >
+                        Ancient Ayurvedic wisdom. Modern daily rituals.
+                    </p>
+
+                    {/* 5-Product Panoramic Collection Arc — Every Product Uncropped & Crisp */}
+                    <div className="relative mt-8 w-full flex items-center justify-center h-[360px] xl:h-[400px]">
+                        <button
+                            type="button"
+                            onClick={goPrev}
+                            aria-label="Previous ritual"
+                            className="absolute left-2 xl:left-6 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-[#C69745]/50 bg-[#FAF5EE]/90 backdrop-blur-sm text-[#191614] shadow-md hover:border-[#87322A] hover:text-[#87322A] transition-all active:scale-95"
+                        >
+                            <ChevronLeft className="h-5 w-5" />
+                        </button>
+
+                        <div className="relative w-full max-w-[1160px] h-full flex items-center justify-center">
+                            {slides.map((s, idx) => {
+                                const offset = getOffset(idx)
+                                const abs = Math.abs(offset)
+                                const isCenter = offset === 0
+
+                                // Graceful horizontal spread & subtle depth
+                                const translateX = offset * 205
+                                const scale = isCenter ? 1.04 : abs === 1 ? 0.86 : 0.72
+                                const opacity = isCenter ? 1 : abs === 1 ? 0.86 : 0.56
+                                const zIndex = isCenter ? 20 : abs === 1 ? 10 : 5
+                                const yShift = isCenter ? -6 : abs === 1 ? 12 : 28
+
+                                const cardBody = (
+                                    <div
+                                        className={`relative aspect-[3/4] w-[240px] xl:w-[262px] rounded-[24px] overflow-hidden border bg-[#EFE4D3] transition-all duration-500 ${
+                                            isCenter
+                                                ? 'border-[#C69745]/75 shadow-[0_28px_64px_-18px_rgba(92,50,20,0.36)] ring-1 ring-[#E2BE74]/45'
+                                                : 'border-[#C69745]/30 shadow-[0_14px_34px_-14px_rgba(70,40,18,0.22)] hover:border-[#C69745]/60'
+                                        }`}
+                                    >
+                                        <picture className="block h-full w-full">
+                                            {s.webp && <source srcSet={s.webp} type="image/webp" />}
+                                            <img
+                                                src={s.image}
+                                                alt={s.name}
+                                                fetchPriority={isCenter ? 'high' : 'auto'}
+                                                className="h-full w-full object-cover object-center"
+                                            />
+                                        </picture>
+                                    </div>
+                                )
+
+                                return (
+                                    <motion.div
+                                        key={s.id}
+                                        animate={{
+                                            x: translateX,
+                                            y: yShift,
+                                            scale,
+                                            opacity,
+                                        }}
+                                        transition={{
+                                            duration: prefersReducedMotion ? 0.1 : 0.65,
+                                            ease: [0.22, 1, 0.36, 1],
+                                        }}
+                                        style={{ zIndex }}
+                                        className="absolute"
+                                    >
+                                        {isCenter ? (
+                                            <Link to={s.to} className="block group focus:outline-none">
+                                                {cardBody}
+                                            </Link>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                onClick={() => setActiveIndex(idx)}
+                                                aria-label={`Spotlight ${s.name}`}
+                                                className="block cursor-pointer focus:outline-none"
+                                            >
+                                                {cardBody}
+                                            </button>
+                                        )}
+                                    </motion.div>
+                                )
+                            })}
                         </div>
 
-                        <h1
-                            className="text-[68px] xl:text-[84px] font-light leading-[0.94] tracking-[0.14em] uppercase text-[#191614]"
-                            style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+                        <button
+                            type="button"
+                            onClick={goNext}
+                            aria-label="Next ritual"
+                            className="absolute right-2 xl:right-6 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-[#C69745]/50 bg-[#FAF5EE]/90 backdrop-blur-sm text-[#191614] shadow-md hover:border-[#87322A] hover:text-[#87322A] transition-all active:scale-95"
                         >
-                            VEDIKA
-                        </h1>
+                            <ChevronRight className="h-5 w-5" />
+                        </button>
+                    </div>
 
-                        <p
-                            className="mt-3 text-2xl italic font-light text-[#6A5B4E]"
-                            style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
-                        >
-                            Ancient Ayurvedic beauty rituals
-                        </p>
+                    {/* Centered Active Product Info & Primary Actions */}
+                    <div className="mt-7 flex flex-col items-center gap-4">
+                        <AnimatePresence mode="wait" initial={false}>
+                            <motion.div
+                                key={active.id}
+                                initial={{ opacity: 0, y: 6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -4 }}
+                                transition={{ duration: 0.25 }}
+                                className="flex items-baseline gap-3"
+                            >
+                                <Link
+                                    to={active.to}
+                                    className="text-[26px] font-medium text-[#191614] hover:text-[#87322A] transition-colors"
+                                    style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+                                >
+                                    {active.short}
+                                </Link>
+                                <span className="h-3.5 w-px bg-[#C69745]/50 self-center" />
+                                <span className="text-sm font-semibold text-[#87322A]">
+                                    {fmtPrice(active.price)}
+                                </span>
+                                <span className="text-[10px] uppercase tracking-[0.22em] text-[#8A6118]">
+                                    {active.category}
+                                </span>
+                            </motion.div>
+                        </AnimatePresence>
 
-                        <p className="mt-5 max-w-[440px] text-[15px] leading-relaxed text-[#3F352D]/85 font-light">
-                            Small-batch botanical oils, Kashmiri saffron elixirs, and gentle herbal cleansers crafted to calm your skin and restore lasting natural radiance.
-                        </p>
-
-                        <div className="mt-8 flex items-center gap-4">
+                        <div className="flex items-center gap-3.5">
                             <Link
                                 to="/collections"
-                                className="group inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full bg-[#87322A] hover:bg-[#72251F] px-8 text-xs font-semibold uppercase tracking-[0.18em] text-[#FAF5EE] shadow-[0_12px_30px_rgba(135,50,42,0.24)] hover:shadow-[0_16px_36px_rgba(135,50,42,0.32)] transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0"
+                                className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#87322A] hover:bg-[#72251F] px-8 text-xs font-semibold uppercase tracking-[0.18em] text-[#FAF5EE] shadow-[0_12px_28px_rgba(135,50,42,0.24)] hover:shadow-[0_16px_34px_rgba(135,50,42,0.32)] transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0"
                             >
                                 Shop Collection
                                 <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
@@ -501,196 +585,53 @@ export const VedikaHero: React.FC = () => {
                             <a
                                 href="#rituals"
                                 onClick={scrollToRituals}
-                                className="inline-flex min-h-[52px] items-center justify-center rounded-full border border-[#C69745]/55 bg-[#FAF5EE]/60 backdrop-blur-sm hover:border-[#87322A] px-7 text-xs font-medium uppercase tracking-[0.16em] text-[#191614] hover:text-[#87322A] transition-colors"
+                                className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-[#C69745]/55 bg-[#FAF5EE]/75 backdrop-blur-sm hover:border-[#87322A] px-7 text-xs font-medium uppercase tracking-[0.16em] text-[#191614] hover:text-[#87322A] transition-colors"
                             >
-                                Explore Rituals
+                                Find Your Ritual
                             </a>
                         </div>
 
-                        {/* Crisp Single-Line Product Switcher */}
-                        <div
-                            className="mt-10 pt-6 border-t border-[#C69745]/28"
-                            onMouseEnter={() => setPaused(true)}
-                            onMouseLeave={() => setPaused(false)}
-                        >
-                            <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5">
-                                {slides.map((s, idx) => {
-                                    const isCurrent = idx === activeIndex
-                                    return (
-                                        <button
-                                            key={s.id}
-                                            type="button"
-                                            onClick={() => setActiveIndex(idx)}
-                                            className={`group inline-flex items-center gap-1.5 text-[11px] tracking-[0.12em] uppercase whitespace-nowrap transition-colors ${
-                                                isCurrent
-                                                    ? 'text-[#87322A] font-semibold'
-                                                    : 'text-[#8C7B6B] hover:text-[#191614]'
-                                            }`}
-                                        >
-                                            <span
-                                                className={`font-serif text-[13px] ${
-                                                    isCurrent ? 'text-[#C69745]' : 'opacity-55'
-                                                }`}
-                                            >
-                                                {pad(idx)}
-                                            </span>
-                                            <span className="relative">
-                                                {s.short}
-                                                <span
-                                                    className={`absolute -bottom-0.5 left-0 h-px bg-[#C69745] transition-all duration-300 ${
-                                                        isCurrent ? 'w-full' : 'w-0 group-hover:w-full'
-                                                    }`}
-                                                />
-                                            </span>
-                                        </button>
-                                    )
-                                })}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Right Uncropped 3:4 Studio Gallery Pedestal (ZERO text over bottle!) */}
-                    <div className="lg:col-span-6 flex flex-col items-center justify-center">
-                        <div className="w-full max-w-[400px] xl:max-w-[430px]">
-                            <Link
-                                to={active.to}
-                                className="group relative block aspect-[3/4] w-full rounded-[28px] overflow-hidden border border-[#C69745]/35 bg-[#EFE4D3] shadow-[0_28px_70px_-20px_rgba(92,50,20,0.32)]"
-                            >
-                                <AnimatePresence mode="sync" initial={false}>
-                                    <motion.div
-                                        key={active.id}
-                                        initial={{ opacity: 0, scale: prefersReducedMotion ? 1 : 1.03 }}
-                                        animate={{ opacity: 1, scale: 1 }}
-                                        exit={{ opacity: 0 }}
-                                        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                                        className="absolute inset-0"
-                                    >
-                                        <picture className="block h-full w-full">
-                                            {active.webp && <source srcSet={active.webp} type="image/webp" />}
-                                            <img
-                                                src={active.image}
-                                                alt={active.name}
-                                                fetchPriority={activeIndex === 0 ? 'high' : 'auto'}
-                                                className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.03]"
-                                            />
-                                        </picture>
-                                    </motion.div>
-                                </AnimatePresence>
-
-                                {/* Delicate inner hairline accent — NO heavy overlay, NO text on bottle! */}
-                                <div className="pointer-events-none absolute inset-3 rounded-[20px] border border-[#FAF5EE]/30" />
-                            </Link>
-
-                            {/* Clean Caption, Live Price & Controls BELOW the photo frame */}
-                            <div
-                                className="mt-4 flex items-center justify-between gap-4"
-                                onMouseEnter={() => setPaused(true)}
-                                onMouseLeave={() => setPaused(false)}
-                            >
-                                <AnimatePresence mode="wait" initial={false}>
-                                    <motion.div
-                                        key={active.id}
-                                        initial={{ opacity: 0, y: 6 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, y: -4 }}
-                                        transition={{ duration: 0.3 }}
-                                        className="min-w-0"
-                                    >
-                                        <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#9A6E26]">
-                                            {pad(activeIndex)} / {pad(total - 1)} • {active.category}
-                                        </p>
-                                        <div className="mt-0.5 flex items-baseline gap-2.5">
-                                            <Link
-                                                to={active.to}
-                                                className="text-[22px] font-medium text-[#191614] hover:text-[#87322A] transition-colors truncate"
-                                                style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
-                                            >
-                                                {active.short}
-                                            </Link>
-                                            <span className="text-sm font-semibold text-[#87322A]">
-                                                {fmtPrice(active.price)}
-                                            </span>
-                                        </div>
-                                    </motion.div>
-                                </AnimatePresence>
-
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                    <button
-                                        type="button"
-                                        onClick={goPrev}
-                                        aria-label="Previous product"
-                                        className="flex h-9 w-9 items-center justify-center rounded-full border border-[#C69745]/45 bg-[#FAF5EE]/80 text-[#191614] hover:border-[#87322A] hover:text-[#87322A] transition-all active:scale-95"
-                                    >
-                                        <ChevronLeft className="h-4 w-4" />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={goNext}
-                                        aria-label="Next product"
-                                        className="flex h-9 w-9 items-center justify-center rounded-full border border-[#C69745]/45 bg-[#FAF5EE]/80 text-[#191614] hover:border-[#87322A] hover:text-[#87322A] transition-all active:scale-95"
-                                    >
-                                        <ChevronRight className="h-4 w-4" />
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Animated Gold Progress Bar */}
-                            <div className="mt-3 flex items-center gap-1.5">
-                                {slides.map((s, idx) => (
-                                    <button
-                                        key={s.id}
-                                        type="button"
-                                        onClick={() => setActiveIndex(idx)}
-                                        aria-label={`Jump to ${s.name}`}
-                                        className="flex-1 py-1.5 -my-1.5 focus:outline-none"
-                                    >
-                                        <span className="block h-[2px] w-full overflow-hidden rounded-full bg-[#C69745]/25">
-                                            {idx === activeIndex ? (
-                                                <motion.span
-                                                    key={`${active.id}-${paused ? 'p' : 'r'}`}
-                                                    initial={{ scaleX: prefersReducedMotion ? 1 : 0 }}
-                                                    animate={{ scaleX: 1 }}
-                                                    transition={{
-                                                        duration: paused || prefersReducedMotion ? 0.15 : SLIDE_MS / 1000,
-                                                        ease: 'linear',
-                                                    }}
-                                                    className="block h-full w-full origin-left bg-[#87322A]"
-                                                />
-                                            ) : (
-                                                <span
-                                                    className={`block h-full w-full ${
-                                                        idx < activeIndex ? 'bg-[#C69745]/75' : 'bg-transparent'
-                                                    }`}
-                                                />
-                                            )}
-                                        </span>
-                                    </button>
-                                ))}
-                            </div>
+                        {/* Subtle Minimal Progress Dots */}
+                        <div className="mt-1 flex items-center gap-2">
+                            {slides.map((s, idx) => (
+                                <button
+                                    key={s.id}
+                                    type="button"
+                                    onClick={() => setActiveIndex(idx)}
+                                    aria-label={`View ${s.name}`}
+                                    className="py-1.5 focus:outline-none"
+                                >
+                                    <span
+                                        className={`block h-[2.5px] rounded-full transition-all duration-300 ${
+                                            idx === activeIndex
+                                                ? 'w-7 bg-[#87322A]'
+                                                : 'w-2 bg-[#C69745]/45 hover:bg-[#C69745]'
+                                        }`}
+                                    />
+                                </button>
+                            ))}
                         </div>
                     </div>
                 </div>
             </div>
 
             {/* ════════════════════════════════════════════════════════════════
-                CONSCIOUS FORMULATIONS — Saffron-Lit & Gently Animated
+                CONSCIOUS FORMULATIONS — Calm at Rest, Illuminates on Hover!
             ════════════════════════════════════════════════════════════════ */}
             <div
-                className="relative border-y border-[#C69745]/28 py-14 sm:py-18 lg:py-22 overflow-hidden"
+                className="relative border-y border-[#C69745]/28 py-14 sm:py-18 lg:py-20 overflow-hidden"
                 style={{
                     background:
                         'radial-gradient(ellipse at 50% 0%, #FAF2E4 0%, #F5ECE0 52%, #EFE2CE 100%)',
                 }}
             >
-                {/* Signature Floating Saffron Strands & Golden Dust */}
                 <SaffronBotanicalAmbient density="subtle" />
 
-                {/* Warm Saffron Glow */}
                 <div
-                    className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[260px] z-[1]"
+                    className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[240px] z-[1]"
                     style={{
                         background:
-                            'radial-gradient(ellipse at 50% 0%, rgba(198,151,69,0.24) 0%, rgba(212,160,23,0.10) 50%, transparent 76%)',
+                            'radial-gradient(ellipse at 50% 0%, rgba(198,151,69,0.22) 0%, rgba(212,160,23,0.08) 50%, transparent 76%)',
                         filter: 'blur(36px)',
                     }}
                     aria-hidden="true"
@@ -698,10 +639,10 @@ export const VedikaHero: React.FC = () => {
 
                 <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
                     <motion.div
-                        initial={{ opacity: 0, y: 16 }}
+                        initial={{ opacity: 0, y: 14 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true, amount: 0.25 }}
-                        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
                         className="text-center mb-9 sm:mb-12"
                     >
                         <p className="text-[10px] font-semibold uppercase tracking-[0.32em] text-[#87322A]">
@@ -713,96 +654,49 @@ export const VedikaHero: React.FC = () => {
                         >
                             Conscious Formulations
                         </h2>
-                        <motion.div
-                            initial={{ scaleX: 0 }}
-                            whileInView={{ scaleX: 1 }}
-                            viewport={{ once: true, amount: 0.4 }}
-                            transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-                            className="mx-auto mt-3.5 h-px w-16 origin-center bg-gradient-to-r from-transparent via-[#C69745] to-transparent"
-                        />
+                        <div className="mx-auto mt-3.5 h-px w-16 bg-gradient-to-r from-transparent via-[#C69745] to-transparent" />
                     </motion.div>
 
-                    {/* Desktop Animated Gold Connecting Rail */}
-                    <div className="relative">
-                        <motion.div
-                            initial={{ scaleX: 0 }}
-                            whileInView={{ scaleX: 1 }}
-                            viewport={{ once: true, amount: 0.3 }}
-                            transition={{ duration: 1.0, ease: [0.22, 1, 0.36, 1] }}
-                            className="hidden lg:block pointer-events-none absolute top-[46px] left-[10%] right-[10%] h-px origin-left bg-gradient-to-r from-[#C69745]/20 via-[#C69745]/55 to-[#C69745]/20"
-                            aria-hidden="true"
-                        />
+                    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
+                        {CONSCIOUS_PILLARS.map((pillar, idx) => {
+                            const Icon = pillar.icon
+                            const isLastOdd = idx === CONSCIOUS_PILLARS.length - 1
+                            return (
+                                <motion.div
+                                    key={pillar.id}
+                                    initial={{ opacity: 0, y: 16 }}
+                                    whileInView={{ opacity: 1, y: 0 }}
+                                    viewport={{ once: true, amount: 0.2 }}
+                                    transition={{
+                                        duration: 0.5,
+                                        delay: prefersReducedMotion ? 0 : idx * 0.06,
+                                        ease: [0.22, 1, 0.36, 1],
+                                    }}
+                                    tabIndex={0}
+                                    className={`group relative flex flex-col items-center text-center px-4 py-5 sm:py-6 rounded-2xl border border-[#C69745]/24 bg-[#FAF5EE]/72 backdrop-blur-sm transition-all duration-300 cursor-default focus:outline-none hover:border-[#C69745]/80 hover:bg-[#FAF5EE] hover:-translate-y-1 hover:shadow-[0_14px_34px_-10px_rgba(198,151,69,0.34)] focus-visible:border-[#C69745]/80 focus-visible:bg-[#FAF5EE] focus-visible:shadow-[0_14px_34px_-10px_rgba(198,151,69,0.34)] ${
+                                        isLastOdd
+                                            ? 'col-span-2 lg:col-span-1 max-w-[260px] mx-auto w-full lg:max-w-none'
+                                            : ''
+                                    }`}
+                                >
+                                    <div className="relative z-10 mb-3.5 flex h-12 w-12 items-center justify-center rounded-full border border-[#C69745]/45 bg-[#FAF5EE] text-[#87322A] shadow-sm transition-all duration-300 group-hover:border-[#C69745] group-hover:bg-[#87322A] group-hover:text-[#FAF5EE] group-hover:scale-105 group-hover:shadow-[0_8px_22px_rgba(135,50,42,0.28)] group-focus-visible:bg-[#87322A] group-focus-visible:text-[#FAF5EE]">
+                                        <Icon className="h-[19px] w-[19px] stroke-[1.6]" />
+                                    </div>
 
-                        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 lg:gap-6">
-                            {CONSCIOUS_PILLARS.map((pillar, idx) => {
-                                const Icon = pillar.icon
-                                const isLastOdd = idx === CONSCIOUS_PILLARS.length - 1
-                                const isSpotlit = idx === activePillar
-                                return (
-                                    <motion.div
-                                        key={pillar.id}
-                                        initial={{ opacity: 0, y: 18 }}
-                                        whileInView={{ opacity: 1, y: 0 }}
-                                        viewport={{ once: true, amount: 0.2 }}
-                                        transition={{
-                                            duration: 0.55,
-                                            delay: prefersReducedMotion ? 0 : idx * 0.08,
-                                            ease: [0.22, 1, 0.36, 1],
-                                        }}
-                                        onMouseEnter={() => setActivePillar(idx)}
-                                        className={`group relative flex flex-col items-center text-center px-4 py-5 sm:py-6 rounded-2xl border backdrop-blur-sm transition-all duration-500 ${
-                                            isSpotlit
-                                                ? 'border-[#C69745]/70 bg-[#FAF5EE]/95 shadow-[0_14px_34px_-12px_rgba(135,50,42,0.18)] -translate-y-1'
-                                                : 'border-[#C69745]/24 bg-[#FAF5EE]/68 hover:border-[#C69745]/55 hover:-translate-y-0.5'
-                                        } ${
-                                            isLastOdd
-                                                ? 'col-span-2 lg:col-span-1 max-w-[260px] mx-auto w-full lg:max-w-none'
-                                                : ''
-                                        }`}
+                                    <h3
+                                        className="text-[19px] sm:text-[21px] font-medium leading-snug text-[#191614] transition-colors duration-300 group-hover:text-[#87322A]"
+                                        style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
                                     >
-                                        {/* Medallion with gentle breathing ring when spotlit */}
-                                        <motion.div
-                                            animate={
-                                                prefersReducedMotion
-                                                    ? undefined
-                                                    : isSpotlit
-                                                    ? { y: [0, -3, 0], scale: 1.07 }
-                                                    : { y: 0, scale: 1 }
-                                            }
-                                            transition={
-                                                isSpotlit
-                                                    ? { y: { duration: 2.4, repeat: Infinity, ease: 'easeInOut' }, scale: { duration: 0.35 } }
-                                                    : { duration: 0.35 }
-                                            }
-                                            className={`relative z-10 mb-3.5 flex h-12 w-12 items-center justify-center rounded-full border transition-all duration-500 ${
-                                                isSpotlit
-                                                    ? 'border-[#C69745] bg-[#87322A] text-[#FAF5EE] shadow-[0_8px_22px_rgba(135,50,42,0.28)]'
-                                                    : 'border-[#C69745]/50 bg-[#FAF5EE] text-[#87322A] shadow-sm'
-                                            }`}
-                                        >
-                                            <Icon className="h-[19px] w-[19px] stroke-[1.6]" />
-                                        </motion.div>
+                                        {pillar.title}
+                                    </h3>
+                                    <p className="mt-1.5 text-[12px] leading-relaxed text-[#6A5B4E] font-light max-w-[190px]">
+                                        {pillar.note}
+                                    </p>
 
-                                        <h3
-                                            className="text-[19px] sm:text-[21px] font-medium leading-snug text-[#191614]"
-                                            style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
-                                        >
-                                            {pillar.title}
-                                        </h3>
-                                        <p className="mt-1.5 text-[12px] leading-relaxed text-[#6A5B4E] font-light max-w-[190px]">
-                                            {pillar.note}
-                                        </p>
-
-                                        {/* Subtle gold accent underline on active pillar */}
-                                        <span
-                                            className={`mt-3 h-px rounded-full bg-[#C69745] transition-all duration-500 ${
-                                                isSpotlit ? 'w-10 opacity-100' : 'w-0 opacity-0'
-                                            }`}
-                                        />
-                                    </motion.div>
-                                )
-                            })}
-                        </div>
+                                    <span className="mt-3 h-px w-0 rounded-full bg-[#C69745] opacity-0 transition-all duration-300 group-hover:w-10 group-hover:opacity-100 group-focus-visible:w-10 group-focus-visible:opacity-100" />
+                                </motion.div>
+                            )
+                        })}
                     </div>
                 </div>
             </div>
