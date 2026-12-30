@@ -91,9 +91,9 @@ export default function Login() {
             )}
 
             <CustomerAuthShell
-                eyebrow="Welcome Back"
+                eyebrow="Vedika Circle"
                 title="Sign In"
-                subtitle="Access your saved rituals, wishlist, and orders."
+                subtitle="Your saved rituals, favourites, and orders — all in one place."
                 backTo="/"
                 backLabel="Store"
                 imageSrc="/images/vedika-login-showcase.jpg"

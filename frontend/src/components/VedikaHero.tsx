@@ -293,76 +293,153 @@ export const VedikaHero: React.FC = () => {
             className="relative bg-[#FAF5EE] text-[#191614] overflow-x-clip pt-[calc(56px+env(safe-area-inset-top))] lg:pt-[64px]"
         >
             {/* ════════════════════════════════════════════════════════════════
-                MOBILE HERO (Full-Bleed Portrait Gallery — Crisp & Fast 2.8s)
+                MOBILE HERO (Sunlit Peeking-Card Flagship Carousel — Zero Fog!)
             ════════════════════════════════════════════════════════════════ */}
             <div
-                className="lg:hidden relative w-full h-[calc(100svh-116px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[500px] max-h-[720px] overflow-hidden bg-[#191614] select-none"
+                className="lg:hidden relative overflow-hidden pt-5 pb-6 select-none"
+                style={{
+                    background:
+                        'radial-gradient(ellipse at 50% 38%, #FAF5EE 0%, #F4EADB 55%, #E8D5BC 100%)',
+                }}
                 onTouchStart={handleTouchStart}
                 onTouchEnd={handleTouchEnd}
             >
-                <AnimatePresence mode="sync" initial={false}>
-                    <motion.div
-                        key={active.id}
-                        initial={{ opacity: 0, scale: prefersReducedMotion ? 1 : 1.04 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{
-                            opacity: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
-                            scale: { duration: 3.1, ease: 'easeOut' },
-                        }}
-                        className="absolute inset-0"
+                <SaffronBotanicalAmbient density="subtle" />
+
+                {/* Airy Brand Header */}
+                <div className="relative z-10 px-5 text-center">
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.32em] text-[#87322A]">
+                        Pure Ayurveda &nbsp;•&nbsp; Made in India
+                    </p>
+                    <div className="mt-1.5">
+                        <VedikaWordmark as="h1" className="text-[48px]" />
+                    </div>
+                    <p
+                        className="mt-1 text-[16px] italic font-light text-[#5F5043]"
+                        style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
                     >
-                        <picture className="block h-full w-full">
-                            {active.webp && <source srcSet={active.webp} type="image/webp" />}
-                            <img
-                                src={active.image}
-                                alt={active.name}
-                                fetchPriority={activeIndex === 2 ? 'high' : 'auto'}
-                                className="h-full w-full object-cover object-center"
-                            />
-                        </picture>
-                    </motion.div>
-                </AnimatePresence>
-
-                <div
-                    className="pointer-events-none absolute inset-0"
-                    style={{
-                        background:
-                            'linear-gradient(180deg, rgba(20,17,15,0.28) 0%, rgba(20,17,15,0.02) 38%, rgba(20,17,15,0.68) 72%, rgba(20,17,15,0.92) 100%)',
-                    }}
-                />
-
-                {/* Top Floating Chips */}
-                <div className="relative z-10 flex items-center justify-between px-4 pt-4">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/32 backdrop-blur-md border border-[#E2BE74]/35 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.2em] text-[#FAF5EE]">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#E2BE74]" />
-                        {active.category}
-                    </span>
-
-                    <Link
-                        to={active.to}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-black/32 backdrop-blur-md border border-white/20 px-3 py-1.5 text-[10px] font-medium tracking-[0.06em] text-[#FAF5EE] active:scale-95 transition-transform"
-                    >
-                        <span>{active.short}</span>
-                        <span className="opacity-50">•</span>
-                        <span className="text-[#E2BE74] font-semibold">{fmtPrice(active.price)}</span>
-                    </Link>
+                        Ancient Ayurvedic wisdom. Modern daily rituals.
+                    </p>
                 </div>
 
-                {/* Bottom Lockup */}
-                <div className="absolute inset-x-0 bottom-0 z-10 px-5 pb-5 text-[#FAF5EE]">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#E2BE74] mb-1.5">
-                        Pure Ayurveda • Made in India
-                    </p>
-                    <VedikaWordmark as="h1" tone="light" className="text-[54px]" />
-                    <p className="mt-2 max-w-[300px] text-[13px] leading-relaxed text-[#FAF5EE]/85 font-light">
-                        Pure botanical oils, saffron elixirs &amp; herbal care crafted for calm skin and luminous hair.
-                    </p>
+                {/* Peeking 3:4 Editorial Card Stage (Active Center + Neighbor Peeks) */}
+                <div className="relative z-10 mt-4 flex items-center justify-center h-[320px] sm:h-[360px] w-full overflow-hidden">
+                    {slides.map((s, idx) => {
+                        const offset = getOffset(idx)
+                        const abs = Math.abs(offset)
+                        if (abs > 1) return null
+                        const isCenter = offset === 0
 
-                    <div className="mt-4 flex items-center gap-2.5">
+                        const xShift = offset * 218
+                        const scale = isCenter ? 1 : 0.84
+                        const opacity = isCenter ? 1 : 0.65
+                        const zIndex = isCenter ? 20 : 10
+                        const yShift = isCenter ? 0 : 10
+
+                        const card = (
+                            <div
+                                className={`relative aspect-[3/4] w-[224px] sm:w-[248px] rounded-[24px] overflow-hidden border bg-[#EFE4D3] transition-shadow duration-300 ${
+                                    isCenter
+                                        ? 'border-[#C69745]/75 shadow-[0_22px_50px_-16px_rgba(92,50,20,0.34)] ring-1 ring-[#E2BE74]/40'
+                                        : 'border-[#C69745]/30 shadow-[0_12px_28px_-14px_rgba(70,40,18,0.2)]'
+                                }`}
+                            >
+                                <picture className="block h-full w-full">
+                                    {s.webp && <source srcSet={s.webp} type="image/webp" />}
+                                    <img
+                                        src={s.image}
+                                        alt={s.name}
+                                        fetchPriority={isCenter ? 'high' : 'auto'}
+                                        className="h-full w-full object-cover object-center"
+                                    />
+                                </picture>
+                            </div>
+                        )
+
+                        return (
+                            <motion.div
+                                key={s.id}
+                                initial={false}
+                                animate={{ x: xShift, y: yShift, scale, opacity }}
+                                transition={{
+                                    duration: prefersReducedMotion ? 0.1 : 0.5,
+                                    ease: [0.22, 1, 0.36, 1],
+                                }}
+                                style={{ zIndex }}
+                                className="absolute"
+                            >
+                                {isCenter ? (
+                                    <Link to={s.to} className="block active:scale-[0.98] transition-transform">
+                                        {card}
+                                    </Link>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveIndex(idx)}
+                                        aria-label={`View ${s.name}`}
+                                        className="block focus:outline-none"
+                                    >
+                                        {card}
+                                    </button>
+                                )}
+                            </motion.div>
+                        )
+                    })}
+                </div>
+
+                {/* Open Ivory Caption, Progress Dots & Crisp Actions */}
+                <div className="relative z-10 mt-3.5 px-5 flex flex-col items-center text-center">
+                    <AnimatePresence mode="wait" initial={false}>
+                        <motion.div
+                            key={active.id}
+                            initial={{ opacity: 0, y: 5 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.22 }}
+                            className="flex items-baseline gap-2"
+                        >
+                            <Link
+                                to={active.to}
+                                className="text-[22px] font-medium text-[#191614]"
+                                style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+                            >
+                                {active.short}
+                            </Link>
+                            <span className="h-3 w-px bg-[#C69745]/50 self-center" />
+                            <span className="text-sm font-semibold text-[#87322A]">
+                                {fmtPrice(active.price)}
+                            </span>
+                        </motion.div>
+                    </AnimatePresence>
+
+                    {/* Auto-Advancing Progress Dots */}
+                    <div className="mt-2.5 flex items-center gap-1.5" role="tablist" aria-label="Featured rituals">
+                        {slides.map((s, idx) => (
+                            <button
+                                key={s.id}
+                                type="button"
+                                role="tab"
+                                aria-selected={idx === activeIndex}
+                                aria-label={`View ${s.name}`}
+                                onClick={() => setActiveIndex(idx)}
+                                className="py-1.5 focus:outline-none"
+                            >
+                                <span
+                                    className={`block h-[2.5px] rounded-full transition-all duration-300 ${
+                                        idx === activeIndex
+                                            ? 'w-6 bg-[#87322A]'
+                                            : 'w-2 bg-[#C69745]/45'
+                                    }`}
+                                />
+                            </button>
+                        ))}
+                    </div>
+
+                    {/* Clean Thumb-First Actions */}
+                    <div className="mt-3.5 flex w-full max-w-[340px] items-center gap-2.5">
                         <Link
                             to="/collections"
-                            className="group inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-[#87322A] hover:bg-[#72251F] px-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#FAF5EE] shadow-[0_10px_28px_rgba(135,50,42,0.38)] active:scale-[0.98] transition-all"
+                            className="group inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-[#87322A] hover:bg-[#72251F] px-5 text-xs font-semibold uppercase tracking-[0.15em] text-[#FAF5EE] shadow-[0_10px_24px_rgba(135,50,42,0.26)] active:scale-[0.98] transition-all"
                         >
                             Shop Collection
                             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -370,49 +447,10 @@ export const VedikaHero: React.FC = () => {
                         <a
                             href="#rituals"
                             onClick={scrollToRituals}
-                            className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-[#FAF5EE]/35 bg-white/10 backdrop-blur-md px-5 text-xs font-medium uppercase tracking-[0.14em] text-[#FAF5EE] active:scale-[0.98] transition-all"
+                            className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-[#C69745]/55 bg-[#FAF5EE]/80 px-5 text-xs font-medium uppercase tracking-[0.14em] text-[#191614] active:scale-[0.98] transition-all"
                         >
                             Rituals
                         </a>
-                    </div>
-
-                    {/* Auto-Advancing Segmented Progress Bars */}
-                    <div className="mt-4 flex items-center gap-1.5" role="tablist" aria-label="Featured rituals">
-                        {slides.map((s, idx) => {
-                            const current = idx === activeIndex
-                            return (
-                                <button
-                                    key={s.id}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={current}
-                                    aria-label={`View ${s.name}`}
-                                    onClick={() => setActiveIndex(idx)}
-                                    className="flex-1 py-2 -my-2 focus:outline-none"
-                                >
-                                    <span className="block h-[2px] w-full overflow-hidden rounded-full bg-white/25">
-                                        {current ? (
-                                            <motion.span
-                                                key={active.id}
-                                                initial={{ scaleX: prefersReducedMotion ? 1 : 0 }}
-                                                animate={{ scaleX: 1 }}
-                                                transition={{
-                                                    duration: prefersReducedMotion ? 0.1 : SLIDE_MS / 1000,
-                                                    ease: 'linear',
-                                                }}
-                                                className="block h-full w-full origin-left bg-[#E2BE74]"
-                                            />
-                                        ) : (
-                                            <span
-                                                className={`block h-full w-full ${
-                                                    idx < activeIndex ? 'bg-[#E2BE74]/70' : 'bg-transparent'
-                                                }`}
-                                            />
-                                        )}
-                                    </span>
-                                </button>
-                            )
-                        })}
                     </div>
                 </div>
             </div>

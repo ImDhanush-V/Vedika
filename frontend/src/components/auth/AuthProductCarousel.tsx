@@ -290,7 +290,7 @@ export function AuthProductCarousel({
                     </Link>
 
                     <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#87322A]">
-                        Welcome Home
+                        Pure Ayurveda
                     </span>
                 </div>
 

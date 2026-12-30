@@ -263,22 +263,21 @@ export const Navbar = () => {
                             {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
                         </button>
 
-                        {/* Center — Mathematically Centered Vedika Seal + Wordmark */}
+                        {/* Center — Logo Only (Clean Luxury Mobile Header) */}
                         <button
                             type="button"
                             onClick={handleLogoClick}
                             aria-label="Go to home"
-                            className="justify-self-center inline-flex items-center gap-1.5 whitespace-nowrap"
+                            className="justify-self-center inline-flex items-center justify-center rounded-full active:scale-95 transition-transform"
                         >
                             <picture className="shrink-0">
                                 <source srcSet="/images/vedika-logo-dark.webp" type="image/webp" />
                                 <img
                                     src="/images/vedika-logo-dark.jpg"
-                                    alt="Vedika"
-                                    className="h-8 w-8 rounded-full object-cover ring-1 ring-[#C69745]/65 shadow-sm"
+                                    alt="Vedika Pure Ayurveda"
+                                    className="h-9 w-9 rounded-full object-cover ring-1 ring-[#C69745]/65 shadow-sm"
                                 />
                             </picture>
-                            <VedikaWordmark className="text-[19px] dark:text-[#FAF5EE]" />
                         </button>
 
                         {/* Right — Login/Profile + Cart */}
