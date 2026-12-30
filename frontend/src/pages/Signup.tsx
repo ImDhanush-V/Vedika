@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Mail, Lock, User as UserIcon, AlertCircle, Loader2, CheckCircle, Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { AlertCircle, Loader2, CheckCircle, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { API_URL } from '@/config/api';
-import { CustomerAuthShell } from '@/components/auth/CustomerAuthShell';
+import {
+    CustomerAuthShell,
+    authUnderlineInput,
+    authPrimaryButton,
+} from '@/components/auth/CustomerAuthShell';
 
 export default function Signup() {
     const [name, setName] = useState('');
@@ -44,9 +48,7 @@ export default function Signup() {
         try {
             const response = await fetch(`${API_URL}/users/signup`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ name, email, password }),
             });
 
@@ -62,8 +64,8 @@ export default function Signup() {
 
             setSuccessMessage(
                 data.requiresVerification
-                    ? 'Please check your email to verify your account. Redirecting to login...'
-                    : 'Your account is active! Redirecting to login...'
+                    ? 'Please check your email to verify your account.'
+                    : 'Your account is ready! Redirecting to sign in...'
             );
             setSuccess(true);
             setTimeout(() => navigate('/login'), 3000);
@@ -74,26 +76,26 @@ export default function Signup() {
         }
     };
 
-    const inputClasses =
-        'w-full rounded-xl border border-[#E5D8C3] dark:border-white/15 bg-[#FAF5EE]/60 dark:bg-[#12100E] py-3 pl-10 pr-4 text-sm text-[#191614] dark:text-white placeholder:text-[#8C7B6B] transition-all focus:border-[#C69745] focus:bg-white dark:focus:bg-[#151210] focus:outline-none focus:ring-2 focus:ring-[#C69745]/25';
-
     return (
         <CustomerAuthShell
             eyebrow="Join Vedika"
             title="Create Account"
-            subtitle="Save your favourite rituals, track deliveries, and enjoy effortless checkout."
-            backTo="/"
-            backLabel="Back to Store"
+            subtitle="Save favourites, view orders, and shop effortlessly."
+            backTo="/login"
+            backLabel="Sign In"
             imageSrc="/images/1000078466.jpg"
             imageWebp="/images/1000078466.webp"
-            imageAlt="VEDIKA Herbal Care Collection"
-            panelHeadline="Begin your journey to timeless botanical glow."
-            panelCaption="Cold-pressed oils, saffron-infused gels, and handcrafted formulations inspired by classic Vedic rituals."
+            imageAlt="VEDIKA Ayurveda Collection"
+            panelHeadline="Begin your daily botanical ritual."
+            panelCaption="Cold-pressed oils and saffron-infused care crafted in small batches."
             footer={
-                <p className="text-xs text-[#5C4E42] dark:text-white/55">
-                    Prefer to check out without an account?{' '}
-                    <Link to="/collections" className="font-medium underline underline-offset-2 hover:text-[#87322A] dark:hover:text-[#E2BE74]">
-                        Continue as Guest
+                <p className="text-xs text-[#6A5B4E] dark:text-white/55">
+                    Already have an account?{' '}
+                    <Link
+                        to="/login"
+                        className="font-semibold text-[#87322A] dark:text-[#E2BE74] hover:underline underline-offset-4"
+                    >
+                        Sign in
                     </Link>
                 </p>
             }
@@ -101,144 +103,127 @@ export default function Signup() {
             {error && (
                 <div
                     role="alert"
-                    className="mb-5 flex items-start gap-3 rounded-xl border border-[#87322A]/25 bg-[#87322A]/5 dark:bg-[#87322A]/15 p-3.5 text-sm text-[#5A1E18] dark:text-[#F6D5D1]"
+                    className="mb-6 flex items-start gap-2.5 border-l-2 border-[#87322A] bg-[#87322A]/5 px-3.5 py-2.5 text-xs sm:text-sm text-[#6E251E] dark:text-[#F6D5D1]"
                 >
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#87322A] dark:text-[#F2A69E]" />
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#87322A]" />
                     <span>{error}</span>
                 </div>
             )}
 
             {success && (
-                <div className="mb-5 flex items-start gap-3 rounded-xl border border-emerald-600/25 bg-emerald-50 dark:bg-emerald-900/20 p-3.5 text-sm text-emerald-900 dark:text-emerald-200">
-                    <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <div className="mb-6 flex items-start gap-2.5 border-l-2 border-emerald-600 bg-emerald-50/80 dark:bg-emerald-950/40 px-3.5 py-3 text-xs sm:text-sm text-emerald-900 dark:text-emerald-200">
+                    <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                     <div>
-                        <p className="font-semibold">Registration successful!</p>
-                        <p className="mt-0.5">{successMessage || 'Redirecting to login...'}</p>
+                        <p className="font-semibold">Welcome to Vedika</p>
+                        <p className="mt-0.5 opacity-85">{successMessage}</p>
                     </div>
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
-                    <label htmlFor="signup-name" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-[#5C4E42] dark:text-white/75">
+                    <label htmlFor="signup-name" className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7A6A5C] dark:text-white/60 mb-1">
                         Full Name
                     </label>
-                    <div className="relative group">
-                        <UserIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A6118]/70 group-focus-within:text-[#87322A]" />
-                        <input
-                            id="signup-name"
-                            type="text"
-                            autoComplete="name"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            className={inputClasses}
-                            placeholder="Your full name"
-                            required
-                        />
-                    </div>
+                    <input
+                        id="signup-name"
+                        type="text"
+                        autoComplete="name"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        className={authUnderlineInput}
+                        placeholder="Your full name"
+                        required
+                    />
                 </div>
 
                 <div>
-                    <label htmlFor="signup-email" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-[#5C4E42] dark:text-white/75">
-                        Email Address
+                    <label htmlFor="signup-email" className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7A6A5C] dark:text-white/60 mb-1">
+                        Email
                     </label>
-                    <div className="relative group">
-                        <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A6118]/70 group-focus-within:text-[#87322A]" />
-                        <input
-                            id="signup-email"
-                            type="email"
-                            autoComplete="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            className={inputClasses}
-                            placeholder="you@example.com"
-                            required
-                        />
-                    </div>
+                    <input
+                        id="signup-email"
+                        type="email"
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className={authUnderlineInput}
+                        placeholder="you@example.com"
+                        required
+                    />
                 </div>
 
                 <div>
-                    <label htmlFor="signup-password" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-[#5C4E42] dark:text-white/75">
+                    <label htmlFor="signup-password" className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7A6A5C] dark:text-white/60 mb-1">
                         Password
                     </label>
-                    <div className="relative group">
-                        <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A6118]/70 group-focus-within:text-[#87322A]" />
+                    <div className="relative">
                         <input
                             id="signup-password"
                             type={showPassword ? 'text' : 'password'}
                             autoComplete="new-password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
-                            className={`${inputClasses} pr-11`}
-                            placeholder="Create a strong password"
+                            className={`${authUnderlineInput} pr-10`}
+                            placeholder="Create password"
                             required
                         />
                         <button
                             type="button"
                             aria-label={showPassword ? 'Hide password' : 'Show password'}
                             onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#8C7B6B] hover:text-[#191614] dark:hover:text-white transition-colors"
+                            className="absolute right-0 top-1/2 -translate-y-1/2 p-1.5 text-[#8C7B6B] hover:text-[#191614] dark:hover:text-white transition-colors"
                         >
                             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
                     </div>
-                    <p className="mt-1.5 text-[11px] text-[#5C4E42] dark:text-white/55">
-                        At least 8 characters with a capital letter, number &amp; symbol.
+                    <p className="mt-1.5 text-[11px] text-[#8C7B6B]">
+                        8+ characters with capital letter, number &amp; symbol.
                     </p>
                 </div>
 
                 <div>
-                    <label htmlFor="signup-confirm-password" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-[#5C4E42] dark:text-white/75">
+                    <label htmlFor="signup-confirm-password" className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7A6A5C] dark:text-white/60 mb-1">
                         Confirm Password
                     </label>
-                    <div className="relative group">
-                        <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A6118]/70 group-focus-within:text-[#87322A]" />
+                    <div className="relative">
                         <input
                             id="signup-confirm-password"
                             type={showConfirmPassword ? 'text' : 'password'}
                             autoComplete="new-password"
                             value={confirmPassword}
                             onChange={(e) => setConfirmPassword(e.target.value)}
-                            className={`${inputClasses} pr-11`}
-                            placeholder="Re-enter your password"
+                            className={`${authUnderlineInput} pr-10`}
+                            placeholder="Re-enter password"
                             required
                         />
                         <button
                             type="button"
                             aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
                             onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#8C7B6B] hover:text-[#191614] dark:hover:text-white transition-colors"
+                            className="absolute right-0 top-1/2 -translate-y-1/2 p-1.5 text-[#8C7B6B] hover:text-[#191614] dark:hover:text-white transition-colors"
                         >
                             {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
                     </div>
                 </div>
 
-                <button
-                    type="submit"
-                    disabled={loading || success}
-                    className="mt-1 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#87322A] py-3.5 text-sm font-semibold tracking-wide text-[#FAF5EE] shadow-[0_8px_24px_rgba(135,50,42,0.28)] transition-all duration-150 hover:bg-[#6E251E] active:scale-[0.98] disabled:opacity-60"
-                >
-                    {loading ? (
-                        <>
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                            Creating account...
-                        </>
-                    ) : (
-                        <>
-                            Create Account
-                            <ArrowRight className="h-4 w-4" />
-                        </>
-                    )}
-                </button>
+                <div className="pt-2">
+                    <button type="submit" disabled={loading || success} className={authPrimaryButton}>
+                        {loading ? (
+                            <>
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                Creating account...
+                            </>
+                        ) : (
+                            <>
+                                Create Account
+                                <ArrowRight className="h-4 w-4" />
+                            </>
+                        )}
+                    </button>
+                </div>
             </form>
-
-            <div className="mt-6 border-t border-[#E5D8C3]/80 dark:border-white/10 pt-5 text-center text-sm text-[#5C4E42] dark:text-white/65">
-                Already have an account?{' '}
-                <Link to="/login" className="font-semibold text-[#87322A] dark:text-[#E2BE74] hover:underline">
-                    Sign in
-                </Link>
-            </div>
         </CustomerAuthShell>
     );
 }

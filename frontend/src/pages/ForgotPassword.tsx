@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, Loader2, CheckCircle, AlertCircle, ArrowRight } from 'lucide-react';
+import { Loader2, CheckCircle, AlertCircle, ArrowRight } from 'lucide-react';
 import { API_URL } from '@/config/api';
-import { CustomerAuthShell } from '@/components/auth/CustomerAuthShell';
+import {
+    CustomerAuthShell,
+    authUnderlineInput,
+    authPrimaryButton,
+} from '@/components/auth/CustomerAuthShell';
 
 export default function ForgotPassword() {
     const [email, setEmail] = useState('');
@@ -18,9 +22,7 @@ export default function ForgotPassword() {
         try {
             const response = await fetch(`${API_URL}/users/forgot-password`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email }),
             });
 
@@ -41,45 +43,40 @@ export default function ForgotPassword() {
     if (success) {
         return (
             <CustomerAuthShell
-                eyebrow="Reset Link Sent"
+                eyebrow="Sent"
                 title="Check Your Email"
-                subtitle="A private reset link is on its way to your inbox."
+                subtitle="A reset link is on its way to your inbox."
+                backTo="/login"
+                backLabel="Sign In"
                 imageSrc="/images/1000078468.jpg"
                 imageWebp="/images/1000078468.webp"
                 imageAlt="VEDIKA Ayurveda"
-                panelHeadline="Back to your rituals in moments."
-                panelCaption="Simple, private access back to your favourite Vedic essentials and saved orders."
+                panelHeadline="Back to your ritual in moments."
+                panelCaption="Follow the link in your email to choose a new password."
             >
-                <div className="text-center">
-                    <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-900/30">
-                        <CheckCircle className="h-7 w-7 text-emerald-600 dark:text-emerald-400" />
+                <div className="space-y-6">
+                    <div className="flex items-start gap-3 border-l-2 border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/30 px-4 py-3.5 text-sm text-[#3D3229] dark:text-emerald-100">
+                        <CheckCircle className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
+                        <p>
+                            If an account exists for <strong>{email}</strong>, you&apos;ll receive a link shortly. Check spam if you don&apos;t see it.
+                        </p>
                     </div>
-                    <p className="text-sm text-[#5C4E42] dark:text-white/75 leading-relaxed">
-                        If an account exists for{' '}
-                        <strong className="font-semibold text-[#191614] dark:text-white">{email}</strong>,
-                        you&apos;ll receive a password reset link shortly.
-                    </p>
-                    <p className="mt-3 text-xs text-[#8C7B6B] dark:text-white/55">
-                        Don&apos;t see it? Check your spam or promotions folder.
-                    </p>
-                    <div className="mt-6 space-y-3">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setSuccess(false);
-                                setEmail('');
-                            }}
-                            className="w-full rounded-xl border border-[#C69745]/50 py-3 text-sm font-semibold text-[#8A6118] dark:text-[#E2BE74] transition-all duration-150 hover:bg-[#FAF5EE] dark:hover:bg-white/5 active:scale-[0.98]"
-                        >
-                            Try Another Email
-                        </button>
-                        <Link
-                            to="/login"
-                            className="block w-full rounded-xl bg-[#87322A] py-3 text-sm font-semibold text-[#FAF5EE] shadow-[0_8px_24px_rgba(135,50,42,0.28)] transition-all duration-150 hover:bg-[#6E251E] active:scale-[0.98]"
-                        >
-                            Back to Login
-                        </Link>
-                    </div>
+
+                    <Link to="/login" className={authPrimaryButton}>
+                        Back to Sign In
+                        <ArrowRight className="h-4 w-4" />
+                    </Link>
+
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setSuccess(false);
+                            setEmail('');
+                        }}
+                        className="w-full py-2 text-xs font-medium uppercase tracking-[0.14em] text-[#7A6A5C] hover:text-[#87322A] transition-colors"
+                    >
+                        Try another email
+                    </button>
                 </div>
             </CustomerAuthShell>
         );
@@ -87,73 +84,74 @@ export default function ForgotPassword() {
 
     return (
         <CustomerAuthShell
-            eyebrow="Account Recovery"
+            eyebrow="Account Help"
             title="Forgot Password?"
-            subtitle="Enter your email and we'll send you a link to set a new password."
+            subtitle="Enter your email and we'll send you a reset link."
+            backTo="/login"
+            backLabel="Sign In"
             imageSrc="/images/1000078468.jpg"
             imageWebp="/images/1000078468.webp"
             imageAlt="VEDIKA Ayurveda"
-            panelHeadline="We'll get you back to your ritual in moments."
-            panelCaption="We'll send a private link straight to your inbox so you can pick up where you left off."
+            panelHeadline="Back to your ritual in moments."
+            panelCaption="Enter the email linked to your Vedika account to continue."
+            footer={
+                <p className="text-xs text-[#6A5B4E] dark:text-white/55">
+                    Remembered it?{' '}
+                    <Link
+                        to="/login"
+                        className="font-semibold text-[#87322A] dark:text-[#E2BE74] hover:underline underline-offset-4"
+                    >
+                        Sign in
+                    </Link>
+                </p>
+            }
         >
             {error && (
                 <div
                     role="alert"
-                    className="mb-5 flex items-start gap-3 rounded-xl border border-[#87322A]/25 bg-[#87322A]/5 dark:bg-[#87322A]/15 p-3.5 text-sm text-[#5A1E18] dark:text-[#F6D5D1]"
+                    className="mb-6 flex items-start gap-2.5 border-l-2 border-[#87322A] bg-[#87322A]/5 px-3.5 py-2.5 text-xs sm:text-sm text-[#6E251E] dark:text-[#F6D5D1]"
                 >
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#87322A] dark:text-[#F2A69E]" />
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#87322A]" />
                     <span>{error}</span>
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-6">
                 <div>
                     <label
                         htmlFor="forgot-email"
-                        className="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-[#5C4E42] dark:text-white/75"
+                        className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7A6A5C] dark:text-white/60 mb-1"
                     >
-                        Email Address
+                        Email
                     </label>
-                    <div className="relative group">
-                        <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A6118]/70 group-focus-within:text-[#87322A]" />
-                        <input
-                            id="forgot-email"
-                            type="email"
-                            autoComplete="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            className="w-full rounded-xl border border-[#E5D8C3] dark:border-white/15 bg-[#FAF5EE]/60 dark:bg-[#12100E] py-3 pl-10 pr-4 text-sm text-[#191614] dark:text-white placeholder:text-[#8C7B6B] transition-all focus:border-[#C69745] focus:bg-white dark:focus:bg-[#151210] focus:outline-none focus:ring-2 focus:ring-[#C69745]/25"
-                            placeholder="you@example.com"
-                            required
-                        />
-                    </div>
+                    <input
+                        id="forgot-email"
+                        type="email"
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className={authUnderlineInput}
+                        placeholder="you@example.com"
+                        required
+                    />
                 </div>
 
-                <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#87322A] py-3.5 text-sm font-semibold tracking-wide text-[#FAF5EE] shadow-[0_8px_24px_rgba(135,50,42,0.28)] transition-all duration-150 hover:bg-[#6E251E] active:scale-[0.98] disabled:opacity-60"
-                >
-                    {loading ? (
-                        <>
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                            Sending Reset Link...
-                        </>
-                    ) : (
-                        <>
-                            Send Reset Link
-                            <ArrowRight className="h-4 w-4" />
-                        </>
-                    )}
-                </button>
+                <div className="pt-2">
+                    <button type="submit" disabled={loading} className={authPrimaryButton}>
+                        {loading ? (
+                            <>
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                Sending...
+                            </>
+                        ) : (
+                            <>
+                                Send Reset Link
+                                <ArrowRight className="h-4 w-4" />
+                            </>
+                        )}
+                    </button>
+                </div>
             </form>
-
-            <div className="mt-6 border-t border-[#E5D8C3]/80 dark:border-white/10 pt-5 text-center text-sm text-[#5C4E42] dark:text-white/65">
-                Remember your password?{' '}
-                <Link to="/login" className="font-semibold text-[#87322A] dark:text-[#E2BE74] hover:underline">
-                    Sign in
-                </Link>
-            </div>
         </CustomerAuthShell>
     );
 }

@@ -53,6 +53,7 @@ import {
 import type { Product } from '@/types/product'
 import { API_URL } from '@/config/api'
 import PaymentTimeline from '@/components/PaymentTimeline'
+import '@/styles/admin.css'
 
 interface ShiprocketData {
     orderId?: number

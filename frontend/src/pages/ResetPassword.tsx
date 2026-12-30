@@ -1,8 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { Lock, Loader2, CheckCircle, AlertCircle, Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { Loader2, CheckCircle, AlertCircle, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { API_URL } from '@/config/api';
-import { CustomerAuthShell } from '@/components/auth/CustomerAuthShell';
+import {
+    CustomerAuthShell,
+    authUnderlineInput,
+    authPrimaryButton,
+} from '@/components/auth/CustomerAuthShell';
 
 export default function ResetPassword() {
     const [searchParams] = useSearchParams();
@@ -48,9 +52,7 @@ export default function ResetPassword() {
         try {
             const response = await fetch(`${API_URL}/users/reset-password/${token}`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ password }),
             });
 
@@ -68,32 +70,25 @@ export default function ResetPassword() {
         }
     };
 
-    const inputClasses =
-        'w-full rounded-xl border border-[#E5D8C3] dark:border-white/15 bg-[#FAF5EE]/60 dark:bg-[#12100E] py-3 pl-10 pr-11 text-sm text-[#191614] dark:text-white placeholder:text-[#8C7B6B] transition-all focus:border-[#C69745] focus:bg-white dark:focus:bg-[#151210] focus:outline-none focus:ring-2 focus:ring-[#C69745]/25';
-
     if (success) {
         return (
             <CustomerAuthShell
-                eyebrow="All Set"
-                title="Password Updated"
-                subtitle="Your account password has been changed securely."
+                eyebrow="Updated"
+                title="Password Reset"
+                subtitle="Your new password is ready to use."
+                backTo="/login"
+                backLabel="Sign In"
                 imageSrc="/images/1000078476.jpg"
                 imageWebp="/images/1000078476.webp"
                 imageAlt="VEDIKA Ayurveda"
             >
-                <div className="text-center">
-                    <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-900/30">
-                        <CheckCircle className="h-7 w-7 text-emerald-600 dark:text-emerald-400" />
+                <div className="space-y-6">
+                    <div className="flex items-start gap-3 border-l-2 border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/30 px-4 py-3.5 text-sm text-[#3D3229] dark:text-emerald-100">
+                        <CheckCircle className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
+                        <p>Sign in with your new password to continue exploring Vedika.</p>
                     </div>
-                    <p className="text-sm text-[#5C4E42] dark:text-white/75 leading-relaxed">
-                        You&apos;re all set. Sign in with your new password to continue exploring Vedika.
-                    </p>
-                    <button
-                        type="button"
-                        onClick={() => navigate('/login')}
-                        className="mt-6 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#87322A] py-3.5 text-sm font-semibold text-[#FAF5EE] shadow-[0_8px_24px_rgba(135,50,42,0.28)] transition-all duration-150 hover:bg-[#6E251E] active:scale-[0.98]"
-                    >
-                        Go to Login
+                    <button type="button" onClick={() => navigate('/login')} className={authPrimaryButton}>
+                        Sign In
                         <ArrowRight className="h-4 w-4" />
                     </button>
                 </div>
@@ -105,28 +100,18 @@ export default function ResetPassword() {
         return (
             <CustomerAuthShell
                 eyebrow="Link Expired"
-                title="Invalid Reset Link"
-                subtitle="This link is missing, expired, or has already been used."
+                title="Request a New Link"
+                subtitle="This reset link is missing or has already been used."
                 backTo="/forgot-password"
-                backLabel="Request New Link"
+                backLabel="Forgot Password"
                 imageSrc="/images/1000078476.jpg"
                 imageWebp="/images/1000078476.webp"
                 imageAlt="VEDIKA Ayurveda"
             >
-                <div className="text-center">
-                    <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-[#87322A]/10">
-                        <AlertCircle className="h-7 w-7 text-[#87322A] dark:text-[#F2A69E]" />
-                    </div>
-                    <p className="text-sm text-[#5C4E42] dark:text-white/75">
-                        Please request a fresh password reset link below.
-                    </p>
-                    <Link
-                        to="/forgot-password"
-                        className="mt-6 block w-full rounded-xl bg-[#87322A] py-3.5 text-sm font-semibold text-[#FAF5EE] shadow-[0_8px_24px_rgba(135,50,42,0.28)] transition-all duration-150 hover:bg-[#6E251E] active:scale-[0.98]"
-                    >
-                        Request New Link
-                    </Link>
-                </div>
+                <Link to="/forgot-password" className={authPrimaryButton}>
+                    Get New Reset Link
+                    <ArrowRight className="h-4 w-4" />
+                </Link>
             </CustomerAuthShell>
         );
     }
@@ -135,37 +120,38 @@ export default function ResetPassword() {
         <CustomerAuthShell
             eyebrow="New Password"
             title="Reset Password"
-            subtitle="Choose a strong password you haven't used recently."
+            subtitle="Choose a fresh password for your account."
+            backTo="/login"
+            backLabel="Sign In"
             imageSrc="/images/1000078476.jpg"
             imageWebp="/images/1000078476.webp"
             imageAlt="VEDIKA Ayurveda"
             panelHeadline="A fresh start for your Vedika account."
-            panelCaption="Choose a fresh password you haven't used before to keep your favourites and orders private."
+            panelCaption="Choose a password you haven't used before."
         >
             {error && (
                 <div
                     role="alert"
-                    className="mb-5 flex items-start gap-3 rounded-xl border border-[#87322A]/25 bg-[#87322A]/5 dark:bg-[#87322A]/15 p-3.5 text-sm text-[#5A1E18] dark:text-[#F6D5D1]"
+                    className="mb-6 flex items-start gap-2.5 border-l-2 border-[#87322A] bg-[#87322A]/5 px-3.5 py-2.5 text-xs sm:text-sm text-[#6E251E] dark:text-[#F6D5D1]"
                 >
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#87322A] dark:text-[#F2A69E]" />
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#87322A]" />
                     <span>{error}</span>
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-6">
                 <div>
-                    <label htmlFor="reset-password" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-[#5C4E42] dark:text-white/75">
+                    <label htmlFor="reset-password" className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7A6A5C] dark:text-white/60 mb-1">
                         New Password
                     </label>
-                    <div className="relative group">
-                        <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A6118]/70 group-focus-within:text-[#87322A]" />
+                    <div className="relative">
                         <input
                             id="reset-password"
                             type={showPassword ? 'text' : 'password'}
                             autoComplete="new-password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
-                            className={inputClasses}
+                            className={`${authUnderlineInput} pr-10`}
                             placeholder="Enter new password"
                             required
                             minLength={8}
@@ -174,29 +160,28 @@ export default function ResetPassword() {
                             type="button"
                             aria-label={showPassword ? 'Hide password' : 'Show password'}
                             onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#8C7B6B] hover:text-[#191614] dark:hover:text-white transition-colors"
+                            className="absolute right-0 top-1/2 -translate-y-1/2 p-1.5 text-[#8C7B6B] hover:text-[#191614] dark:hover:text-white transition-colors"
                         >
                             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
                     </div>
-                    <p className="mt-1.5 text-[11px] text-[#5C4E42] dark:text-white/55">
-                        At least 8 characters with a capital letter, number &amp; symbol.
+                    <p className="mt-1.5 text-[11px] text-[#8C7B6B]">
+                        8+ characters with capital letter, number &amp; symbol.
                     </p>
                 </div>
 
                 <div>
-                    <label htmlFor="reset-confirm-password" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-[#5C4E42] dark:text-white/75">
+                    <label htmlFor="reset-confirm-password" className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7A6A5C] dark:text-white/60 mb-1">
                         Confirm Password
                     </label>
-                    <div className="relative group">
-                        <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A6118]/70 group-focus-within:text-[#87322A]" />
+                    <div className="relative">
                         <input
                             id="reset-confirm-password"
                             type={showConfirmPassword ? 'text' : 'password'}
                             autoComplete="new-password"
                             value={confirmPassword}
                             onChange={(e) => setConfirmPassword(e.target.value)}
-                            className={inputClasses}
+                            className={`${authUnderlineInput} pr-10`}
                             placeholder="Confirm new password"
                             required
                         />
@@ -204,30 +189,28 @@ export default function ResetPassword() {
                             type="button"
                             aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
                             onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#8C7B6B] hover:text-[#191614] dark:hover:text-white transition-colors"
+                            className="absolute right-0 top-1/2 -translate-y-1/2 p-1.5 text-[#8C7B6B] hover:text-[#191614] dark:hover:text-white transition-colors"
                         >
                             {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
                     </div>
                 </div>
 
-                <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#87322A] py-3.5 text-sm font-semibold tracking-wide text-[#FAF5EE] shadow-[0_8px_24px_rgba(135,50,42,0.28)] transition-all duration-150 hover:bg-[#6E251E] active:scale-[0.98] disabled:opacity-60"
-                >
-                    {loading ? (
-                        <>
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                            Resetting Password...
-                        </>
-                    ) : (
-                        <>
-                            Reset Password
-                            <ArrowRight className="h-4 w-4" />
-                        </>
-                    )}
-                </button>
+                <div className="pt-2">
+                    <button type="submit" disabled={loading} className={authPrimaryButton}>
+                        {loading ? (
+                            <>
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                Updating...
+                            </>
+                        ) : (
+                            <>
+                                Update Password
+                                <ArrowRight className="h-4 w-4" />
+                            </>
+                        )}
+                    </button>
+                </div>
             </form>
         </CustomerAuthShell>
     );
