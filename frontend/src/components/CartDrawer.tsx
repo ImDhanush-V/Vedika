@@ -79,9 +79,9 @@ export const CartDrawer = () => {
                 </div>
 
                 {/* Free Shipping Banner */}
-                <div className="px-5 py-2.5 bg-emerald-50/80 dark:bg-emerald-950/40 border-b border-emerald-200/70 dark:border-emerald-900/40 flex items-center gap-2 text-xs text-emerald-800 dark:text-emerald-300">
-                    <Truck className="w-4 h-4 shrink-0" />
-                    <span>Free Pan-India Express Delivery unlocked on your order</span>
+                <div className="px-5 py-2.5 bg-[#FAF5EE] dark:bg-white/5 border-b border-[#E3D5BE] dark:border-white/10 flex items-center gap-2 text-xs text-[#5C4E42] dark:text-white/70">
+                    <Truck className="w-3.5 h-3.5 shrink-0 text-[#9A6E26]" />
+                    <span>Complimentary shipping on all orders</span>
                 </div>
 
                 {/* Cart Items */}

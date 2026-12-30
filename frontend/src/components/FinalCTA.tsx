@@ -66,8 +66,8 @@ export const FinalCTA: React.FC = () => {
 
                             <div className="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 p-3 sm:p-4 rounded-2xl bg-[#191614]/90 backdrop-blur-md border border-[#C69745]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                                 <div>
-                                    <p className="text-xs font-serif text-[#FAF5EE] font-medium">Pan-India Dispatch Active</p>
-                                    <p className="text-[10px] text-[#C69745] uppercase tracking-wider">Handmade With Care In Small Batches</p>
+                                    <p className="text-xs font-serif text-[#FAF5EE] font-medium">Small-Batch Botanicals</p>
+                                    <p className="text-[10px] text-[#C69745] uppercase tracking-wider">Crafted With Care In India</p>
                                 </div>
                                 <a
                                     href="https://www.instagram.com/vedika_pure_ayur?stkn=emRzOTlkMHpudnVv"
@@ -162,8 +162,8 @@ export const FinalCTA: React.FC = () => {
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 py-8 border-t border-b border-white/10 mb-14 text-center">
                     <div className="flex flex-col items-center">
                         <Truck className="w-5 h-5 text-[#C69745] mb-2" />
-                        <span className="text-xs font-medium text-[#FAF5EE]">Pan-India Delivery</span>
-                        <span className="text-[10px] text-white/50">Dispatched in 24-48 hrs</span>
+                        <span className="text-xs font-medium text-[#FAF5EE]">Complimentary Shipping</span>
+                        <span className="text-[10px] text-white/50">Delivered across India</span>
                     </div>
                     <div className="flex flex-col items-center">
                         <ShieldCheck className="w-5 h-5 text-[#C69745] mb-2" />

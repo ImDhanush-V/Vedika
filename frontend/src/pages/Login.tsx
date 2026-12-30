@@ -147,7 +147,7 @@ export default function Login() {
                                 Return to your daily botanical ritual.
                             </h2>
                             <p className="mt-4 text-sm leading-relaxed text-[#FAF5EE]/80">
-                                Sign in to view your saved rituals, track deliveries, manage addresses, and enjoy seamless express checkout.
+                                Sign in to view your saved rituals, track orders, and manage addresses.
                             </p>
                             <div className="mt-8 flex items-center gap-6 border-t border-white/15 pt-6 text-xs text-[#FAF5EE]/75">
                                 <span className="inline-flex items-center gap-1.5">

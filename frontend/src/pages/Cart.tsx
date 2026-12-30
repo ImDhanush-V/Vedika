@@ -470,20 +470,13 @@ export const Cart = () => {
                                 <span>Proceed to Checkout</span>
                                 <ArrowRight className="h-4 w-4" />
                             </button>
-
-                            <p className="text-center text-[11px] tracking-wide text-[#7A6A5C] dark:text-white/55">
-                                Dispatched in 24–48 hrs · Free pan-India delivery
-                            </p>
                         </div>
                     </div>
                 </div>
             </div>
 
             {/* Sleek Luxury Sticky Mobile Bottom Bar */}
-            <div className="fixed inset-x-0 bottom-0 z-40 lg:hidden bg-[#FAF5EE]/95 dark:bg-[#161310]/95 backdrop-blur-md border-t border-[#C69745]/30 px-5 pt-2.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] shadow-[0_-10px_32px_rgba(25,22,20,0.08)]">
-                <p className="text-center text-[11px] tracking-wide text-[#6A5B4E] dark:text-white/60 mb-2">
-                    Free delivery across India · Dispatch in 24–48 hrs
-                </p>
+            <div className="fixed inset-x-0 bottom-0 z-40 lg:hidden bg-[#FAF5EE]/95 dark:bg-[#161310]/95 backdrop-blur-md border-t border-[#C69745]/30 px-5 py-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] shadow-[0_-10px_32px_rgba(25,22,20,0.08)]">
                 <button
                     type="button"
                     onClick={() => navigate('/checkout')}
