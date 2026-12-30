@@ -1,21 +1,41 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Sparkles, ArrowRight, ShoppingBag, Check, Zap, Instagram, Truck, ShieldCheck, Heart } from 'lucide-react'
 import { vedikaProducts } from '@/data/products'
 import { useCart } from '@/context/CartContext'
+import { API_URL } from '@/config/api'
+import { fetchWithCache } from '@/lib/cache'
+import type { Product } from '@/types/product'
 
 export const FinalCTA: React.FC = () => {
     const navigate = useNavigate()
     const { addToCart } = useCart()
-    const [addedId, setAddedId] = useState<number | null>(null)
+    const [addedId, setAddedId] = useState<string | number | null>(null)
+    const [liveProducts, setLiveProducts] = useState<Product[]>(vedikaProducts)
 
-    const handleAddToCart = (product: typeof vedikaProducts[0]) => {
+    // Pull live names, prices & stock from PostgreSQL so Admin edits reflect on Home
+    useEffect(() => {
+        let active = true
+        fetchWithCache<{ products?: Product[] } | Product[]>(`${API_URL}/products`, 15_000)
+            .then((data) => {
+                if (!active) return
+                const list = Array.isArray(data) ? data : data.products || []
+                if (list.length > 0) setLiveProducts(list)
+            })
+            .catch(() => {})
+        return () => {
+            active = false
+        }
+    }, [])
+
+    const handleAddToCart = (product: Product) => {
+        const key = product._id || product.id || product.name
         addToCart(product, 1)
-        setAddedId(product.id)
+        setAddedId(key)
         setTimeout(() => setAddedId(null), 2000)
     }
 
-    const handleBuyNow = (product: typeof vedikaProducts[0]) => {
+    const handleBuyNow = (product: Product) => {
         addToCart(product, 1, undefined, undefined, undefined, { openDrawer: false })
         navigate('/checkout')
     }
@@ -87,7 +107,7 @@ export const FinalCTA: React.FC = () => {
                         <div className="flex items-center justify-between pb-2 border-b border-white/10 mb-4">
                             <h3 className="text-xl font-serif text-[#FAF5EE] flex items-center gap-2">
                                 <span>All Sacred Formulations</span>
-                                <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#C69745]/20 text-[#C69745] font-sans">5 Products</span>
+                                <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#C69745]/20 text-[#C69745] font-sans">{liveProducts.length} Products</span>
                             </h3>
                             <Link
                                 to="/collections"
@@ -98,13 +118,17 @@ export const FinalCTA: React.FC = () => {
                             </Link>
                         </div>
 
-                        {vedikaProducts.map((prod) => (
+                        {liveProducts.map((prod) => {
+                            const prodKey = prod._id || prod.id || prod.name
+                            const headline = (prod as { headline?: string }).headline || prod.category
+                            const volumeText = (prod as { volumeText?: string }).volumeText || ''
+                            return (
                             <div
-                                key={prod.id}
+                                key={String(prodKey)}
                                 className="p-3.5 sm:p-4 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-[#C69745]/50 transition-all duration-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
                             >
                                 {/* Thumbnail + Details */}
-                                <Link to={`/product/${prod.id}`} className="flex items-center gap-3.5 min-w-0 group">
+                                <Link to={`/product/${prod._id || prod.id}`} className="flex items-center gap-3.5 min-w-0 group">
                                     <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden bg-[#FAF5EE] shrink-0 border border-[#C69745]/20">
                                         <img
                                             src={prod.image}
@@ -116,10 +140,10 @@ export const FinalCTA: React.FC = () => {
                                         <h4 className="text-sm sm:text-base font-serif text-[#FAF5EE] group-hover:text-[#C69745] transition-colors truncate">
                                             {prod.name}
                                         </h4>
-                                        <p className="text-[11px] text-[#C69745] truncate">{prod.headline}</p>
+                                        <p className="text-[11px] text-[#C69745] truncate">{headline}</p>
                                         <div className="flex items-center gap-2 mt-0.5">
-                                            <span className="text-sm font-semibold text-[#FAF5EE]">₹{prod.price}</span>
-                                            <span className="text-[10px] text-white/50">{prod.volumeText}</span>
+                                            <span className="text-sm font-semibold text-[#FAF5EE]">₹{Math.round(prod.price)}</span>
+                                            {volumeText && <span className="text-[10px] text-white/50">{volumeText}</span>}
                                         </div>
                                     </div>
                                 </Link>
@@ -132,7 +156,7 @@ export const FinalCTA: React.FC = () => {
                                         className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-[#FAF5EE] text-xs font-medium transition-colors border border-white/10 flex items-center justify-center gap-1.5"
                                         title="Add to Cart"
                                     >
-                                        {addedId === prod.id ? (
+                                        {addedId === prodKey ? (
                                             <>
                                                 <Check className="w-3.5 h-3.5 text-emerald-400" />
                                                 <span className="text-[11px]">Added</span>
@@ -154,7 +178,7 @@ export const FinalCTA: React.FC = () => {
                                     </button>
                                 </div>
                             </div>
-                        ))}
+                        )})}
                     </div>
                 </div>
 

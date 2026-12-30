@@ -7,6 +7,7 @@
  *   validate checkout customer payloads, and persist coupon usage.
  */
 import { Coupon } from '../../models/EcommerceModels.js';
+import { query } from '../../config/db.js';
 import { isValidId } from '../../db/idUtils.js';
 
 /**
@@ -77,16 +78,35 @@ export const normalizeShippingAddress = (shippingAddress, customerName, customer
 };
 
 /**
- * Record coupon redemption after an order is successfully saved.
+ * Record coupon redemption atomically so concurrent checkouts can never
+ * exceed `usage_limit`, and log customer identifiers (userId, email, phone).
  */
-export const recordCouponUsage = async (appliedCoupon, { userId, customerEmail, orderId }) => {
+export const recordCouponUsage = async (appliedCoupon, { userId, customerEmail, customerPhone, orderId }) => {
     if (!appliedCoupon?._id) return;
+
+    // Atomic conditional increment protects global usage_limit under concurrency
+    const cleanPhone = String(customerPhone || '').replace(/\D/g, '').slice(-10);
+    const res = await query(
+        `UPDATE coupons
+         SET used_count = used_count + 1, updated_at = NOW()
+         WHERE id = $1
+           AND active = true
+           AND (usage_limit IS NULL OR used_count < usage_limit)
+         RETURNING id`,
+        [appliedCoupon._id]
+    );
+    if (!res.rows?.length) {
+        const err = new Error('Coupon usage limit has been reached.');
+        err.statusCode = 400;
+        throw err;
+    }
+
     await Coupon.findByIdAndUpdate(appliedCoupon._id, {
-        $inc: { usedCount: 1 },
         $push: {
             usedBy: {
                 ...(userId && isValidId(userId) ? { userId } : {}),
-                ...(customerEmail ? { guestEmail: customerEmail } : {}),
+                ...(customerEmail ? { guestEmail: String(customerEmail).trim().toLowerCase() } : {}),
+                ...(cleanPhone.length === 10 ? { phone: cleanPhone } : {}),
                 orderId,
                 usedAt: new Date(),
             },

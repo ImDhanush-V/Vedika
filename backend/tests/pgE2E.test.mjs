@@ -224,8 +224,8 @@ try {
     });
     assert.equal(upiOrder.status, 201);
     assert.match(upiOrder.body.order.orderNumber, /^VD-\d{8}-\d{4}$/);
-    // 2 * 449 = 898; 10% VEDIKA10 = 90 discount => 808
-    assert.equal(upiOrder.body.order.totalAmount, 808);
+    // 2 * 499 = 998; 10% VEDIKA10 = 100 discount => 898
+    assert.equal(upiOrder.body.order.totalAmount, 898);
     // Ensure NO premature "Order Received" email is sent before UPI payment is verified
     assert.equal(
         sentMails.filter((m) => m.to === 'riya@example.com' && /Order Received/i.test(m.subject)).length,
@@ -267,6 +267,21 @@ try {
     const validQuick = await fetch(`${base}/api/upi/quick-action?token=${tokenMatch[1]}`);
     assert.equal(validQuick.status, 200, 'Valid quick-action link must respond 200 idempotently');
     assert.equal(verifyUpi.body.order.paymentStatus, 'paid');
+
+    // Coupon reuse guard: same customer cannot reuse VEDIKA10 on a second order
+    const reuseCoupon = await jsonFetch('/api/payment/cod', {
+        method: 'POST',
+        body: JSON.stringify({
+            customerName: 'Guest Riya',
+            customerEmail: 'riya@example.com',
+            customerPhone: '9811122233',
+            shippingAddress: { pincode: '560001', street: '10 MG Rd', city: 'Bengaluru', state: 'Karnataka' },
+            items: [{ productId: 1, quantity: 2 }],
+            couponCode: 'VEDIKA10',
+            guestVerificationToken: otpVer.body.verificationToken,
+        }),
+    });
+    assert.equal(reuseCoupon.status, 400, 'Same customer must be blocked from reusing a 1-use coupon');
 
     // ── 5. COD Order + User Cancel + Stock Restoration ───────────────────────
     const codOrder = await jsonFetch('/api/payment/cod', {
@@ -347,7 +362,7 @@ try {
         headers: { Authorization: `Bearer ${adminToken}` },
     });
     assert.equal(adminStats.status, 200);
-    assert.equal(adminStats.body.totalRevenue, 808);
+    assert.equal(adminStats.body.totalRevenue, 898);
 
     const productStats = await jsonFetch('/api/products/stats/summary', {
         headers: { Authorization: `Bearer ${adminToken}` },
@@ -359,7 +374,7 @@ try {
         headers: { Authorization: `Bearer ${adminToken}` },
     });
     assert.equal(analyticsRes.status, 200);
-    assert.equal(analyticsRes.body.revenue.total, 808);
+    assert.equal(analyticsRes.body.revenue.total, 898);
     assert.equal(analyticsRes.body.products.total, 5);
 
     // ── 10. Signup with REQUIRE_EMAIL_VERIFICATION=true (TIMESTAMPTZ Date) ─

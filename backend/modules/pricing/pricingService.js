@@ -11,6 +11,7 @@
  *   - Cash on Delivery Checkout (`/api/payment/cod`)
  */
 import { Coupon } from '../../models/EcommerceModels.js';
+import { query } from '../../config/db.js';
 import { resolveProduct, getProductVariantInfo } from '../catalog/productResolver.js';
 import { assertStockAvailable } from '../inventory/inventoryService.js';
 
@@ -24,13 +25,15 @@ export const SHIPPING_CONFIG = {
 };
 
 /**
- * Validate a coupon code against active window, usage limit, and subtotal.
+ * Validate a coupon code against active window, global usage limit,
+ * per-customer reuse guard (email / phone / userId), and subtotal.
  *
  * @param {string} couponCode
  * @param {number} subtotal
+ * @param {{ userId?: string|null, customerEmail?: string|null, customerPhone?: string|null }} [customer]
  * @returns {Promise<{ coupon: object|null, discount: number, errorMessage?: string }>}
  */
-export const evaluateCoupon = async (couponCode, subtotal) => {
+export const evaluateCoupon = async (couponCode, subtotal, customer = {}) => {
     if (!couponCode || typeof couponCode !== 'string' || !couponCode.trim()) {
         return { coupon: null, discount: 0 };
     }
@@ -57,6 +60,60 @@ export const evaluateCoupon = async (couponCode, subtotal) => {
             discount: 0,
             errorMessage: `Minimum order amount of ₹${coupon.minimumOrder} required for this coupon.`,
         };
+    }
+
+    // Per-customer anti-abuse guard (default: 1 successful use per customer per coupon)
+    const perCustomerLimit = Number(coupon.perUserLimit ?? 1);
+    const cleanEmail = (customer.customerEmail || '').trim().toLowerCase();
+    const cleanPhone = String(customer.customerPhone || '').replace(/\D/g, '').slice(-10);
+    const cleanUserId = customer.userId ? String(customer.userId) : '';
+
+    if (perCustomerLimit > 0 && (cleanEmail || cleanPhone || cleanUserId)) {
+        let priorUses = 0;
+        try {
+            const conds = [];
+            const params = [cleanCode];
+            if (cleanUserId) {
+                params.push(cleanUserId);
+                conds.push(`user_id::text = $${params.length}`);
+            }
+            if (cleanEmail) {
+                params.push(cleanEmail);
+                conds.push(`LOWER(customer_email) = $${params.length}`);
+            }
+            if (cleanPhone && cleanPhone.length === 10) {
+                params.push(cleanPhone);
+                conds.push(`RIGHT(REGEXP_REPLACE(COALESCE(customer_phone, ''), '\\D', '', 'g'), 10) = $${params.length}`);
+            }
+            if (conds.length > 0) {
+                const res = await query(
+                    `SELECT COUNT(*)::int AS cnt FROM orders
+                     WHERE UPPER(coupon_code) = $1
+                       AND status NOT IN ('cancelled', 'failed')
+                       AND (payment_status = 'paid' OR payment_method = 'cod' OR status IN ('confirmed', 'processing', 'shipped', 'delivered'))
+                       AND (${conds.join(' OR ')})`,
+                    params
+                );
+                priorUses = res.rows[0]?.cnt || 0;
+            }
+        } catch {
+            // Fallback to coupon.usedBy array if query engine lacks regex functions
+            const usedBy = Array.isArray(coupon.usedBy) ? coupon.usedBy : [];
+            priorUses = usedBy.filter((u) => {
+                if (cleanUserId && u.userId && String(u.userId) === cleanUserId) return true;
+                if (cleanEmail && u.guestEmail && String(u.guestEmail).toLowerCase() === cleanEmail) return true;
+                if (cleanPhone && u.phone && String(u.phone).slice(-10) === cleanPhone) return true;
+                return false;
+            }).length;
+        }
+
+        if (priorUses >= perCustomerLimit) {
+            return {
+                coupon: null,
+                discount: 0,
+                errorMessage: 'You have already used this coupon code on a previous order.',
+            };
+        }
     }
 
     let discount = 0;
@@ -143,7 +200,11 @@ export const calculateServerTotal = async (items, couponCode = null, options = {
         ? 0
         : SHIPPING_CONFIG.standardFee;
 
-    const { coupon: appliedCoupon, discount, errorMessage } = await evaluateCoupon(couponCode, subtotal);
+    const { coupon: appliedCoupon, discount, errorMessage } = await evaluateCoupon(
+        couponCode,
+        subtotal,
+        options.customer || {}
+    );
     if (options.strictCoupon && couponCode && errorMessage) {
         const err = new Error(errorMessage);
         err.statusCode = 400;

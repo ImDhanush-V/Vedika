@@ -147,14 +147,25 @@ export const createUpiOrder = async (req, res) => {
             return res.status(400).json({ success: false, error: { code: 'VALIDATION', message: 'Cart is empty.' } });
         }
 
-        // Server-side pricing & stock verification
-        const { validatedItems, subtotal, shippingFee, discount, total, appliedCoupon } = await calculateServerTotal(items, couponCode);
+        // Server-side pricing, coupon reuse guard & stock verification
+        const resolvedUserId = req.user?._id || (userId && isValidId(userId) ? userId : null);
+        const { validatedItems, subtotal, shippingFee, discount, total, appliedCoupon } = await calculateServerTotal(
+            items,
+            couponCode,
+            {
+                strictCoupon: Boolean(couponCode),
+                customer: {
+                    userId: resolvedUserId,
+                    customerEmail,
+                    customerPhone: normalized.customerPhone,
+                },
+            }
+        );
 
         // Reserve stock
         await deductOrderStock(validatedItems);
 
         const orderNumber = generateOrderNumber();
-        const resolvedUserId = req.user?._id || (userId && isValidId(userId) ? userId : null);
 
         const order = new Order({
             userId: resolvedUserId,
@@ -179,10 +190,11 @@ export const createUpiOrder = async (req, res) => {
 
         await order.save();
 
-        // Update coupon usage
+        // Update coupon usage atomically
         await recordCouponUsage(appliedCoupon, {
             userId: resolvedUserId,
             customerEmail,
+            customerPhone: normalized.customerPhone,
             orderId: order._id
         });
 

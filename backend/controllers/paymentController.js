@@ -73,7 +73,19 @@ export const createRazorpayOrder = async (req, res) => {
             guestVerificationToken,
             paymentMethod: 'razorpay',
         });
-        const { validatedItems, subtotal, shippingFee, discount, total, appliedCoupon } = await calculateServerTotal(items, couponCode);
+        const resolvedUserId = req.user?._id || (userId && isValidId(userId) ? userId : null);
+        const { validatedItems, subtotal, shippingFee, discount, total, appliedCoupon } = await calculateServerTotal(
+            items,
+            couponCode,
+            {
+                strictCoupon: Boolean(couponCode),
+                customer: {
+                    userId: resolvedUserId,
+                    customerEmail,
+                    customerPhone: normalized.customerPhone,
+                },
+            }
+        );
 
         const orderNumber = generateOrderNumber();
         const razorpayOrder = await createGatewayOrder({
@@ -89,7 +101,6 @@ export const createRazorpayOrder = async (req, res) => {
         // Generate payment token (valid for 30 minutes)
         const paymentToken = generatePaymentToken();
         const paymentTokenExpires = new Date(Date.now() + 30 * 60 * 1000);
-        const resolvedUserId = req.user?._id || (userId && isValidId(userId) ? userId : null);
 
         // Create order in database with pending status (stock deducted on payment verify/capture)
         const order = new Order({
@@ -118,6 +129,7 @@ export const createRazorpayOrder = async (req, res) => {
         await recordCouponUsage(appliedCoupon, {
             userId: resolvedUserId,
             customerEmail,
+            customerPhone: normalized.customerPhone,
             orderId: order._id,
         });
 
@@ -976,7 +988,19 @@ export const createCODOrder = async (req, res) => {
             guestVerificationToken,
             paymentMethod: 'cod',
         });
-        const { validatedItems, subtotal, shippingFee, discount, total, appliedCoupon } = await calculateServerTotal(items, couponCode);
+        const resolvedUserId = req.user?._id || (userId && isValidId(userId) ? userId : null);
+        const { validatedItems, subtotal, shippingFee, discount, total, appliedCoupon } = await calculateServerTotal(
+            items,
+            couponCode,
+            {
+                strictCoupon: Boolean(couponCode),
+                customer: {
+                    userId: resolvedUserId,
+                    customerEmail,
+                    customerPhone: normalized.customerPhone,
+                },
+            }
+        );
 
         const codMax = Number(process.env.COD_MAX_AMOUNT ?? 5000);
         if (total > codMax) {
@@ -990,7 +1014,6 @@ export const createCODOrder = async (req, res) => {
         await deductOrderStock(validatedItems);
 
         const orderNumber = generateOrderNumber();
-        const resolvedUserId = req.user?._id || (userId && isValidId(userId) ? userId : null);
 
         // Create order with COD payment method
         const order = new Order({
@@ -1018,6 +1041,7 @@ export const createCODOrder = async (req, res) => {
         await recordCouponUsage(appliedCoupon, {
             userId: resolvedUserId,
             customerEmail,
+            customerPhone: normalized.customerPhone,
             orderId: order._id,
         });
 
