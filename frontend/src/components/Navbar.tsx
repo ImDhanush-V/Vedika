@@ -98,7 +98,7 @@ export const Navbar = () => {
             <nav
                 aria-label="Main navigation"
                 className={cn(
-                    'fixed top-0 left-0 right-0 z-50 transition-all duration-500',
+                    'fixed top-0 left-0 right-0 z-50 pt-[env(safe-area-inset-top)] transition-all duration-500',
                     isScrolled
                         ? 'bg-[#FAF5EE]/80 dark:bg-[#12100E]/80 backdrop-blur-md border-b border-[#C69745]/20 shadow-sm'
                         : 'bg-transparent border-b border-transparent'
@@ -400,11 +400,12 @@ export const Navbar = () => {
                                 Sign In
                             </Link>
                             <Link
-                                to="/checkout"
+                                to="/cart"
                                 onClick={() => setIsMobileMenuOpen(false)}
-                                className="flex items-center justify-center w-full py-3 text-sm font-medium tracking-wider bg-[#87322A] text-[#FAF5EE] hover:bg-[#72251F] rounded-xl transition-all duration-300"
+                                className="flex items-center justify-center gap-2 w-full py-3 text-sm font-medium tracking-wider bg-[#87322A] text-[#FAF5EE] hover:bg-[#72251F] rounded-xl transition-all duration-300"
                             >
-                                Guest Checkout
+                                <ShoppingBag className="h-4 w-4" />
+                                {totalItems > 0 ? `My Bag (${totalItems})` : 'View Bag'}
                             </Link>
                         </div>
                     )}

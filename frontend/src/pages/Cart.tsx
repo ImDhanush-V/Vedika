@@ -88,9 +88,9 @@ export const Cart = () => {
                         </p>
                         <Button
                             onClick={() => navigate('/collections')}
-                            className="bg-[#87322A] hover:bg-[#72251F] text-white px-8 py-3 rounded-xl font-medium shadow-md transition-all"
+                            className="bg-[#87322A] hover:bg-[#72251F] text-white px-8 py-3 rounded-xl font-medium shadow-md transition-all min-h-[48px]"
                         >
-                            Explore Curations
+                            Browse Products
                         </Button>
                     </div>
                 </div>
@@ -99,25 +99,25 @@ export const Cart = () => {
     }
 
     return (
-        <div className="min-h-screen pt-24 sm:pt-28 pb-16 bg-[#FAF5EE] dark:bg-[#12100E] text-[#191614] dark:text-[#FAF5EE] transition-colors duration-300">
+        <div className="min-h-screen pt-24 sm:pt-28 pb-32 lg:pb-16 bg-[#FAF5EE] dark:bg-[#12100E] text-[#191614] dark:text-[#FAF5EE] transition-colors duration-300">
             <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
                 {/* Breadcrumb */}
                 <div className="flex items-center gap-2 text-sm text-[#191614]/60 dark:text-white/60 mb-6 font-['Plus_Jakarta_Sans']">
                     <Link to="/" className="hover:text-[#87322A] dark:hover:text-amber-400 transition-colors">Home</Link>
                     <span>/</span>
-                    <Link to="/collections" className="hover:text-[#87322A] dark:hover:text-amber-400 transition-colors">Curations</Link>
+                    <Link to="/collections" className="hover:text-[#87322A] dark:hover:text-amber-400 transition-colors">Shop</Link>
                     <span>/</span>
-                    <span className="text-[#191614] dark:text-white font-medium">Sacred Cart</span>
+                    <span className="text-[#191614] dark:text-white font-medium">Cart</span>
                 </div>
 
                 <div className="flex items-center justify-between mb-6">
                     <div>
                         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase bg-[#87322A]/10 text-[#87322A] dark:bg-amber-900/30 dark:text-amber-300 mb-2">
                             <Sparkles className="w-3.5 h-3.5" />
-                            Ayurvedic Cart ({items.reduce((sum, item) => sum + item.quantity, 0)} items)
+                            Shopping Bag ({items.reduce((sum, item) => sum + item.quantity, 0)} {items.reduce((sum, item) => sum + item.quantity, 0) === 1 ? 'item' : 'items'})
                         </div>
                         <h1 className="text-3xl sm:text-4xl font-bold font-['Cormorant_Garamond'] text-[#191614] dark:text-white">
-                            Your Wellness Bag
+                            Your Bag
                         </h1>
                     </div>
                 </div>
@@ -213,7 +213,7 @@ export const Cart = () => {
                                                             {item.category || 'Ayurveda'}
                                                         </span>
                                                         <h3
-                                                            className="text-base sm:text-lg font-bold font-['Plus_Jakarta_Sans'] text-[#191614] dark:text-white truncate cursor-pointer hover:text-[#87322A] transition-colors"
+                                                            className="text-sm sm:text-lg font-bold font-['Plus_Jakarta_Sans'] text-[#191614] dark:text-white line-clamp-2 cursor-pointer hover:text-[#87322A] transition-colors"
                                                             onClick={() => navigate(`/product/${item._id || item.id}`)}
                                                         >
                                                             {item.name}
@@ -228,7 +228,7 @@ export const Cart = () => {
                                                         variant="ghost"
                                                         size="icon"
                                                         onClick={() => handleRemoveFromCart(item)}
-                                                        className="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30 flex-shrink-0 h-8 w-8"
+                                                        className="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30 flex-shrink-0 h-10 w-10"
                                                         title="Remove from cart"
                                                     >
                                                         <Trash2 className="h-4 w-4" />
@@ -242,9 +242,10 @@ export const Cart = () => {
                                                             <button
                                                                 type="button"
                                                                 onClick={() => handleUpdateQuantity(item, item.quantity - 1)}
-                                                                className="h-8 w-8 rounded-lg border border-[#E8DCC8] dark:border-gray-700 hover:bg-[#F3EAD9] dark:hover:bg-gray-800 flex items-center justify-center text-[#191614] dark:text-white transition-colors"
+                                                                aria-label="Decrease quantity"
+                                                                className="h-10 w-10 rounded-lg border border-[#E8DCC8] dark:border-gray-700 hover:bg-[#F3EAD9] dark:hover:bg-gray-800 flex items-center justify-center text-[#191614] dark:text-white transition-colors active:scale-95"
                                                             >
-                                                                <Minus className="h-3 w-3" />
+                                                                <Minus className="h-3.5 w-3.5" />
                                                             </button>
                                                             <span className="text-sm font-semibold text-[#191614] dark:text-white w-7 text-center">
                                                                 {item.quantity}
@@ -253,9 +254,10 @@ export const Cart = () => {
                                                                 type="button"
                                                                 onClick={() => handleUpdateQuantity(item, item.quantity + 1)}
                                                                 disabled={item.quantity >= availableStock}
-                                                                className="h-8 w-8 rounded-lg border border-[#E8DCC8] dark:border-gray-700 hover:bg-[#F3EAD9] dark:hover:bg-gray-800 flex items-center justify-center text-[#191614] dark:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                                                aria-label="Increase quantity"
+                                                                className="h-10 w-10 rounded-lg border border-[#E8DCC8] dark:border-gray-700 hover:bg-[#F3EAD9] dark:hover:bg-gray-800 flex items-center justify-center text-[#191614] dark:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
                                                             >
-                                                                <Plus className="h-3 w-3" />
+                                                                <Plus className="h-3.5 w-3.5" />
                                                             </button>
                                                         </div>
                                                         {stockErrors[String(itemKey)] && (
@@ -344,6 +346,27 @@ export const Cart = () => {
                             </CardContent>
                         </Card>
                     </div>
+                </div>
+            </div>
+
+            {/* Sticky Mobile Checkout Bar (thumb-friendly on phones) */}
+            <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E8DCC8] dark:border-gray-800 bg-[#FFFCF8]/98 dark:bg-[#1A1715]/98 backdrop-blur-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_rgba(25,22,20,0.08)] lg:hidden">
+                <div className="flex items-center justify-between gap-3">
+                    <div>
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5C4E42] dark:text-white/60">
+                            Total ({items.reduce((sum, item) => sum + item.quantity, 0)} {items.reduce((sum, item) => sum + item.quantity, 0) === 1 ? 'item' : 'items'})
+                        </p>
+                        <p className="text-lg font-bold text-[#87322A] dark:text-[#D4AF37]">
+                            ₹{grandTotal.toFixed(0)}
+                            <span className="ml-1.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">FREE delivery</span>
+                        </p>
+                    </div>
+                    <Button
+                        onClick={() => navigate('/checkout')}
+                        className="min-h-[48px] px-6 bg-[#87322A] hover:bg-[#72251F] text-white rounded-xl text-sm font-semibold shadow-md active:scale-[0.98]"
+                    >
+                        Checkout
+                    </Button>
                 </div>
             </div>
         </div>

@@ -403,7 +403,7 @@ export default function Profile() {
     }
 
     return (
-        <div className="min-h-screen pt-20 pb-16 bg-gradient-to-b from-white via-amber-50/30 to-white dark:from-gray-950 dark:via-gray-900 dark:to-gray-950 transition-colors duration-300">
+        <div className="min-h-screen pt-20 pb-16 bg-[#FAF5EE] dark:bg-[#12100E] transition-colors duration-300">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 {/* Header */}
                 <div className="mb-8">
@@ -424,9 +424,9 @@ export default function Profile() {
                 <div className="grid lg:grid-cols-4 gap-8">
                     {/* Sidebar */}
                     <div className="lg:col-span-1">
-                        <Card className="border-amber-200/60 dark:border-amber-900/30 rounded-2xl overflow-hidden bg-white dark:bg-gray-900">
+                        <Card className="border-[#E8DCC8] dark:border-gray-800 rounded-2xl overflow-hidden bg-white dark:bg-[#1A1715]">
                             {/* User Info Header */}
-                            <div className="bg-gradient-to-r from-amber-500 to-amber-600 p-6 text-white">
+                            <div className="bg-gradient-to-br from-[#87322A] to-[#6B241D] p-6 text-white">
                                 <div className="flex items-center gap-4">
                                     <div className="relative">
                                         <div className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center">

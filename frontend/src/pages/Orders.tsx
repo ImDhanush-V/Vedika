@@ -571,7 +571,7 @@ export default function Orders() {
     }
 
     return (
-        <div className="min-h-screen pt-20 sm:pt-24 pb-16 bg-gradient-to-b from-white via-amber-50/30 to-white dark:from-gray-950 dark:via-gray-900 dark:to-gray-950 transition-colors duration-300">
+        <div className="min-h-screen pt-20 sm:pt-24 pb-16 bg-[#FAF5EE] dark:bg-[#12100E] transition-colors duration-300">
             <div className="max-w-[1000px] mx-auto px-4 sm:px-6 lg:px-8">
                 {/* Header */}
                 <div className="mb-8">

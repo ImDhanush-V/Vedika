@@ -268,11 +268,11 @@ export const ProductDetail = () => {
 
     if (loading) {
         return (
-            <div className="min-h-screen pt-24 pb-16 bg-gradient-to-b from-white via-amber-50/30 to-white dark:from-gray-950 dark:via-gray-900 dark:to-gray-950 transition-colors duration-300">
+            <div className="min-h-screen pt-24 pb-16 bg-[#FAF5EE] dark:bg-[#12100E] transition-colors duration-300">
                 <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center py-20">
-                        <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-amber-600 mx-auto"></div>
-                        <p className="mt-4 text-black/60 dark:text-white/60">Loading product...</p>
+                        <div className="animate-spin rounded-full h-14 w-14 border-b-2 border-[#87322A] dark:border-[#E2BE74] mx-auto"></div>
+                        <p className="mt-4 text-[#5C4E42] dark:text-white/60 text-sm">Loading product...</p>
                     </div>
                 </div>
             </div>
@@ -281,13 +281,13 @@ export const ProductDetail = () => {
 
     if (!product) {
         return (
-            <div className="min-h-screen pt-24 pb-16 bg-gradient-to-b from-white via-amber-50/30 to-white dark:from-gray-950 dark:via-gray-900 dark:to-gray-950 transition-colors duration-300">
+            <div className="min-h-screen pt-24 pb-16 bg-[#FAF5EE] dark:bg-[#12100E] transition-colors duration-300">
                 <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center py-20">
-                        <h2 className="text-3xl font-[600] text-black dark:text-white mb-4">Product Not Found</h2>
-                        <Button onClick={() => navigate('/')} className="bg-gradient-to-r from-amber-500 to-amber-600 text-white hover:from-amber-600 hover:to-amber-700">
+                        <h2 className="text-3xl font-semibold text-[#191614] dark:text-white mb-4" style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}>Product Not Found</h2>
+                        <Button onClick={() => navigate('/collections')} className="min-h-[48px] bg-[#87322A] hover:bg-[#72251F] text-white rounded-xl px-6">
                             <ArrowLeft className="mr-2 h-4 w-4" />
-                            Back to Home
+                            Back to Shop
                         </Button>
                     </div>
                 </div>
@@ -346,19 +346,19 @@ export const ProductDetail = () => {
         <div className="min-h-screen pt-24 sm:pt-28 pb-16 bg-[#FAF5EE] dark:bg-[#12100E] text-[#191614] dark:text-[#FAF5EE] transition-colors duration-300">
             <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
                 {/* Breadcrumb */}
-                <div className="flex items-center gap-2 text-sm text-[#191614]/60 dark:text-white/60 mb-4">
-                    <Link to="/" className="hover:text-amber-600 dark:hover:text-amber-400 transition-colors">Home</Link>
+                <div className="flex items-center gap-2 text-xs sm:text-sm text-[#5C4E42] dark:text-white/60 mb-4">
+                    <Link to="/" className="hover:text-[#87322A] dark:hover:text-[#E2BE74] transition-colors">Home</Link>
                     <span>/</span>
-                    <Link to="/collections" className="hover:text-amber-600 dark:hover:text-amber-400 transition-colors">Curations</Link>
+                    <Link to="/collections" className="hover:text-[#87322A] dark:hover:text-[#E2BE74] transition-colors">Shop</Link>
                     <span>/</span>
-                    <span className="text-[#191614] dark:text-white font-medium truncate max-w-[200px] sm:max-w-none">{product.name}</span>
+                    <span className="text-[#191614] dark:text-white font-medium truncate max-w-[180px] sm:max-w-none">{product.name}</span>
                 </div>
 
                 {/* Back Button */}
                 <Button
                     variant="ghost"
                     onClick={() => navigate(-1)}
-                    className="mb-6 text-black/60 dark:text-white/60 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20"
+                    className="mb-5 -ml-2 text-[#5C4E42] dark:text-white/60 hover:text-[#87322A] dark:hover:text-[#E2BE74] hover:bg-[#F3EAD9]/60 dark:hover:bg-white/5"
                 >
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     Back
@@ -367,35 +367,35 @@ export const ProductDetail = () => {
                 <div className="grid lg:grid-cols-2 gap-8 lg:gap-12">
                     {/* Image Gallery */}
                     <div className="space-y-4">
-                        <Card className="overflow-hidden border-amber-200/60 dark:border-amber-900/30 rounded-2xl bg-white dark:bg-gray-900">
+                        <Card className="overflow-hidden border-[#E8DCC8] dark:border-gray-800 rounded-2xl bg-[#F5ECE0] dark:bg-gray-900 shadow-sm">
                             <CardContent className="p-0">
-                                <div className="aspect-square bg-gradient-to-br from-amber-50 to-white dark:from-gray-800 dark:to-gray-900">
+                                <div className="aspect-square bg-[#F5ECE0] dark:bg-gray-800">
                                     <img
                                         src={images[selectedImage]}
                                         alt={product.name}
-                                        className="w-full h-full object-cover mix-blend-multiply dark:mix-blend-normal"
+                                        className="w-full h-full object-cover"
                                     />
                                 </div>
                             </CardContent>
                         </Card>
 
                         {images.length > 1 && (
-                            <div className="flex gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:pb-0">
+                            <div className="flex gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-4 sm:gap-3 sm:overflow-visible sm:pb-0">
                                 {images.map((img, idx) => (
                                     <Card
                                         key={idx}
                                         className={`cursor-pointer overflow-hidden transition-all flex-shrink-0 w-20 sm:w-auto ${selectedImage === idx
-                                            ? 'ring-2 ring-amber-500 border-amber-400'
-                                            : 'border-amber-200/60 hover:border-amber-400'
+                                            ? 'ring-2 ring-[#87322A] border-[#87322A]'
+                                            : 'border-[#E8DCC8] dark:border-gray-700 hover:border-[#C69745]'
                                             } rounded-xl`}
                                         onClick={() => setSelectedImage(idx)}
                                     >
                                         <CardContent className="p-0">
-                                            <div className="aspect-square bg-gradient-to-br from-amber-50 to-white">
+                                            <div className="aspect-square bg-[#F5ECE0] dark:bg-gray-800">
                                                 <img
                                                     src={img}
                                                     alt={`${product.name} ${idx + 1}`}
-                                                    className="w-full h-full object-cover mix-blend-multiply"
+                                                    className="w-full h-full object-cover"
                                                 />
                                             </div>
                                         </CardContent>
@@ -406,22 +406,27 @@ export const ProductDetail = () => {
                     </div>
 
                     {/* Product Info */}
-                    <div className="space-y-6">
+                    <div className="space-y-5">
                         <div>
-                            <p className="text-sm font-medium text-amber-600 dark:text-amber-400 mb-2">{product.category}</p>
-                            <h1 className="text-3xl sm:text-5xl font-[600] text-black dark:text-white mb-4">{product.name}</h1>
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6E26] dark:text-[#E2BE74] mb-2">{product.category}</p>
+                            <h1
+                                className="text-3xl sm:text-5xl font-semibold text-[#191614] dark:text-white mb-3 leading-tight"
+                                style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+                            >
+                                {product.name}
+                            </h1>
 
-                            <p className="text-3xl sm:text-4xl font-[600] text-amber-600 dark:text-amber-400 mb-6">₹{selectedColor?.price || product.price}</p>
-                            <p className="text-base text-black/70 dark:text-white/70 leading-relaxed">{product.detailedDescription}</p>
+                            <p className="text-2xl sm:text-3xl font-bold text-[#87322A] dark:text-[#E2BE74] mb-4">₹{selectedColor?.price || product.price}</p>
+                            <p className="text-sm sm:text-base text-[#5C4E42] dark:text-white/75 leading-relaxed">{product.detailedDescription}</p>
                         </div>
 
-                        {/* Color Selection */}
+                        {/* Variant Selection */}
                         {product.colors && product.colors.length > 0 && (
                             <div>
-                                <p className="text-sm font-medium text-black dark:text-white mb-3">
-                                    Color: <span className="text-amber-600 dark:text-amber-400">{selectedColor?.name}</span>
+                                <p className="text-sm font-medium text-[#191614] dark:text-white mb-3">
+                                    Variant: <span className="text-[#87322A] dark:text-[#E2BE74]">{selectedColor?.name}</span>
                                     {selectedColor?.quantity !== undefined && (
-                                        <span className={`text-xs ml-2 ${selectedColor.quantity === 0 ? 'text-red-500' : 'text-black/50 dark:text-white/50'}`}>
+                                        <span className={`text-xs ml-2 ${selectedColor.quantity === 0 ? 'text-red-500' : 'text-[#5C4E42] dark:text-white/50'}`}>
                                             ({selectedColor.quantity === 0 ? 'Out of stock' : `${selectedColor.quantity} in stock`})
                                         </span>
                                     )}
@@ -432,13 +437,13 @@ export const ProductDetail = () => {
                                             key={color.name}
                                             onClick={() => {
                                                 setSelectedColor(color)
-                                                setQuantity(1) // Reset quantity when color changes
+                                                setQuantity(1)
                                                 setStockError(null)
                                             }}
                                             disabled={color.quantity === 0}
                                             className={`w-10 h-10 rounded-full border-2 transition-all ${selectedColor?.name === color.name
-                                                ? 'border-amber-600 ring-2 ring-amber-300'
-                                                : 'border-amber-200 hover:border-amber-400'
+                                                ? 'border-[#87322A] ring-2 ring-[#C69745]/50'
+                                                : 'border-[#E8DCC8] hover:border-[#C69745]'
                                                 } ${color.quantity === 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
                                             style={{ backgroundColor: color.value }}
                                             title={`${color.name} - ₹${color.price}${color.quantity === 0 ? ' (Out of stock)' : ` (${color.quantity} available)`}`}
@@ -450,10 +455,10 @@ export const ProductDetail = () => {
 
                         {/* Quantity Selector */}
                         <div>
-                            <p className="text-sm font-medium text-black dark:text-white mb-3">
+                            <p className="text-sm font-medium text-[#191614] dark:text-white mb-3">
                                 Quantity
                                 {availableStock > 0 && (
-                                    <span className="text-xs text-black/50 dark:text-white/50 ml-2">
+                                    <span className="text-xs text-[#5C4E42] dark:text-white/50 ml-2">
                                         ({remainingStock > 0 ? `${remainingStock} available` : 'Max in cart'})
                                     </span>
                                 )}
@@ -464,17 +469,17 @@ export const ProductDetail = () => {
                                     size="icon"
                                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
                                     disabled={isOutOfStock || quantity <= 1}
-                                    className="h-10 w-10 border-amber-200 dark:border-amber-900/50 text-black dark:text-white hover:border-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 disabled:opacity-50 bg-white dark:bg-gray-800"
+                                    className="h-11 w-11 rounded-xl border-[#E8DCC8] dark:border-gray-700 text-[#191614] dark:text-white hover:border-[#C69745] hover:bg-[#F3EAD9]/60 dark:hover:bg-white/5 disabled:opacity-50 bg-white dark:bg-[#1A1715]"
                                 >
                                     <Minus className="h-4 w-4" />
                                 </Button>
-                                <span className="text-xl font-medium text-black dark:text-white w-12 text-center">{quantity}</span>
+                                <span className="text-lg font-semibold text-[#191614] dark:text-white w-12 text-center">{quantity}</span>
                                 <Button
                                     variant="outline"
                                     size="icon"
                                     onClick={() => setQuantity(Math.min(maxQuantity, quantity + 1))}
                                     disabled={isOutOfStock || quantity >= maxQuantity}
-                                    className="h-10 w-10 border-amber-200 dark:border-amber-900/50 text-black dark:text-white hover:border-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 disabled:opacity-50 bg-white dark:bg-gray-800"
+                                    className="h-11 w-11 rounded-xl border-[#E8DCC8] dark:border-gray-700 text-[#191614] dark:text-white hover:border-[#C69745] hover:bg-[#F3EAD9]/60 dark:hover:bg-white/5 disabled:opacity-50 bg-white dark:bg-[#1A1715]"
                                 >
                                     <Plus className="h-4 w-4" />
                                 </Button>
@@ -483,20 +488,22 @@ export const ProductDetail = () => {
 
                         {/* Stock Error Message */}
                         {stockError && (
-                            <div className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded-lg">
-                                <AlertCircle className="h-4 w-4" />
+                            <div className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded-xl border border-red-200">
+                                <AlertCircle className="h-4 w-4 shrink-0" />
                                 {stockError}
                             </div>
                         )}
 
                         {/* Add to Cart Button */}
-                        <div className="flex gap-3">
+                        <div className="flex gap-3 pt-1">
                             <Button
                                 onClick={() => handleAddToCart()}
                                 disabled={isOutOfStock || maxQuantity === 0}
-                                className={`flex-1 h-12 text-base font-medium shadow-lg ${isOutOfStock || maxQuantity === 0
+                                className={`flex-1 min-h-[50px] rounded-xl text-base font-semibold shadow-md transition-all active:scale-[0.98] ${isOutOfStock || maxQuantity === 0
                                     ? 'bg-gray-400 text-white cursor-not-allowed'
-                                    : 'bg-gradient-to-r from-amber-500 to-amber-600 text-white hover:from-amber-600 hover:to-amber-700 shadow-amber-200'
+                                    : addedToCart
+                                        ? 'bg-emerald-700 text-white hover:bg-emerald-700'
+                                        : 'bg-[#87322A] text-white hover:bg-[#72251F]'
                                     }`}
                             >
                                 {addedToCart ? (
@@ -605,7 +612,7 @@ export const ProductDetail = () => {
                         {canReview && !showReviewForm && (
                             <Button
                                 onClick={() => setShowReviewForm(true)}
-                                className="bg-gradient-to-r from-amber-500 to-amber-600 text-white hover:from-amber-600 hover:to-amber-700"
+                                className="min-h-[44px] rounded-xl bg-[#87322A] hover:bg-[#72251F] text-white"
                             >
                                 <Star className="mr-2 h-4 w-4" />
                                 Write a Review
@@ -678,7 +685,7 @@ export const ProductDetail = () => {
                                         <Button
                                             type="submit"
                                             disabled={reviewSubmitting}
-                                            className="bg-gradient-to-r from-amber-500 to-amber-600 text-white hover:from-amber-600 hover:to-amber-700"
+                                            className="min-h-[44px] rounded-xl bg-[#87322A] hover:bg-[#72251F] text-white"
                                         >
                                             {reviewSubmitting ? (
                                                 <>
@@ -808,7 +815,7 @@ export const ProductDetail = () => {
                             {isAuthenticated && canReview && (
                                 <Button
                                     onClick={() => setShowReviewForm(true)}
-                                    className="bg-gradient-to-r from-amber-500 to-amber-600 text-white hover:from-amber-600 hover:to-amber-700"
+                                    className="min-h-[44px] rounded-xl bg-[#87322A] hover:bg-[#72251F] text-white"
                                 >
                                     <Star className="mr-2 h-4 w-4" />
                                     Write a Review

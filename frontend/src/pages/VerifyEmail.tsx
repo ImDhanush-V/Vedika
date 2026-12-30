@@ -53,46 +53,54 @@ export default function VerifyEmail() {
     }, [token, navigate]);
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-amber-50 via-white to-amber-50/30 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950 flex items-center justify-center p-4 transition-colors duration-300">
-            <Card className="w-full max-w-md p-8 shadow-xl text-center bg-white dark:bg-gray-900 dark:border-amber-900/30">
+        <div className="min-h-screen bg-[#FAF5EE] dark:bg-[#12100E] flex items-center justify-center p-4 transition-colors duration-300">
+            <Card className="w-full max-w-md p-8 shadow-xl text-center bg-white dark:bg-[#1A1715] border-[#E8DCC8] dark:border-gray-800 rounded-2xl">
+                <picture className="mx-auto mb-5 block w-fit">
+                    <source srcSet="/images/logo.webp" type="image/webp" />
+                    <img
+                        src="/images/logo.jpg"
+                        alt="VEDIKA Ayurveda"
+                        className="h-14 w-14 rounded-full object-cover ring-2 ring-[#C69745]/60 shadow"
+                    />
+                </picture>
                 {status === 'loading' && (
                     <>
-                        <Loader2 className="h-16 w-16 animate-spin text-amber-600 dark:text-amber-500 mx-auto mb-4" />
-                        <h1 className="text-2xl font-bold text-black dark:text-white mb-2">Verifying Email</h1>
-                        <p className="text-black/60 dark:text-white/60">Please wait while we verify your email address...</p>
+                        <Loader2 className="h-12 w-12 animate-spin text-[#87322A] dark:text-[#E2BE74] mx-auto mb-4" />
+                        <h1 className="text-2xl font-bold text-[#191614] dark:text-white mb-2" style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}>Verifying Email</h1>
+                        <p className="text-sm text-[#5C4E42] dark:text-white/60">Please wait while we verify your email address...</p>
                     </>
                 )}
 
                 {status === 'success' && (
                     <>
-                        <CheckCircle className="h-16 w-16 text-green-600 dark:text-green-500 mx-auto mb-4" />
-                        <h1 className="text-2xl font-bold text-black dark:text-white mb-2">Email Verified!</h1>
-                        <p className="text-black/60 dark:text-white/60 mb-6">{message}</p>
-                        <p className="text-sm text-black/60 dark:text-white/60 mb-4">Redirecting to login page in 3 seconds...</p>
+                        <CheckCircle className="h-14 w-14 text-emerald-600 dark:text-emerald-400 mx-auto mb-4" />
+                        <h1 className="text-2xl font-bold text-[#191614] dark:text-white mb-2" style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}>Email Verified!</h1>
+                        <p className="text-sm text-[#5C4E42] dark:text-white/60 mb-6">{message}</p>
+                        <p className="text-xs text-[#8C7B6B] dark:text-white/50 mb-4">Redirecting to sign in shortly...</p>
                         <Button
-                            className="w-full bg-amber-600 hover:bg-amber-700 text-white"
+                            className="w-full min-h-[48px] bg-[#87322A] hover:bg-[#72251F] text-white rounded-xl font-semibold"
                             onClick={() => navigate('/login')}
                         >
-                            Go to Login Now
+                            Sign In Now
                         </Button>
                     </>
                 )}
 
                 {status === 'error' && (
                     <>
-                        <XCircle className="h-16 w-16 text-red-600 dark:text-red-500 mx-auto mb-4" />
-                        <h1 className="text-2xl font-bold text-black dark:text-white mb-2">Verification Failed</h1>
-                        <p className="text-black/60 dark:text-white/60 mb-6">{message}</p>
+                        <XCircle className="h-14 w-14 text-red-600 dark:text-red-400 mx-auto mb-4" />
+                        <h1 className="text-2xl font-bold text-[#191614] dark:text-white mb-2" style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}>Verification Failed</h1>
+                        <p className="text-sm text-[#5C4E42] dark:text-white/60 mb-6">{message}</p>
                         <div className="space-y-3">
                             <Button
-                                className="w-full bg-amber-600 hover:bg-amber-700 text-white"
+                                className="w-full min-h-[48px] bg-[#87322A] hover:bg-[#72251F] text-white rounded-xl font-semibold"
                                 onClick={() => navigate('/login')}
                             >
-                                Go to Login
+                                Go to Sign In
                             </Button>
                             <Link
                                 to="/signup"
-                                className="block text-sm text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 font-medium"
+                                className="block text-sm text-[#87322A] dark:text-[#E2BE74] hover:underline font-medium"
                             >
                                 Create a new account
                             </Link>

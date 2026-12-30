@@ -194,19 +194,19 @@ export default function Collections() {
             <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
                 {/* Breadcrumb */}
                 <div className="flex items-center gap-2 text-sm text-[#191614]/60 dark:text-white/60 mb-6 font-['Plus_Jakarta_Sans']">
-                    <Link to="/" className="hover:text-amber-700 dark:hover:text-amber-400 transition-colors">Home</Link>
+                    <Link to="/" className="hover:text-[#87322A] dark:hover:text-amber-400 transition-colors">Home</Link>
                     <span>/</span>
-                    <span className="text-[#191614] dark:text-white font-medium">Curations</span>
+                    <span className="text-[#191614] dark:text-white font-medium">Shop</span>
                 </div>
 
                 {/* Header */}
                 <div className="mb-8">
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase bg-[#87322A]/10 text-[#87322A] dark:bg-amber-900/30 dark:text-amber-300 mb-3 font-['Plus_Jakarta_Sans']">
                         <Sparkles className="w-3.5 h-3.5" />
-                        Ayurvedic Formulations
+                        Vedika Collection
                     </div>
                     <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold font-['Cormorant_Garamond'] text-[#191614] dark:text-white mb-2">
-                        {searchQuery ? 'Search Results' : selectedCategory === 'All' ? 'Complete Ayurvedic Curations' : selectedCategory}
+                        {searchQuery ? 'Search Results' : selectedCategory === 'All' ? 'Shop All' : selectedCategory}
                     </h1>
                     <p className="text-[#191614]/70 dark:text-white/70 font-['Plus_Jakarta_Sans'] text-sm sm:text-base">
                         {searchQuery
@@ -344,42 +344,36 @@ export default function Collections() {
                                                         }
                                                     }
                                                 }}
-                                                className={`absolute top-3 right-3 z-10 p-2 rounded-full shadow-md transition-all ${inWishlist
+                                                className={`absolute top-2 right-2 sm:top-3 sm:right-3 z-10 h-9 w-9 flex items-center justify-center rounded-full shadow-md transition-all ${inWishlist
                                                     ? 'bg-[#87322A] text-white'
-                                                    : 'bg-white/90 dark:bg-gray-800/90 text-gray-600 dark:text-gray-300 hover:bg-red-50 hover:text-[#87322A]'
+                                                    : 'bg-white/95 dark:bg-gray-800/95 text-gray-600 dark:text-gray-300 hover:bg-red-50 hover:text-[#87322A]'
                                                     }`}
-                                                title={inWishlist ? "Remove from wishlist" : "Add to wishlist"}
+                                                aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
                                             >
                                                 <Heart className={`h-4 w-4 ${inWishlist ? 'fill-white' : ''}`} />
                                             </button>
 
                                             {isOutOfStock ? (
-                                                <span className="absolute top-3 left-3 z-10 px-2.5 py-1 text-xs font-semibold bg-gray-600 text-white rounded-md">
+                                                <span className="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 px-2 py-0.5 sm:px-2.5 sm:py-1 text-[9px] sm:text-xs font-semibold bg-gray-600 text-white rounded-md">
                                                     Out of Stock
                                                 </span>
                                             ) : (
-                                                <span className="absolute top-3 left-3 z-10 px-2.5 py-1 text-[10px] sm:text-xs font-semibold tracking-wide uppercase bg-[#87322A] text-white rounded-md shadow-sm">
-                                                    100% Ayurvedic
+                                                <span className="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 px-2 py-0.5 sm:px-2.5 sm:py-1 text-[9px] sm:text-xs font-semibold tracking-wide uppercase bg-[#87322A] text-white rounded-md shadow-sm">
+                                                    Ayurvedic
                                                 </span>
                                             )}
 
-                                            {/* Quick Action Overlay */}
-                                            <div className={`absolute inset-0 ${isOutOfStock ? 'bg-black/40' : 'bg-black/25'} opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center p-3 gap-2`}>
+                                            {/* Quick Action Overlay (desktop hover only — never blocks phone taps) */}
+                                            <div className={`hidden sm:flex absolute inset-0 ${isOutOfStock ? 'bg-black/40' : 'bg-black/25'} opacity-0 group-hover:opacity-100 transition-opacity duration-300 items-center justify-center p-3 gap-2`}>
                                                 {isOutOfStock ? (
-                                                    <button
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            alert('We will notify you when this Ayurvedic formulation is back in stock!');
-                                                        }}
-                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 rounded-full text-xs font-medium text-white shadow-lg hover:bg-amber-700"
-                                                    >
+                                                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-800/90 rounded-full text-xs font-medium text-white shadow-lg">
                                                         <Bell className="h-3.5 w-3.5" />
-                                                        Notify Me
-                                                    </button>
+                                                        Sold Out
+                                                    </span>
                                                 ) : (
                                                     <span className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white/95 rounded-full text-xs font-medium text-[#191614] shadow-lg transform translate-y-2 group-hover:translate-y-0 transition-transform duration-300 hover:bg-white">
                                                         <Eye className="h-3.5 w-3.5 text-[#87322A]" />
-                                                        View Ritual
+                                                        View Product
                                                     </span>
                                                 )}
                                             </div>
@@ -431,7 +425,7 @@ export default function Collections() {
                                             type="button"
                                             disabled={isOutOfStock || isAdding}
                                             onClick={(e) => handleAddToCart(e, product)}
-                                            className={`w-full py-2.5 px-3 rounded-xl text-xs font-semibold tracking-wide flex items-center justify-center gap-1.5 transition-all duration-300 shadow-sm ${isOutOfStock
+                                            className={`w-full min-h-[42px] py-2.5 px-3 rounded-xl text-xs font-semibold tracking-wide flex items-center justify-center gap-1.5 transition-all duration-300 shadow-sm ${isOutOfStock
                                                 ? 'bg-gray-200 dark:bg-gray-800 text-gray-400 cursor-not-allowed'
                                                 : isAdded
                                                     ? 'bg-emerald-700 text-white shadow-md'
