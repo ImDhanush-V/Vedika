@@ -1,17 +1,27 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Sparkles, ShoppingBag, Check, RotateCcw, ArrowRight } from 'lucide-react'
+import { API_URL } from '@/config/api'
+import { fetchWithCache } from '@/lib/cache'
 import { vedikaProducts, type VedikaStoryProduct } from '@/data/products'
 import { useCart } from '@/context/CartContext'
+import type { Product } from '@/types/product'
 
 type FocusAnswer = 'skin' | 'hair' | 'both'
 type GoalAnswer = 'glow' | 'nourish' | 'calm'
 type TimeAnswer = 'morning' | 'evening' | 'both'
 
-function pickRitual(focus: FocusAnswer, goal: GoalAnswer): VedikaStoryProduct[] {
-    const byTheme = (t: VedikaStoryProduct['theme']) =>
-        vedikaProducts.find((p) => p.theme === t) || vedikaProducts[0]
+function pickRitual(focus: FocusAnswer, goal: GoalAnswer, catalog: Product[]): Product[] {
+    const byTheme = (t: VedikaStoryProduct['theme']): Product => {
+        const fallback = vedikaProducts.find((p) => p.theme === t) || vedikaProducts[0]
+        const live = catalog.find(
+            (p) =>
+                (p as Partial<VedikaStoryProduct>).theme === t ||
+                (p as Partial<{ legacyId?: number }>).legacyId === fallback.id
+        )
+        return live || fallback
+    }
 
     if (focus === 'hair') {
         return goal === 'calm'
@@ -30,6 +40,7 @@ function pickRitual(focus: FocusAnswer, goal: GoalAnswer): VedikaStoryProduct[] 
 }
 
 export function RitualQuizSection() {
+    const [catalog, setCatalog] = useState<Product[]>(vedikaProducts)
     const [step, setStep] = useState<0 | 1 | 2 | 3>(0)
     const [focus, setFocus] = useState<FocusAnswer>('skin')
     const [goal, setGoal] = useState<GoalAnswer>('glow')
@@ -37,8 +48,20 @@ export function RitualQuizSection() {
     const [addedAll, setAddedAll] = useState(false)
     const { addToCart } = useCart()
 
-    const recommendation = pickRitual(focus, goal)
-    const bundleTotal = recommendation.reduce((sum, p) => sum + p.price, 0)
+    useEffect(() => {
+        let active = true
+        fetchWithCache<{ products?: Product[] } | Product[]>(`${API_URL}/products`, 15_000)
+            .then((data) => {
+                if (!active) return
+                const list = Array.isArray(data) ? data : data.products || []
+                if (list.length > 0) setCatalog(list)
+            })
+            .catch(() => {})
+        return () => { active = false }
+    }, [])
+
+    const recommendation = pickRitual(focus, goal, catalog)
+    const bundleTotal = recommendation.reduce((sum, p) => sum + Math.round(Number(p.price || 0)), 0)
 
     const handleAddBundle = () => {
         recommendation.forEach((product) => addToCart(product, 1))
@@ -56,7 +79,7 @@ export function RitualQuizSection() {
             <div className="mx-auto max-w-[960px] px-4 sm:px-6 lg:px-10">
                 <div className="mb-10 text-center">
                     <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#8A6118]">
-                        30-Second Match
+                        Curated For You
                     </p>
                     <h2
                         className="mt-3 text-4xl sm:text-5xl font-medium"
@@ -65,7 +88,7 @@ export function RitualQuizSection() {
                         Find Your Vedika Ritual
                     </h2>
                     <p className="mt-3 text-sm text-[#5C4E42]">
-                        Three quick taps to discover the pairing best suited for your daily care.
+                        A bespoke Ayurvedic pairing, thoughtfully chosen for your skin and hair.
                     </p>
                 </div>
 
@@ -73,7 +96,7 @@ export function RitualQuizSection() {
                     {/* Minimal Progress Dots */}
                     {step < 3 && (
                         <div className="mb-8 flex items-center justify-between text-xs font-semibold uppercase tracking-[0.18em] text-[#8A6118]">
-                            <span>Question {step + 1} of 3</span>
+                            <span>Step {step + 1} of 3</span>
                             <div className="flex gap-1.5">
                                 {[0, 1, 2].map((idx) => (
                                     <span
@@ -241,43 +264,47 @@ export function RitualQuizSection() {
                                 </div>
 
                                 <div className="grid gap-4 sm:grid-cols-2">
-                                    {recommendation.map((prod) => (
-                                        <Link
-                                            key={prod.id}
-                                            to={`/product/${prod.id}`}
-                                            className="group flex items-center gap-4 rounded-2xl border border-[#E5D8C3] bg-[#FAF5EE]/60 p-3.5 transition-all hover:border-[#C69745] hover:bg-white"
-                                        >
-                                            <picture className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[#EFE5D5]">
-                                                <source srcSet={prod.image.replace(/\.(jpe?g|png)$/i, '.webp')} type="image/webp" />
-                                                <img
-                                                    src={prod.image}
-                                                    alt={prod.name}
-                                                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                                />
-                                            </picture>
-                                            <div className="min-w-0 flex-1">
-                                                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8A6118]">
-                                                    {prod.category} · {prod.volumeText}
-                                                </p>
-                                                <p className="mt-0.5 truncate text-sm font-semibold text-[#191614]">
-                                                    {prod.name}
-                                                </p>
-                                                <p className="mt-1 text-sm font-bold text-[#87322A]">
-                                                    ₹{prod.price}
-                                                </p>
-                                            </div>
-                                        </Link>
-                                    ))}
+                                    {recommendation.map((prod) => {
+                                        const prodId = prod._id || prod.id
+                                        const volume = (prod as Partial<VedikaStoryProduct>).volumeText
+                                        const imgSrc = prod.image || '/images/1000078467.jpg'
+                                        return (
+                                            <Link
+                                                key={String(prodId)}
+                                                to={`/product/${prodId}`}
+                                                className="group flex items-center gap-4 rounded-2xl border border-[#E5D8C3] bg-[#FAF5EE]/60 p-3.5 transition-all hover:border-[#C69745] hover:bg-white"
+                                            >
+                                                <picture className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[#EFE5D5]">
+                                                    <source srcSet={imgSrc.replace(/\.(jpe?g|png)$/i, '.webp')} type="image/webp" />
+                                                    <img
+                                                        src={imgSrc}
+                                                        alt={prod.name}
+                                                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                    />
+                                                </picture>
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8A6118]">
+                                                        {prod.category}{volume ? ` · ${volume}` : ''}
+                                                    </p>
+                                                    <p className="mt-0.5 truncate text-sm font-semibold text-[#191614]">
+                                                        {prod.name}
+                                                    </p>
+                                                    <p className="mt-1 text-sm font-bold text-[#87322A]">
+                                                        ₹{Math.round(Number(prod.price || 0)).toLocaleString('en-IN')}
+                                                    </p>
+                                                </div>
+                                            </Link>
+                                        )
+                                    })}
                                 </div>
 
                                 <div className="mt-7 flex flex-col items-center justify-between gap-4 border-t border-[#E5D8C3] pt-6 sm:flex-row">
                                     <div>
                                         <p className="text-xs uppercase tracking-[0.16em] text-[#5C4E42]">
-                                            Complete 2-Step Pairing
+                                            Complete 2-Step Ritual
                                         </p>
                                         <p className="text-2xl font-semibold text-[#191614]">
-                                            ₹{bundleTotal}{' '}
-                                            <span className="text-xs font-normal text-[#5C4E42]">· Free shipping eligible</span>
+                                            ₹{bundleTotal.toLocaleString('en-IN')}
                                         </p>
                                     </div>
                                     <div className="flex w-full sm:w-auto items-center gap-3">
