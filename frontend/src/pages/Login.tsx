@@ -1,15 +1,11 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { AlertCircle, Loader2, Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { API_URL } from '@/config/api';
 import TwoFactorAuth from '@/components/TwoFactorAuth';
-import {
-    CustomerAuthShell,
-    authUnderlineInput,
-    authPrimaryButton,
-} from '@/components/auth/CustomerAuthShell';
 
 export default function Login() {
     const [email, setEmail] = useState('');
@@ -33,7 +29,7 @@ export default function Login() {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
-                body: JSON.stringify({ email, password }),
+                body: JSON.stringify({ email: email.trim(), password }),
             });
 
             const data = await response.json();
@@ -53,7 +49,7 @@ export default function Login() {
             await syncCartWithServer();
             navigate('/');
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'An error occurred');
+            setError(err instanceof Error ? err.message : 'Unable to sign in. Please try again.');
         } finally {
             setLoading(false);
         }
@@ -90,108 +86,158 @@ export default function Login() {
                 />
             )}
 
-            <CustomerAuthShell
-                eyebrow="Welcome Back"
-                title="Sign In"
-                subtitle="Access your saved rituals, wishlist, and orders."
-                backTo="/"
-                backLabel="Store"
-                footer={
-                    <p className="text-xs text-[#6A5B4E] dark:text-white/55">
-                        New to Vedika?{' '}
-                        <Link
-                            to="/signup"
-                            className="font-semibold text-[#87322A] dark:text-[#E2BE74] hover:underline underline-offset-4"
-                        >
-                            Create an account
-                        </Link>
-                    </p>
-                }
+            <div
+                className="relative min-h-screen w-full overflow-x-clip text-[#3A1F0C]"
+                style={{
+                    background:
+                        'radial-gradient(circle at 18% 12%, #FAF1E6 0%, #F6E7D5 48%, #EEDAC2 100%)',
+                    fontFamily: "'Cormorant Garamond', Georgia, serif",
+                }}
             >
-                {error && (
-                    <div
-                        role="alert"
-                        className="mb-6 flex items-start gap-2.5 border-l-2 border-[#87322A] bg-[#87322A]/5 px-3.5 py-2.5 text-xs sm:text-sm text-[#6E251E] dark:text-[#F6D5D1]"
+                {/* Quiet Top Return Link */}
+                <div className="relative z-20 mx-auto flex max-w-[1260px] items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:px-8 sm:pt-6">
+                    <Link
+                        to="/"
+                        className="inline-flex items-center gap-1.5 text-sm font-semibold tracking-wide text-[#5A3418] transition-colors hover:text-[#2F4A1E]"
                     >
-                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#87322A]" />
-                        <span>{error}</span>
-                    </div>
-                )}
+                        <ArrowLeft className="h-4 w-4" />
+                        <span>Back to Store</span>
+                    </Link>
+                </div>
 
-                <form onSubmit={handleSubmit} className="space-y-6">
-                    <div>
-                        <label
-                            htmlFor="customer-email"
-                            className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7A6A5C] dark:text-white/60 mb-1"
+                {/* Main Split Showcase Layout */}
+                <div className="mx-auto flex min-h-[calc(100vh-56px)] max-w-[1260px] flex-col items-center justify-center gap-6 px-4 pb-10 pt-2 sm:px-8 lg:flex-row lg:gap-12 lg:py-8">
+                    {/* Left: Exact Vedika Collection Showcase Photo (never cropped) */}
+                    <motion.div
+                        initial={{ opacity: 0, y: 14 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                        className="w-full max-w-[440px] sm:max-w-[500px] lg:max-w-[560px] lg:flex-1"
+                    >
+                        <picture className="block w-full overflow-hidden rounded-[24px] sm:rounded-[30px] shadow-[0_22px_60px_rgba(90,50,20,0.14)] ring-1 ring-[#C6A27E]/25">
+                            <source srcSet="/images/vedika-login-showcase.webp" type="image/webp" />
+                            <img
+                                src="/images/vedika-login-showcase.jpg"
+                                alt="Vedika, Pure Care. Naturally. Saffron Face Pack, Hair Oil, Hair Cleanser, Kumkumadi Face Brightening Oil and Aloe Vera Saffron Gel"
+                                className="block h-auto w-full object-contain"
+                                loading="eager"
+                            />
+                        </picture>
+                    </motion.div>
+
+                    {/* Right: Warm Ivory Rounded Login Card */}
+                    <motion.div
+                        initial={{ opacity: 0, y: 18 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+                        className="flex w-full justify-center lg:max-w-[520px] lg:flex-1"
+                    >
+                        <form
+                            onSubmit={handleSubmit}
+                            className="flex w-full max-w-[500px] flex-col gap-4 rounded-[28px] bg-[#FCF5EF]/95 px-6 py-8 sm:px-10 sm:py-11 shadow-[0_18px_52px_rgba(90,50,20,0.14)] ring-1 ring-[#DECBB6]/70 backdrop-blur-sm"
                         >
-                            Email
-                        </label>
-                        <input
-                            id="customer-email"
-                            type="email"
-                            autoComplete="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            className={authUnderlineInput}
-                            placeholder="you@example.com"
-                            required
-                        />
-                    </div>
+                            {/* Heading */}
+                            <div className="mb-1 text-center">
+                                <h1 className="m-0 text-[38px] font-bold leading-[1.08] tracking-tight text-[#3A1F0C] sm:text-[46px]">
+                                    Welcome Back!
+                                </h1>
+                                <p className="mt-1.5 text-[19px] font-semibold text-[#66462E] sm:text-[22px]">
+                                    Login to your Vedika account
+                                </p>
+                            </div>
 
-                    <div>
-                        <div className="flex items-center justify-between mb-1">
-                            <label
-                                htmlFor="customer-password"
-                                className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7A6A5C] dark:text-white/60"
-                            >
-                                Password
-                            </label>
+                            {error && (
+                                <div
+                                    role="alert"
+                                    className="flex items-start gap-2.5 rounded-[14px] border border-[#87322A]/25 bg-[#87322A]/5 px-4 py-3 text-[15px] font-sans text-[#6B1F24]"
+                                >
+                                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#87322A]" />
+                                    <span>{error}</span>
+                                </div>
+                            )}
+
+                            {/* Email Input */}
+                            <input
+                                type="email"
+                                aria-label="Email address"
+                                placeholder="Email Address"
+                                autoComplete="email"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                required
+                                className="h-[54px] w-full rounded-[14px] border border-[#C3AC95] bg-[#FFFAF5] px-4 text-[16px] font-medium text-[#3A1F0C] placeholder:text-[#8F7A66] transition-all focus:border-[#704522] focus:outline-none focus:ring-2 focus:ring-[#704522]/15 font-sans sm:h-[56px] sm:px-[18px]"
+                            />
+
+                            {/* Password Input with integrated Show/Hide toggle */}
+                            <div className="relative flex items-center">
+                                <input
+                                    type={showPassword ? 'text' : 'password'}
+                                    aria-label="Password"
+                                    placeholder="Password"
+                                    autoComplete="current-password"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    required
+                                    className="h-[54px] w-full rounded-[14px] border border-[#C3AC95] bg-[#FFFAF5] pl-4 pr-16 text-[16px] font-medium text-[#3A1F0C] placeholder:text-[#8F7A66] transition-all focus:border-[#704522] focus:outline-none focus:ring-2 focus:ring-[#704522]/15 font-sans sm:h-[56px] sm:pl-[18px]"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                    className="absolute right-3.5 rounded-lg px-2 py-1 text-[16px] font-semibold text-[#5A3418] transition-colors hover:text-[#2F4A1E]"
+                                >
+                                    {showPassword ? 'Hide' : 'Show'}
+                                </button>
+                            </div>
+
+                            {/* Forgot Password */}
                             <Link
                                 to="/forgot-password"
-                                className="text-[11px] font-medium text-[#9A6E26] dark:text-[#E2BE74] hover:text-[#87322A] transition-colors"
+                                className="self-end -mt-1 text-[17px] font-semibold text-[#5A3418] transition-colors hover:text-[#2F4A1E]"
                             >
-                                Forgot?
+                                Forgot Password?
                             </Link>
-                        </div>
-                        <div className="relative">
-                            <input
-                                id="customer-password"
-                                type={showPassword ? 'text' : 'password'}
-                                autoComplete="current-password"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                className={`${authUnderlineInput} pr-10`}
-                                placeholder="Enter password"
-                                required
-                            />
+
+                            {/* Primary LOGIN Pill */}
+                            <button
+                                type="submit"
+                                disabled={loading}
+                                className="mt-1 inline-flex h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[#704522] text-[18px] font-bold tracking-[0.12em] text-white shadow-[0_10px_26px_rgba(112,69,34,0.28)] transition-all hover:bg-[#5A3418] active:scale-[0.985] disabled:opacity-65 sm:h-[56px]"
+                            >
+                                {loading ? (
+                                    <>
+                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                        <span>LOGGING IN...</span>
+                                    </>
+                                ) : (
+                                    'LOGIN'
+                                )}
+                            </button>
+
+                            {/* Delicate Divider */}
+                            <div className="flex items-center gap-3 py-0.5 text-[16px] text-[#7A614A]">
+                                <span className="h-px flex-1 bg-[#D8C4AE]" />
+                                <span>or</span>
+                                <span className="h-px flex-1 bg-[#D8C4AE]" />
+                            </div>
+
+                            {/* Secondary Create Account Outlined Pill */}
                             <button
                                 type="button"
-                                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                                onClick={() => setShowPassword(!showPassword)}
-                                className="absolute right-0 top-1/2 -translate-y-1/2 p-1.5 text-[#8C7B6B] hover:text-[#191614] dark:hover:text-white transition-colors"
+                                onClick={() => navigate('/signup')}
+                                className="h-[52px] w-full rounded-full border border-[#8A5A32] bg-transparent text-[18px] font-bold tracking-[0.04em] text-[#5A3418] transition-all hover:bg-[#704522]/6 hover:text-[#3A1F0C] active:scale-[0.985] sm:h-[56px]"
                             >
-                                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                Create Account
                             </button>
-                        </div>
-                    </div>
 
-                    <div className="pt-2">
-                        <button type="submit" disabled={loading} className={authPrimaryButton}>
-                            {loading ? (
-                                <>
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                    Signing in...
-                                </>
-                            ) : (
-                                <>
-                                    Sign In
-                                    <ArrowRight className="h-4 w-4" />
-                                </>
-                            )}
-                        </button>
-                    </div>
-                </form>
-            </CustomerAuthShell>
+                            {/* Brand Tagline */}
+                            <p className="mt-1 text-center text-[15px] font-semibold tracking-wide text-[#6A4C34] sm:text-[17px]">
+                                Natural Beauty &bull; Better Wellness &bull; A Happier You
+                            </p>
+                        </form>
+                    </motion.div>
+                </div>
+            </div>
         </>
     );
 }
