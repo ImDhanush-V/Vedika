@@ -138,7 +138,7 @@ export function CustomerAuthShell({
 }
 
 export const authUnderlineInput =
-    'w-full bg-transparent border-b border-[#D5C3A6] dark:border-white/20 px-0 py-3 text-base sm:text-sm text-[#191614] dark:text-[#FAF5EE] placeholder:text-[#A99988] rounded-none transition-all duration-300 hover:border-[#B69B73] focus:border-[#87322A] dark:focus:border-[#E2BE74] focus:outline-none';
+    'vedika-auth-input w-full bg-transparent border-b border-[#D5C3A6] dark:border-white/20 px-0 py-3 text-base sm:text-sm text-[#191614] dark:text-[#FAF5EE] placeholder:text-[#A99988] rounded-none transition-colors duration-300 hover:border-[#B69B73] focus:border-[#87322A] dark:focus:border-[#E2BE74] focus:outline-none';
 
 export const authPrimaryButton =
     'group w-full min-h-[52px] inline-flex items-center justify-center gap-2 rounded-full bg-[#87322A] hover:bg-[#72251F] text-sm font-medium tracking-[0.08em] text-[#FAF5EE] shadow-[0_12px_30px_rgba(135,50,42,0.22)] hover:shadow-[0_14px_34px_rgba(135,50,42,0.3)] transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C69745]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF5EE] disabled:opacity-55 disabled:hover:translate-y-0';

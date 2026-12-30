@@ -115,7 +115,7 @@ export function AdminAuthShell({
 }
 
 export const adminUnderlineInput =
-    'w-full bg-transparent border-b border-white/20 px-0 py-3 text-base sm:text-sm text-[#FAF5EE] placeholder:text-white/35 rounded-none transition-all duration-300 hover:border-white/35 focus:border-[#C69745] focus:outline-none';
+    'vedika-admin-input w-full bg-transparent border-b border-white/20 px-0 py-3 text-base sm:text-sm text-[#FAF5EE] placeholder:text-white/35 rounded-none transition-colors duration-300 hover:border-white/35 focus:border-[#C69745] focus:outline-none';
 
 export const adminPrimaryButton =
     'group w-full min-h-[52px] inline-flex items-center justify-center gap-2 rounded-full bg-[#C69745] hover:bg-[#D5A956] text-sm font-semibold tracking-[0.08em] text-[#14110F] shadow-[0_12px_32px_rgba(198,151,69,0.22)] hover:shadow-[0_16px_38px_rgba(198,151,69,0.32)] transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E2BE74] focus-visible:ring-offset-2 focus-visible:ring-offset-[#14110F] disabled:opacity-55 disabled:hover:translate-y-0';

@@ -162,6 +162,57 @@
   outline-offset: 2px;
 }
 
+/* Eliminate browser blue/white autofill patch on luxury underline inputs */
+input.vedika-auth-input:-webkit-autofill,
+input.vedika-auth-input:-webkit-autofill:hover,
+input.vedika-auth-input:-webkit-autofill:focus,
+input.vedika-auth-input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #FAF5EE inset !important;
+  box-shadow: 0 0 0 1000px #FAF5EE inset !important;
+  -webkit-text-fill-color: #191614 !important;
+  caret-color: #87322A;
+  transition: background-color 9999s ease-out 0s !important;
+  border-radius: 0 !important;
+}
+
+input.vedika-auth-input:autofill {
+  box-shadow: 0 0 0 1000px #FAF5EE inset !important;
+  -webkit-text-fill-color: #191614 !important;
+  caret-color: #87322A;
+  border-radius: 0 !important;
+}
+
+.dark input.vedika-auth-input:-webkit-autofill,
+.dark input.vedika-auth-input:-webkit-autofill:hover,
+.dark input.vedika-auth-input:-webkit-autofill:focus,
+.dark input.vedika-auth-input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #12100E inset !important;
+  box-shadow: 0 0 0 1000px #12100E inset !important;
+  -webkit-text-fill-color: #FAF5EE !important;
+  caret-color: #E2BE74;
+  transition: background-color 9999s ease-out 0s !important;
+  border-radius: 0 !important;
+}
+
+input.vedika-admin-input:-webkit-autofill,
+input.vedika-admin-input:-webkit-autofill:hover,
+input.vedika-admin-input:-webkit-autofill:focus,
+input.vedika-admin-input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #14110F inset !important;
+  box-shadow: 0 0 0 1000px #14110F inset !important;
+  -webkit-text-fill-color: #FAF5EE !important;
+  caret-color: #C69745;
+  transition: background-color 9999s ease-out 0s !important;
+  border-radius: 0 !important;
+}
+
+input.vedika-admin-input:autofill {
+  box-shadow: 0 0 0 1000px #14110F inset !important;
+  -webkit-text-fill-color: #FAF5EE !important;
+  caret-color: #C69745;
+  border-radius: 0 !important;
+}
+
 /* Tactile click feedback for interactive buttons */
 button:not(:disabled):active,
 .btn-tactile:not(:disabled):active {
