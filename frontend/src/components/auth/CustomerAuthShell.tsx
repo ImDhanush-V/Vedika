@@ -16,7 +16,7 @@ interface CustomerAuthShellProps {
     panelHeadline?: string;
     panelCaption?: string;
     showLeadShowcase?: boolean;
-    showFounderNote?: boolean;
+    founderWelcome?: boolean;
     belowFooter?: ReactNode;
     footer?: ReactNode;
     children: ReactNode;
@@ -33,7 +33,7 @@ export function CustomerAuthShell({
     panelHeadline = 'Pure care, naturally crafted.',
     panelCaption = 'Timeless Ayurvedic care for calm skin and luminous hair.',
     showLeadShowcase = true,
-    showFounderNote = false,
+    founderWelcome = false,
     belowFooter,
     footer,
     children,
@@ -51,7 +51,7 @@ export function CustomerAuthShell({
                 leadCaption={panelCaption}
                 leadImageSrc={imageSrc}
                 leadImageWebp={imageWebp}
-                showFounderNote={showFounderNote}
+                founderWelcome={founderWelcome}
             />
 
             {/* Right Open Ivory Form Canvas */}
@@ -67,6 +67,7 @@ export function CustomerAuthShell({
                     leadCaption={panelCaption}
                     leadImageSrc={imageSrc}
                     leadImageWebp={imageWebp}
+                    founderWelcome={founderWelcome}
                 />
 
                 {/* Desktop Top Bar */}

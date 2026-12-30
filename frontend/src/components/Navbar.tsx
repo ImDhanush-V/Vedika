@@ -114,13 +114,15 @@ export const Navbar = () => {
     return (
         <>
             {/* ── Main Top Navbar ── */}
-            {/* Always visibly frosted on mobile; gently frosts on scroll on desktop */}
+            {/* Solid opaque on mobile so OS dark mode / translucency never dims icons */}
             <nav
                 aria-label="Main navigation"
                 className={cn(
                     'fixed top-0 left-0 right-0 z-50 pt-[env(safe-area-inset-top)] transition-all duration-300',
-                    'bg-[#FAF5EE]/95 dark:bg-[#12100E]/95 backdrop-blur-md border-b border-[#C69745]/20 shadow-[0_2px_14px_rgba(25,22,20,0.05)]',
-                    !isScrolled && 'lg:bg-[#FAF5EE]/85 lg:dark:bg-[#12100E]/85 lg:border-[#C69745]/12 lg:shadow-none'
+                    'bg-[#FAF5EE] dark:bg-[#1C1815] border-b border-[#C69745]/30 shadow-[0_2px_14px_rgba(25,22,20,0.06)] dark:shadow-[0_2px_16px_rgba(0,0,0,0.4)]',
+                    isScrolled
+                        ? 'lg:bg-[#FAF5EE]/96 lg:dark:bg-[#1C1815]/96 lg:backdrop-blur-md'
+                        : 'lg:bg-[#FAF5EE]/90 lg:dark:bg-[#1C1815]/90 lg:border-[#C69745]/18 lg:shadow-none'
                 )}
             >
                 <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10">
@@ -162,11 +164,11 @@ export const Navbar = () => {
                             className="justify-self-center flex items-center justify-center"
                         >
                             <picture>
-                                <source srcSet="/images/logo.webp" type="image/webp" />
+                                <source srcSet="/images/vedika-logo-dark.webp" type="image/webp" />
                                 <img
-                                    src="/images/logo.jpg"
-                                    alt="Vedika"
-                                    className="h-11 w-11 rounded-full object-cover ring-1 ring-[#C69745]/45 shadow-sm hover:ring-[#C69745]/75 hover:scale-105 transition-all duration-300"
+                                    src="/images/vedika-logo-dark.jpg"
+                                    alt="Vedika Pure Ayurveda"
+                                    className="h-11 w-11 rounded-full object-cover ring-1 ring-[#C69745]/60 shadow-sm hover:ring-[#C69745] hover:scale-105 transition-all duration-300"
                                 />
                             </picture>
                         </button>
@@ -268,11 +270,11 @@ export const Navbar = () => {
                             className="justify-self-center inline-flex items-center gap-1.5 whitespace-nowrap"
                         >
                             <picture className="shrink-0">
-                                <source srcSet="/images/logo.webp" type="image/webp" />
+                                <source srcSet="/images/vedika-logo-dark.webp" type="image/webp" />
                                 <img
-                                    src="/images/logo.jpg"
+                                    src="/images/vedika-logo-dark.jpg"
                                     alt="Vedika"
-                                    className="h-8 w-8 rounded-full object-cover ring-1 ring-[#C69745]/60 shadow-sm"
+                                    className="h-8 w-8 rounded-full object-cover ring-1 ring-[#C69745]/65 shadow-sm"
                                 />
                             </picture>
                             <span
@@ -311,21 +313,22 @@ export const Navbar = () => {
                 </div>
             </nav>
 
-            {/* ══════════════ MOBILE STICKY BOTTOM TAB DOCK (THUMB-FIRST) ══════════════ */}
+            {/* ══════════════ MOBILE STICKY BOTTOM TAB DOCK (SOLID, HIGH-CONTRAST IN LIGHT & DARK) ══════════════ */}
             {!hideBottomBar && (
                 <nav
                     aria-label="Quick mobile navigation"
-                    className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FAF5EE]/96 dark:bg-[#12100E]/96 backdrop-blur-xl border-t border-[#C69745]/22 shadow-[0_-6px_24px_rgba(25,22,20,0.06)] pb-[env(safe-area-inset-bottom)]"
+                    className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FAF5EE] dark:bg-[#1C1815] border-t border-[#C69745]/45 shadow-[0_-4px_20px_rgba(25,22,20,0.12)] dark:shadow-[0_-4px_22px_rgba(0,0,0,0.55)] pb-[env(safe-area-inset-bottom)]"
                 >
-                    <div className="grid grid-cols-5 h-[58px]">
+                    <div className="grid grid-cols-5 h-[60px]">
                         <Link
                             to="/"
                             onClick={() => isHome && window.scrollTo({ top: 0, behavior: 'smooth' })}
                             className={cn(
-                                'flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium tracking-[0.06em] transition-colors active:scale-95',
-                                isHome ? 'text-[#87322A] dark:text-[#E2BE74]' : 'text-[#6A5B4E] dark:text-[#FAF5EE]/60'
+                                'relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold tracking-[0.06em] transition-colors active:scale-95',
+                                isHome ? 'text-[#87322A] dark:text-[#E2BE74]' : 'text-[#4A3C31] dark:text-[#EFE3CF]'
                             )}
                         >
+                            {isHome && <span className="absolute top-0 h-[2px] w-7 rounded-full bg-[#87322A] dark:bg-[#E2BE74]" />}
                             <Home className={cn('h-[19px] w-[19px]', isHome && 'stroke-[2.2]')} />
                             <span>Home</span>
                         </Link>
@@ -333,10 +336,11 @@ export const Navbar = () => {
                         <Link
                             to="/collections"
                             className={cn(
-                                'flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium tracking-[0.06em] transition-colors active:scale-95',
-                                isShop ? 'text-[#87322A] dark:text-[#E2BE74]' : 'text-[#6A5B4E] dark:text-[#FAF5EE]/60'
+                                'relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold tracking-[0.06em] transition-colors active:scale-95',
+                                isShop ? 'text-[#87322A] dark:text-[#E2BE74]' : 'text-[#4A3C31] dark:text-[#EFE3CF]'
                             )}
                         >
+                            {isShop && <span className="absolute top-0 h-[2px] w-7 rounded-full bg-[#87322A] dark:bg-[#E2BE74]" />}
                             <LayoutGrid className={cn('h-[19px] w-[19px]', isShop && 'stroke-[2.2]')} />
                             <span>Shop</span>
                         </Link>
@@ -344,7 +348,7 @@ export const Navbar = () => {
                         <a
                             href="/#rituals"
                             onClick={handleMobileRitualsClick}
-                            className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium tracking-[0.06em] text-[#6A5B4E] dark:text-[#FAF5EE]/60 hover:text-[#87322A] transition-colors active:scale-95"
+                            className="relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold tracking-[0.06em] text-[#4A3C31] dark:text-[#EFE3CF] hover:text-[#87322A] dark:hover:text-[#E2BE74] transition-colors active:scale-95"
                         >
                             <Sparkles className="h-[19px] w-[19px]" />
                             <span>Rituals</span>
@@ -352,7 +356,7 @@ export const Navbar = () => {
 
                         <Link
                             to="/cart"
-                            className="relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium tracking-[0.06em] text-[#6A5B4E] dark:text-[#FAF5EE]/60 hover:text-[#87322A] transition-colors active:scale-95"
+                            className="relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold tracking-[0.06em] text-[#4A3C31] dark:text-[#EFE3CF] hover:text-[#87322A] dark:hover:text-[#E2BE74] transition-colors active:scale-95"
                         >
                             <span className="relative">
                                 <ShoppingBag className="h-[19px] w-[19px]" />
@@ -368,10 +372,11 @@ export const Navbar = () => {
                         <Link
                             to={isAuthenticated ? '/profile' : '/login'}
                             className={cn(
-                                'flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium tracking-[0.06em] transition-colors active:scale-95',
-                                isAccount ? 'text-[#87322A] dark:text-[#E2BE74]' : 'text-[#6A5B4E] dark:text-[#FAF5EE]/60'
+                                'relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold tracking-[0.06em] transition-colors active:scale-95',
+                                isAccount ? 'text-[#87322A] dark:text-[#E2BE74]' : 'text-[#4A3C31] dark:text-[#EFE3CF]'
                             )}
                         >
+                            {isAccount && <span className="absolute top-0 h-[2px] w-7 rounded-full bg-[#87322A] dark:bg-[#E2BE74]" />}
                             <User className={cn('h-[19px] w-[19px]', isAccount && 'stroke-[2.2]')} />
                             <span>{isAuthenticated ? 'Account' : 'Login'}</span>
                         </Link>
@@ -405,11 +410,11 @@ export const Navbar = () => {
                         className="flex items-center gap-2.5"
                     >
                         <picture>
-                            <source srcSet="/images/logo.webp" type="image/webp" />
+                            <source srcSet="/images/vedika-logo-dark.webp" type="image/webp" />
                             <img
-                                src="/images/logo.jpg"
+                                src="/images/vedika-logo-dark.jpg"
                                 alt="Vedika"
-                                className="h-8 w-8 rounded-full object-cover ring-1 ring-[#C69745]/45"
+                                className="h-8 w-8 rounded-full object-cover ring-1 ring-[#C69745]/60"
                             />
                         </picture>
                         <span

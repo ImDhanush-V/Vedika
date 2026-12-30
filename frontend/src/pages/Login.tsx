@@ -101,8 +101,8 @@ export default function Login() {
                 imageAlt="Vedika, Pure Care. Naturally. Full Collection"
                 panelHeadline="Pure care, naturally crafted."
                 panelCaption="Natural Beauty • Better Wellness • A Happier You"
-                showLeadShowcase={true}
-                showFounderNote={true}
+                showLeadShowcase={false}
+                founderWelcome={true}
                 footer={
                     <div className="space-y-5">
                         <div className="flex items-center gap-3.5">
@@ -129,34 +129,6 @@ export default function Login() {
                             </Link>
                         </div>
                     </div>
-                }
-                belowFooter={
-                    /* Refined Founder's Glow Note on Mobile (Desktop version lives in carousel) */
-                    <Link
-                        to="/#philosophy"
-                        className="group flex lg:hidden items-center gap-3.5 border-t border-[#E5D7C2] dark:border-white/10 pt-5 transition-opacity hover:opacity-90 active:scale-[0.99]"
-                    >
-                        <picture className="shrink-0">
-                            <source srcSet="/images/vedika-founder-glow.webp" type="image/webp" />
-                            <img
-                                src="/images/vedika-founder-glow.jpg"
-                                alt="Dr. Bhanupriya, Founder of Vedika"
-                                className="h-12 w-12 rounded-full object-cover ring-1 ring-[#C69745]/75 shadow-[0_6px_16px_rgba(25,22,20,0.12)]"
-                            />
-                        </picture>
-                        <div className="min-w-0 flex-1">
-                            <p
-                                className="text-[15px] italic leading-snug text-[#191614] dark:text-[#FAF5EE]"
-                                style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
-                            >
-                                &ldquo;Real Ayurveda for calm, naturally luminous skin.&rdquo;
-                            </p>
-                            <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-[#9A6E26] dark:text-[#E2BE74]">
-                                Dr. Bhanupriya • Founder
-                            </p>
-                        </div>
-                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#9A6E26] transition-transform duration-300 group-hover:translate-x-0.5" />
-                    </Link>
                 }
             >
                 {error && (

@@ -26,7 +26,7 @@ import { fetchWithCache } from '@/lib/cache'
 import { vedikaProducts, type VedikaStoryProduct } from '@/data/products'
 import type { Product } from '@/types/product'
 
-const SLIDE_MS = 4200
+const SLIDE_MS = 2800
 
 const HERO_ORDER: VedikaStoryProduct['theme'][] = [
     'kumkumadi',

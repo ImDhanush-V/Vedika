@@ -120,7 +120,7 @@ const PublicLayout = memo(function PublicLayout() {
           </motion.div>
         </ErrorBoundary>
       </main>
-      <div className={hasBottomNav ? 'pb-[calc(58px+env(safe-area-inset-bottom))] lg:pb-0' : ''}>
+      <div className={hasBottomNav ? 'pb-[calc(60px+env(safe-area-inset-bottom))] lg:pb-0' : ''}>
         <Footer />
       </div>
     </div>

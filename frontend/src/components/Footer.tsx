@@ -99,7 +99,15 @@ export const Footer = () => {
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-10 lg:gap-16">
                     {/* Brand */}
                     <div className="col-span-2">
-                        <Link to="/" className="inline-block mb-3">
+                        <Link to="/" className="inline-flex items-center gap-3.5 mb-4 group">
+                            <picture>
+                                <source srcSet="/images/vedika-logo-dark.webp" type="image/webp" />
+                                <img
+                                    src="/images/vedika-logo-dark.jpg"
+                                    alt="Vedika Pure Ayurveda"
+                                    className="h-12 w-12 rounded-full object-cover ring-1 ring-[#C69745]/55 transition-transform duration-500 group-hover:scale-105"
+                                />
+                            </picture>
                             <span className="font-serif text-3xl tracking-[0.2em] font-medium text-[#FAF5EE]">
                                 VEDIKA
                             </span>

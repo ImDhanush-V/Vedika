@@ -135,7 +135,7 @@ export const PhilosophySection: React.FC = () => {
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
         const id = window.setInterval(() => {
             setActivePortrait((prev) => (prev + 1) % founderPortraits.length)
-        }, 6000)
+        }, 3800)
         return () => window.clearInterval(id)
     }, [portraitPaused])
 
