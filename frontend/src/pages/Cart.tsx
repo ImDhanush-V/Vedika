@@ -28,6 +28,9 @@ const convertGoogleDriveLink = (url: string, size = 'w800'): string => {
 
 const fmtPrice = (value: number) => `₹${Math.round(Number(value || 0)).toLocaleString('en-IN')}`
 
+// Strip redundant brand prefix inside compact upsell chips so names never truncate to "Vedika..."
+const shortProductName = (name = '') => name.replace(/^vedika\s+/i, '').trim() || name
+
 const REWARD_TIERS = [
     { amount: 499, code: 'VEDIKA10', label: '10% off' },
     { amount: 799, code: 'WELCOME100', label: '₹100 off' },
@@ -170,41 +173,45 @@ export const Cart = () => {
     }
 
     return (
-        <div className="min-h-screen pt-[74px] sm:pt-24 pb-36 lg:pb-20 bg-[#FAF5EE] dark:bg-[#12100E] text-[#191614] dark:text-[#FAF5EE]">
+        <div className="min-h-screen pt-[74px] sm:pt-24 pb-40 lg:pb-20 bg-[#FAF5EE] dark:bg-[#12100E] text-[#191614] dark:text-[#FAF5EE]">
             <div className="max-w-5xl mx-auto px-5 sm:px-8">
 
                 {/* Compact Editorial Header */}
-                <div className="flex items-baseline justify-between pb-4 sm:pb-6 border-b border-[#E3D5BE] dark:border-white/10">
+                <div className="flex items-baseline justify-between gap-3 pb-4 sm:pb-6 border-b border-[#E3D5BE] dark:border-white/10">
                     <h1
-                        className="text-[34px] sm:text-5xl font-medium tracking-tight text-[#191614] dark:text-white leading-none"
+                        className="text-[32px] sm:text-5xl font-medium tracking-tight text-[#191614] dark:text-white leading-none whitespace-nowrap"
                         style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
                     >
                         Your Bag{' '}
-                        <span className="text-lg sm:text-2xl font-normal text-[#8C7B6B] align-super">
+                        <span className="text-base sm:text-2xl font-normal text-[#8C7B6B] align-super">
                             ({totalItems})
                         </span>
                     </h1>
                     <Link
                         to="/collections"
-                        className="text-xs font-medium tracking-[0.12em] uppercase text-[#6A5B4E] dark:text-white/60 hover:text-[#87322A] dark:hover:text-[#E2BE74] transition-colors"
+                        className="shrink-0 text-[11px] font-medium tracking-[0.12em] uppercase text-[#6A5B4E] dark:text-white/60 hover:text-[#87322A] dark:hover:text-[#E2BE74] transition-colors whitespace-nowrap"
                     >
-                        Continue Shopping
+                        <span className="sm:hidden">Shop More</span>
+                        <span className="hidden sm:inline">Continue Shopping</span>
                     </Link>
                 </div>
 
                 {/* Whisper-Slim Gold Reward Strip */}
                 <div className="py-4 border-b border-[#E3D5BE]/70 dark:border-white/10">
-                    <div className="flex items-center justify-between gap-3 mb-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                         <p className="text-xs sm:text-[13px] text-[#4A3E35] dark:text-white/80 leading-snug">
                             {nextTier ? (
                                 <>
-                                    Add <span className="font-semibold text-[#87322A] dark:text-[#E2BE74]">{fmtPrice(nextTier.amount - totalPrice)}</span> more to unlock{' '}
+                                    Add <span className="font-semibold text-[#87322A] dark:text-[#E2BE74]">{fmtPrice(nextTier.amount - totalPrice)}</span> for{' '}
                                     <span className="font-semibold text-[#191614] dark:text-white">{nextTier.label}</span>
+                                    {unlockedTier ? (
+                                        <span className="text-[#7A6A5C] dark:text-white/55"> · {unlockedTier.label} unlocked</span>
+                                    ) : null}
                                 </>
                             ) : (
                                 <span className="inline-flex items-center gap-1.5 text-emerald-800 dark:text-emerald-400 font-medium">
                                     <Sparkles className="h-3.5 w-3.5" />
-                                    You unlocked <strong>{unlockedTier?.label}</strong> on this order
+                                    Best reward unlocked: <strong>{unlockedTier?.label}</strong>
                                 </span>
                             )}
                         </p>
@@ -370,14 +377,14 @@ export const Cart = () => {
                                     </span>
                                 </div>
 
-                                <div className="-mx-5 px-5 sm:mx-0 sm:px-0 flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory sm:grid sm:grid-cols-2 sm:overflow-visible scrollbar-hide">
+                                <div className="-mx-5 px-5 sm:mx-0 sm:px-0 flex gap-3 overflow-x-auto pb-4 snap-x snap-mandatory sm:grid sm:grid-cols-2 sm:overflow-visible scrollbar-hide">
                                     {upsellProducts.map((product) => {
                                         const key = String(product._id || product.id || product.name)
                                         const justAdded = Boolean(addedUpsell[key])
                                         return (
                                             <div
                                                 key={key}
-                                                className="snap-start shrink-0 w-[250px] sm:w-auto flex items-center gap-3 py-2.5 px-2.5 rounded-2xl border border-[#E3D5BE] dark:border-white/10 bg-[#FFFCF8]/80 dark:bg-white/[0.03]"
+                                                className="snap-start shrink-0 w-[276px] sm:w-auto flex items-center gap-3 py-2.5 px-2.5 rounded-2xl border border-[#E3D5BE] dark:border-white/10 bg-[#FFFCF8]/85 dark:bg-white/[0.03]"
                                             >
                                                 <img
                                                     src={convertGoogleDriveLink(product.image)}
@@ -390,8 +397,8 @@ export const Cart = () => {
                                                     onClick={() => navigate(`/product/${product._id || product.id}`)}
                                                     className="min-w-0 flex-1 cursor-pointer"
                                                 >
-                                                    <p className="text-[13px] font-medium text-[#191614] dark:text-white line-clamp-1">
-                                                        {product.name}
+                                                    <p className="text-[13px] font-medium text-[#191614] dark:text-white leading-snug line-clamp-2">
+                                                        {shortProductName(product.name)}
                                                     </p>
                                                     <p className="text-xs text-[#6A5B4E] dark:text-white/60 mt-0.5 tabular-nums">
                                                         {fmtPrice(product.price)}

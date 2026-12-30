@@ -21,9 +21,10 @@ export const Navbar = () => {
     const setIsMobileMenuOpen = (open: boolean) => setMobileMenuPath(open ? location.pathname : null)
     const setShowUserMenu = (open: boolean) => setUserMenuPath(open ? location.pathname : null)
 
-    // Scroll detection
+    // Scroll detection — kick in backdrop quickly so text never bleeds behind logo
     useEffect(() => {
-        const handleScroll = () => setIsScrolled(window.scrollY > 40)
+        const handleScroll = () => setIsScrolled(window.scrollY > 12)
+        handleScroll()
         window.addEventListener('scroll', handleScroll, { passive: true })
         return () => window.removeEventListener('scroll', handleScroll)
     }, [])
@@ -100,7 +101,7 @@ export const Navbar = () => {
                 className={cn(
                     'fixed top-0 left-0 right-0 z-50 pt-[env(safe-area-inset-top)] transition-all duration-500',
                     isScrolled
-                        ? 'bg-[#FAF5EE]/80 dark:bg-[#12100E]/80 backdrop-blur-md border-b border-[#C69745]/20 shadow-sm'
+                        ? 'bg-[#FAF5EE]/96 dark:bg-[#12100E]/96 backdrop-blur-md border-b border-[#C69745]/20 shadow-sm'
                         : 'bg-transparent border-b border-transparent'
                 )}
             >
