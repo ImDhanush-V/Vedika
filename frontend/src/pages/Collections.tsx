@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { SlidersHorizontal, Search, X, Eye, ChevronDown, Bell, Heart, ShoppingBag, Check, Sparkles } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { SlidersHorizontal, Search, X, Eye, ChevronDown, Heart, ShoppingBag, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -190,88 +190,86 @@ export default function Collections() {
     const hasMore = visibleCount < filteredProducts.length;
 
     return (
-        <div className="min-h-screen pt-24 sm:pt-28 pb-16 bg-[#FAF5EE] dark:bg-[#12100E] text-[#191614] dark:text-[#FAF5EE] transition-colors duration-300">
-            <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
-                {/* Breadcrumb */}
-                <div className="flex items-center gap-2 text-sm text-[#191614]/60 dark:text-white/60 mb-6 font-['Plus_Jakarta_Sans']">
-                    <Link to="/" className="hover:text-[#87322A] dark:hover:text-amber-400 transition-colors">Home</Link>
-                    <span>/</span>
-                    <span className="text-[#191614] dark:text-white font-medium">Shop</span>
-                </div>
-
-                {/* Header */}
-                <div className="mb-8">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase bg-[#87322A]/10 text-[#87322A] dark:bg-amber-900/30 dark:text-amber-300 mb-3 font-['Plus_Jakarta_Sans']">
-                        <Sparkles className="w-3.5 h-3.5" />
-                        Vedika Collection
-                    </div>
-                    <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold font-['Cormorant_Garamond'] text-[#191614] dark:text-white mb-2">
-                        {searchQuery ? 'Search Results' : selectedCategory === 'All' ? 'Shop All' : selectedCategory}
-                    </h1>
-                    <p className="text-[#191614]/70 dark:text-white/70 font-['Plus_Jakarta_Sans'] text-sm sm:text-base">
-                        {searchQuery
-                            ? `${filteredProducts.length} results for "${searchQuery}"`
-                            : `Handcrafted with cold-pressed oils, sacred Vedic botanicals & zero synthetic additives.`}
-                    </p>
-                </div>
-
-                {/* Category Tabs */}
-                <div className="flex gap-2 overflow-x-auto pb-4 mb-6 scrollbar-hide font-['Plus_Jakarta_Sans']">
-                    {categories.map((category) => (
-                        <button
-                            key={category}
-                            onClick={() => setSelectedCategory(category)}
-                            className={`flex-shrink-0 px-5 py-2.5 rounded-full text-sm font-medium transition-all duration-200 ${selectedCategory === category
-                                ? 'bg-[#87322A] text-white shadow-md'
-                                : 'bg-[#FAF5EE] dark:bg-[#1E1B18] text-[#191614]/70 dark:text-white/70 hover:bg-[#F3EAD9] dark:hover:bg-gray-800 border border-[#E8DCC8] dark:border-gray-800'
-                                }`}
+        <div className="min-h-screen pt-[74px] sm:pt-24 pb-20 bg-[#FAF5EE] dark:bg-[#12100E] text-[#191614] dark:text-[#FAF5EE] transition-colors duration-300">
+            <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10">
+                {/* Serene Editorial Header */}
+                <div className="pb-5 sm:pb-7 border-b border-[#E3D5BE] dark:border-white/10 mb-5 sm:mb-7 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                    <div>
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#9A6E26] dark:text-[#E2BE74] mb-1.5">
+                            Vedika Collection
+                        </p>
+                        <h1
+                            className="text-4xl sm:text-5xl font-medium tracking-tight text-[#191614] dark:text-white leading-none"
+                            style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
                         >
-                            {category}
-                        </button>
-                    ))}
+                            {searchQuery ? 'Search Results' : selectedCategory === 'All' ? 'Shop All' : selectedCategory}
+                        </h1>
+                        <p className="mt-2 text-xs sm:text-sm text-[#6A5B4E] dark:text-white/60">
+                            {searchQuery
+                                ? `${filteredProducts.length} ${filteredProducts.length === 1 ? 'result' : 'results'} for "${searchQuery}"`
+                                : 'Small-batch cold-pressed botanicals for skin and hair.'}
+                        </p>
+                    </div>
+
+                    {/* Minimal Underline Category Tabs */}
+                    <div className="flex gap-6 overflow-x-auto scrollbar-hide -mb-px">
+                        {categories.map((category) => (
+                            <button
+                                key={category}
+                                type="button"
+                                onClick={() => setSelectedCategory(category)}
+                                className={`flex-shrink-0 pb-2 text-xs sm:text-[13px] tracking-[0.12em] uppercase transition-all border-b-2 ${selectedCategory === category
+                                    ? 'border-[#87322A] text-[#191614] dark:text-white dark:border-[#E2BE74] font-semibold'
+                                    : 'border-transparent text-[#7A6A5C] dark:text-white/55 hover:text-[#191614] dark:hover:text-white'
+                                    }`}
+                            >
+                                {category}
+                            </button>
+                        ))}
+                    </div>
                 </div>
 
-                {/* Search & Filter Bar */}
-                <div className="flex flex-col sm:flex-row gap-4 mb-8 font-['Plus_Jakarta_Sans']">
-                    {/* Search */}
+                {/* Whisper-Clean Search & Sort Bar */}
+                <div className="flex flex-col sm:flex-row gap-3 mb-7 sm:mb-9">
                     <div className="flex-1 relative">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#191614]/40 dark:text-white/40" />
+                        <Search className="absolute left-0 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8C7B6B]" />
                         <input
                             type="text"
                             value={searchQuery}
                             onChange={(e) => handleSearchChange(e.target.value)}
-                            placeholder="Search Vedic oils, cleansers, saffron pack..."
-                            className="w-full pl-12 pr-10 py-3 bg-white dark:bg-[#1A1715] border border-[#E8DCC8] dark:border-gray-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#87322A] focus:border-[#87322A] dark:text-white text-base sm:text-sm"
+                            placeholder="Search oils, cleansers, saffron pack..."
+                            className="w-full pl-7 pr-8 py-2.5 bg-transparent border-b border-[#D8C7AC] dark:border-white/15 focus:outline-none focus:border-[#87322A] dark:focus:border-[#E2BE74] dark:text-white text-base sm:text-sm placeholder:text-[#9C8C7C] rounded-none"
                         />
                         {searchQuery && (
                             <button
+                                type="button"
                                 onClick={clearSearch}
-                                className="absolute right-4 top-1/2 -translate-y-1/2 text-[#191614]/40 dark:text-white/40 hover:text-[#87322A]"
+                                aria-label="Clear search"
+                                className="absolute right-1 top-1/2 -translate-y-1/2 text-[#8C7B6B] hover:text-[#87322A]"
                             >
-                                <X className="h-5 w-5" />
+                                <X className="h-4 w-4" />
                             </button>
                         )}
                     </div>
 
-                    {/* Sort & Filter */}
                     <div className="flex gap-3 w-full sm:w-auto">
                         <div className="relative flex-1 sm:flex-none">
                             <select
                                 value={sortBy}
                                 onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                                className="w-full sm:w-auto appearance-none bg-white dark:bg-[#1A1715] border border-[#E8DCC8] dark:border-gray-800 rounded-xl px-4 py-3 pr-10 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#87322A] cursor-pointer text-[#191614] dark:text-white"
+                                className="w-full sm:w-auto appearance-none bg-transparent border-b border-[#D8C7AC] dark:border-white/15 px-1 py-2.5 pr-7 text-base sm:text-sm focus:outline-none focus:border-[#87322A] cursor-pointer text-[#191614] dark:text-white rounded-none"
                             >
-                                <option value="relevant">Most Relevant</option>
+                                <option value="relevant">Featured</option>
                                 <option value="price-low">Price: Low to High</option>
                                 <option value="price-high">Price: High to Low</option>
                             </select>
-                            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#191614]/40 dark:text-white/40 pointer-events-none" />
+                            <ChevronDown className="absolute right-1 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8C7B6B] pointer-events-none" />
                         </div>
 
                         <Button
-                            variant="outline"
+                            variant="ghost"
                             onClick={() => setShowFilters(!showFilters)}
-                            className="border-[#E8DCC8] dark:border-gray-800 hover:bg-[#F3EAD9] dark:hover:bg-gray-800 lg:hidden"
+                            className="hidden"
                         >
                             <SlidersHorizontal className="h-4 w-4 mr-2" />
                             Filters
@@ -309,7 +307,7 @@ export default function Collections() {
                     />
                 ) : (
                     <>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3.5 gap-y-8 sm:gap-x-6 sm:gap-y-10">
                         {paginatedProducts.map((product) => {
                             const productStock = getProductStock(product);
                             const isOutOfStock = productStock === 0;
@@ -321,64 +319,46 @@ export default function Collections() {
                             return (
                                 <div
                                     key={product._id || product.id}
-                                    className={`cv-auto group bg-white dark:bg-[#1A1715] rounded-2xl border overflow-hidden flex flex-col justify-between transition-all duration-300 ${isOutOfStock
-                                        ? 'border-gray-200 dark:border-gray-800 opacity-80'
-                                        : 'border-[#EBE2D3] dark:border-gray-800/80 hover:border-[#C69745]/60 dark:hover:border-[#C69745]/50 hover:shadow-xl'
-                                        }`}
+                                    className={`cv-auto group flex flex-col justify-between ${isOutOfStock ? 'opacity-75' : ''}`}
                                 >
-                                    {/* Top Area: Image & Badges */}
+                                    {/* Frameless Editorial Image */}
                                     <div>
                                         <div
-                                            className="relative aspect-square bg-[#F5ECE0] dark:bg-gray-800 overflow-hidden cursor-pointer"
+                                            className="relative aspect-[4/5] rounded-2xl bg-[#EFE4D4] dark:bg-white/5 overflow-hidden cursor-pointer"
                                             onClick={() => navigate(`/product/${product._id || product.id}`)}
                                         >
-                                            {/* Wishlist Button */}
                                             <button
+                                                type="button"
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     if (productId) {
-                                                        if (inWishlist) {
-                                                            removeFromWishlist(productId);
-                                                        } else {
-                                                            addToWishlist(product);
-                                                        }
+                                                        if (inWishlist) removeFromWishlist(productId);
+                                                        else addToWishlist(product);
                                                     }
                                                 }}
-                                                className={`absolute top-2 right-2 sm:top-3 sm:right-3 z-10 h-9 w-9 flex items-center justify-center rounded-full shadow-md transition-all ${inWishlist
+                                                className={`absolute top-2.5 right-2.5 z-10 h-8 w-8 flex items-center justify-center rounded-full backdrop-blur-sm transition-all ${inWishlist
                                                     ? 'bg-[#87322A] text-white'
-                                                    : 'bg-white/95 dark:bg-gray-800/95 text-gray-600 dark:text-gray-300 hover:bg-red-50 hover:text-[#87322A]'
+                                                    : 'bg-[#FFFCF8]/80 dark:bg-black/45 text-[#4A3E35] dark:text-white hover:bg-[#FFFCF8]'
                                                     }`}
                                                 aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
                                             >
-                                                <Heart className={`h-4 w-4 ${inWishlist ? 'fill-white' : ''}`} />
+                                                <Heart className={`h-3.5 w-3.5 ${inWishlist ? 'fill-white' : 'stroke-[1.75]'}`} />
                                             </button>
 
-                                            {isOutOfStock ? (
-                                                <span className="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 px-2 py-0.5 sm:px-2.5 sm:py-1 text-[9px] sm:text-xs font-semibold bg-gray-600 text-white rounded-md">
-                                                    Out of Stock
-                                                </span>
-                                            ) : (
-                                                <span className="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 px-2 py-0.5 sm:px-2.5 sm:py-1 text-[9px] sm:text-xs font-semibold tracking-wide uppercase bg-[#87322A] text-white rounded-md shadow-sm">
-                                                    Ayurvedic
+                                            {isOutOfStock && (
+                                                <span className="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider bg-[#191614]/80 text-white rounded-full">
+                                                    Sold Out
                                                 </span>
                                             )}
 
-                                            {/* Quick Action Overlay (desktop hover only — never blocks phone taps) */}
-                                            <div className={`hidden sm:flex absolute inset-0 ${isOutOfStock ? 'bg-black/40' : 'bg-black/25'} opacity-0 group-hover:opacity-100 transition-opacity duration-300 items-center justify-center p-3 gap-2`}>
-                                                {isOutOfStock ? (
-                                                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-800/90 rounded-full text-xs font-medium text-white shadow-lg">
-                                                        <Bell className="h-3.5 w-3.5" />
-                                                        Sold Out
-                                                    </span>
-                                                ) : (
-                                                    <span className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white/95 rounded-full text-xs font-medium text-[#191614] shadow-lg transform translate-y-2 group-hover:translate-y-0 transition-transform duration-300 hover:bg-white">
-                                                        <Eye className="h-3.5 w-3.5 text-[#87322A]" />
-                                                        View Product
-                                                    </span>
-                                                )}
+                                            {/* Desktop-only quiet hover pill */}
+                                            <div className="hidden sm:flex absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 items-end justify-center pb-4">
+                                                <span className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-[#FFFCF8]/95 rounded-full text-[11px] font-medium tracking-wider uppercase text-[#191614] shadow-sm">
+                                                    <Eye className="h-3.5 w-3.5 text-[#87322A]" />
+                                                    Quick View
+                                                </span>
                                             </div>
 
-                                            {/* LazyImage: renders shimmer, only loads when entering viewport */}
                                             <LazyImage
                                                 src={convertGoogleDriveLink(product.image)}
                                                 alt={product.name}
@@ -386,63 +366,59 @@ export default function Collections() {
                                             />
                                         </div>
 
-                                        {/* Product Info */}
+                                        {/* Quiet Editorial Details */}
                                         <div
-                                            className="p-3 sm:p-4 cursor-pointer"
+                                            className="pt-3 cursor-pointer"
                                             onClick={() => navigate(`/product/${product._id || product.id}`)}
                                         >
-                                            <div className="flex items-center justify-between mb-1">
-                                                <span className="text-[11px] font-semibold tracking-wider uppercase text-[#87322A] dark:text-[#D4AF37]">
-                                                    {product.category}
-                                                </span>
-                                                {product.rating && (
-                                                    <span className="text-[11px] font-medium text-[#191614]/60 dark:text-white/60">
-                                                        ★ {product.rating}
-                                                    </span>
-                                                )}
-                                            </div>
+                                            <p className="text-[10px] font-medium tracking-[0.18em] uppercase text-[#9A6E26] dark:text-[#E2BE74] mb-1">
+                                                {product.category}
+                                            </p>
 
-                                            <h3 className="text-sm font-semibold font-['Plus_Jakarta_Sans'] line-clamp-2 mb-2 min-h-[2.5rem] text-[#191614] dark:text-white group-hover:text-[#87322A] dark:group-hover:text-amber-400 transition-colors">
+                                            <h3
+                                                className="text-[16px] sm:text-lg font-medium leading-snug line-clamp-2 min-h-[2.6rem] text-[#191614] dark:text-white group-hover:text-[#87322A] dark:group-hover:text-[#E2BE74] transition-colors"
+                                                style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+                                            >
                                                 {product.name}
                                             </h3>
 
-                                            <div className="flex items-baseline gap-2 mb-1">
-                                                <span className="text-lg font-bold text-[#191614] dark:text-white">₹{product.price}</span>
+                                            <div className="mt-1.5 flex items-baseline gap-2">
+                                                <span className="text-sm sm:text-[15px] font-semibold text-[#191614] dark:text-white tabular-nums">
+                                                    ₹{Math.round(product.price).toLocaleString('en-IN')}
+                                                </span>
                                                 {product.originalPrice && (
-                                                    <span className="text-xs text-[#191614]/40 dark:text-white/40 line-through">₹{product.originalPrice}</span>
+                                                    <span className="text-[11px] text-[#9C8C7C] line-through tabular-nums">
+                                                        ₹{Math.round(product.originalPrice).toLocaleString('en-IN')}
+                                                    </span>
                                                 )}
                                             </div>
-
-                                            <p className="text-[11px] text-[#191614]/50 dark:text-white/50">
-                                                {isOutOfStock ? 'Currently unavailable' : 'Inclusive of all taxes'}
-                                            </p>
                                         </div>
                                     </div>
 
-                                    {/* Bottom Area: Direct Add to Cart Button */}
-                                    <div className="px-3 pb-3 sm:px-4 sm:pb-4 pt-1">
+                                    {/* Sleek Outlined Pill CTA */}
+                                    <div className="pt-3">
                                         <button
                                             type="button"
                                             disabled={isOutOfStock || isAdding}
                                             onClick={(e) => handleAddToCart(e, product)}
-                                            className={`w-full min-h-[42px] py-2.5 px-3 rounded-xl text-xs font-semibold tracking-wide flex items-center justify-center gap-1.5 transition-all duration-300 shadow-sm ${isOutOfStock
-                                                ? 'bg-gray-200 dark:bg-gray-800 text-gray-400 cursor-not-allowed'
+                                            className={`w-full min-h-[40px] px-3 rounded-full text-xs font-medium tracking-[0.06em] flex items-center justify-center gap-1.5 transition-all duration-300 ${isOutOfStock
+                                                ? 'border border-[#D8C7AC] text-[#9C8C7C] cursor-not-allowed'
                                                 : isAdded
-                                                    ? 'bg-emerald-700 text-white shadow-md'
-                                                    : 'bg-[#87322A] hover:bg-[#72251F] active:scale-[0.98] text-white hover:shadow-md'
+                                                    ? 'bg-emerald-700 text-white'
+                                                    : 'border border-[#87322A]/45 text-[#87322A] dark:border-[#E2BE74]/45 dark:text-[#E2BE74] hover:bg-[#87322A] hover:text-white hover:border-[#87322A] active:scale-[0.98]'
                                                 }`}
                                         >
                                             {isAdded ? (
                                                 <>
-                                                    <Check className="h-4 w-4 stroke-[2.5]" />
-                                                    <span>Added to Cart</span>
+                                                    <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                                                    <span>Added</span>
                                                 </>
                                             ) : isOutOfStock ? (
                                                 <span>Sold Out</span>
                                             ) : (
                                                 <>
-                                                    <ShoppingBag className="h-4 w-4" />
-                                                    <span>{isAdding ? 'Adding...' : 'Add to Cart'}</span>
+                                                    <ShoppingBag className="h-3.5 w-3.5 stroke-[1.75]" />
+                                                    <span>{isAdding ? 'Adding...' : 'Add to Bag'}</span>
                                                 </>
                                             )}
                                         </button>

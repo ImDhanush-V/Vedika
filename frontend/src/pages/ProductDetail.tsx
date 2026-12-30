@@ -345,79 +345,74 @@ export const ProductDetail = () => {
     return (
         <div className="min-h-screen pt-24 sm:pt-28 pb-16 bg-[#FAF5EE] dark:bg-[#12100E] text-[#191614] dark:text-[#FAF5EE] transition-colors duration-300">
             <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
-                {/* Breadcrumb */}
-                <div className="flex items-center gap-2 text-xs sm:text-sm text-[#5C4E42] dark:text-white/60 mb-4">
-                    <Link to="/" className="hover:text-[#87322A] dark:hover:text-[#E2BE74] transition-colors">Home</Link>
-                    <span>/</span>
-                    <Link to="/collections" className="hover:text-[#87322A] dark:hover:text-[#E2BE74] transition-colors">Shop</Link>
-                    <span>/</span>
-                    <span className="text-[#191614] dark:text-white font-medium truncate max-w-[180px] sm:max-w-none">{product.name}</span>
+                <div className="flex items-center justify-between mb-4">
+                    <button
+                        type="button"
+                        onClick={() => navigate(-1)}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-[#6A5B4E] dark:text-white/60 hover:text-[#87322A] dark:hover:text-[#E2BE74] transition-colors"
+                    >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        Back
+                    </button>
+                    <Link to="/collections" className="text-[11px] uppercase tracking-[0.14em] text-[#9A6E26] dark:text-[#E2BE74] hover:underline">
+                        All Products
+                    </Link>
                 </div>
 
-                {/* Back Button */}
-                <Button
-                    variant="ghost"
-                    onClick={() => navigate(-1)}
-                    className="mb-5 -ml-2 text-[#5C4E42] dark:text-white/60 hover:text-[#87322A] dark:hover:text-[#E2BE74] hover:bg-[#F3EAD9]/60 dark:hover:bg-white/5"
-                >
-                    <ArrowLeft className="mr-2 h-4 w-4" />
-                    Back
-                </Button>
-
-                <div className="grid lg:grid-cols-2 gap-8 lg:gap-12">
-                    {/* Image Gallery */}
-                    <div className="space-y-4">
-                        <Card className="overflow-hidden border-[#E8DCC8] dark:border-gray-800 rounded-2xl bg-[#F5ECE0] dark:bg-gray-900 shadow-sm">
-                            <CardContent className="p-0">
-                                <div className="aspect-square bg-[#F5ECE0] dark:bg-gray-800">
-                                    <img
-                                        src={images[selectedImage]}
-                                        alt={product.name}
-                                        className="w-full h-full object-cover"
-                                    />
-                                </div>
-                            </CardContent>
-                        </Card>
+                <div className="grid lg:grid-cols-2 gap-8 lg:gap-14">
+                    {/* Frameless Editorial Image Gallery */}
+                    <div className="space-y-3">
+                        <div className="aspect-[4/5] sm:aspect-square overflow-hidden rounded-3xl bg-[#EFE4D4] dark:bg-white/5">
+                            <img
+                                src={images[selectedImage]}
+                                alt={product.name}
+                                className="w-full h-full object-cover"
+                            />
+                        </div>
 
                         {images.length > 1 && (
-                            <div className="flex gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-4 sm:gap-3 sm:overflow-visible sm:pb-0">
+                            <div className="flex gap-2.5 overflow-x-auto pb-1 scrollbar-hide">
                                 {images.map((img, idx) => (
-                                    <Card
+                                    <button
                                         key={idx}
-                                        className={`cursor-pointer overflow-hidden transition-all flex-shrink-0 w-20 sm:w-auto ${selectedImage === idx
-                                            ? 'ring-2 ring-[#87322A] border-[#87322A]'
-                                            : 'border-[#E8DCC8] dark:border-gray-700 hover:border-[#C69745]'
-                                            } rounded-xl`}
+                                        type="button"
                                         onClick={() => setSelectedImage(idx)}
+                                        className={`h-16 w-16 sm:h-20 sm:w-20 shrink-0 overflow-hidden rounded-xl transition-all ${selectedImage === idx
+                                            ? 'ring-2 ring-[#87322A] opacity-100'
+                                            : 'opacity-65 hover:opacity-100'
+                                            }`}
                                     >
-                                        <CardContent className="p-0">
-                                            <div className="aspect-square bg-[#F5ECE0] dark:bg-gray-800">
-                                                <img
-                                                    src={img}
-                                                    alt={`${product.name} ${idx + 1}`}
-                                                    className="w-full h-full object-cover"
-                                                />
-                                            </div>
-                                        </CardContent>
-                                    </Card>
+                                        <img
+                                            src={img}
+                                            alt={`${product.name} ${idx + 1}`}
+                                            className="w-full h-full object-cover"
+                                        />
+                                    </button>
                                 ))}
                             </div>
                         )}
                     </div>
 
-                    {/* Product Info */}
-                    <div className="space-y-5">
-                        <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6E26] dark:text-[#E2BE74] mb-2">{product.category}</p>
+                    {/* Open Editorial Product Info */}
+                    <div className="space-y-6 lg:pt-2">
+                        <div className="border-b border-[#E3D5BE] dark:border-white/10 pb-5">
+                            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#9A6E26] dark:text-[#E2BE74] mb-2">{product.category}</p>
                             <h1
-                                className="text-3xl sm:text-5xl font-semibold text-[#191614] dark:text-white mb-3 leading-tight"
+                                className="text-3xl sm:text-5xl font-medium text-[#191614] dark:text-white mb-3 leading-[1.12]"
                                 style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
                             >
                                 {product.name}
                             </h1>
 
-                            <p className="text-2xl sm:text-3xl font-bold text-[#87322A] dark:text-[#E2BE74] mb-4">₹{selectedColor?.price || product.price}</p>
-                            <p className="text-sm sm:text-base text-[#5C4E42] dark:text-white/75 leading-relaxed">{product.detailedDescription}</p>
+                            <div className="flex items-baseline gap-3 mb-4">
+                                <span className="text-2xl sm:text-3xl font-semibold text-[#191614] dark:text-white tabular-nums">
+                                    ₹{Math.round(selectedColor?.price || product.price).toLocaleString('en-IN')}
+                                </span>
+                                <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
+                                    Inclusive of taxes · Free delivery
+                                </span>
+                            </div>
+                            <p className="text-sm sm:text-[15px] text-[#5C4E42] dark:text-white/75 leading-relaxed">{product.detailedDescription}</p>
                         </div>
 
                         {/* Variant Selection */}
@@ -453,53 +448,34 @@ export const ProductDetail = () => {
                             </div>
                         )}
 
-                        {/* Quantity Selector */}
-                        <div>
-                            <p className="text-sm font-medium text-[#191614] dark:text-white mb-3">
-                                Quantity
-                                {availableStock > 0 && (
-                                    <span className="text-xs text-[#5C4E42] dark:text-white/50 ml-2">
-                                        ({remainingStock > 0 ? `${remainingStock} available` : 'Max in cart'})
-                                    </span>
-                                )}
-                            </p>
-                            <div className="flex items-center gap-3">
-                                <Button
-                                    variant="outline"
-                                    size="icon"
+                        {/* Delicate Pill Quantity & Add to Bag Row */}
+                        <div className="flex items-center gap-3 pt-1">
+                            <div className="inline-flex items-center rounded-full border border-[#D8C7AC] dark:border-white/20">
+                                <button
+                                    type="button"
+                                    aria-label="Decrease quantity"
                                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
                                     disabled={isOutOfStock || quantity <= 1}
-                                    className="h-11 w-11 rounded-xl border-[#E8DCC8] dark:border-gray-700 text-[#191614] dark:text-white hover:border-[#C69745] hover:bg-[#F3EAD9]/60 dark:hover:bg-white/5 disabled:opacity-50 bg-white dark:bg-[#1A1715]"
+                                    className="flex h-12 w-10 items-center justify-center rounded-full text-[#4A3E35] dark:text-white/80 hover:text-[#87322A] disabled:opacity-35"
                                 >
-                                    <Minus className="h-4 w-4" />
-                                </Button>
-                                <span className="text-lg font-semibold text-[#191614] dark:text-white w-12 text-center">{quantity}</span>
-                                <Button
-                                    variant="outline"
-                                    size="icon"
+                                    <Minus className="h-3.5 w-3.5" />
+                                </button>
+                                <span className="w-7 text-center text-sm font-medium text-[#191614] dark:text-white tabular-nums">{quantity}</span>
+                                <button
+                                    type="button"
+                                    aria-label="Increase quantity"
                                     onClick={() => setQuantity(Math.min(maxQuantity, quantity + 1))}
                                     disabled={isOutOfStock || quantity >= maxQuantity}
-                                    className="h-11 w-11 rounded-xl border-[#E8DCC8] dark:border-gray-700 text-[#191614] dark:text-white hover:border-[#C69745] hover:bg-[#F3EAD9]/60 dark:hover:bg-white/5 disabled:opacity-50 bg-white dark:bg-[#1A1715]"
+                                    className="flex h-12 w-10 items-center justify-center rounded-full text-[#4A3E35] dark:text-white/80 hover:text-[#87322A] disabled:opacity-35"
                                 >
-                                    <Plus className="h-4 w-4" />
-                                </Button>
+                                    <Plus className="h-3.5 w-3.5" />
+                                </button>
                             </div>
-                        </div>
 
-                        {/* Stock Error Message */}
-                        {stockError && (
-                            <div className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded-xl border border-red-200">
-                                <AlertCircle className="h-4 w-4 shrink-0" />
-                                {stockError}
-                            </div>
-                        )}
-
-                        {/* Add to Cart Button */}
-                        <div className="flex gap-3 pt-1">
                             <Button
                                 onClick={() => handleAddToCart()}
                                 disabled={isOutOfStock || maxQuantity === 0}
-                                className={`flex-1 min-h-[50px] rounded-xl text-base font-semibold shadow-md transition-all active:scale-[0.98] ${isOutOfStock || maxQuantity === 0
+                                className={`flex-1 min-h-[50px] rounded-full text-sm sm:text-[15px] font-medium tracking-wide shadow-[0_8px_24px_rgba(135,50,42,0.22)] transition-all active:scale-[0.98] ${isOutOfStock || maxQuantity === 0
                                     ? 'bg-gray-400 text-white cursor-not-allowed'
                                     : addedToCart
                                         ? 'bg-emerald-700 text-white hover:bg-emerald-700'
@@ -508,23 +484,25 @@ export const ProductDetail = () => {
                             >
                                 {addedToCart ? (
                                     <>
-                                        <Check className="mr-2 h-5 w-5" />
-                                        Added to Cart
+                                        <Check className="mr-2 h-4 w-4" />
+                                        Added to Bag
                                     </>
                                 ) : isOutOfStock ? (
-                                    'Out of Stock'
+                                    'Sold Out'
                                 ) : maxQuantity === 0 ? (
-                                    'Max Quantity in Cart'
+                                    'Max in Bag'
                                 ) : (
                                     <>
-                                        <ShoppingCart className="mr-2 h-5 w-5" />
-                                        Add to Cart
+                                        <ShoppingCart className="mr-2 h-4 w-4" />
+                                        Add to Bag · ₹{Math.round((selectedColor?.price || product.price) * quantity).toLocaleString('en-IN')}
                                     </>
                                 )}
                             </Button>
 
-                            {/* Wishlist Button */}
-                            <Button
+                            {/* Circular Hairline Wishlist Button */}
+                            <button
+                                type="button"
+                                aria-label="Toggle wishlist"
                                 onClick={() => {
                                     if (product) {
                                         if (isInWishlist(product._id || product.id!)) {
@@ -534,16 +512,21 @@ export const ProductDetail = () => {
                                         }
                                     }
                                 }}
-                                variant="outline"
-                                size="icon"
-                                className={`h-12 w-12 border-2 transition-all ${product && isInWishlist(product._id || product.id!)
-                                        ? 'border-red-500 bg-red-50 dark:bg-red-900/20 text-red-500'
-                                        : 'border-amber-200 dark:border-amber-800 text-black/70 dark:text-white/70 hover:border-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20'
+                                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border transition-all ${product && isInWishlist(product._id || product.id!)
+                                    ? 'border-[#87322A] bg-[#87322A] text-white'
+                                    : 'border-[#D8C7AC] dark:border-white/20 text-[#4A3E35] dark:text-white/80 hover:border-[#87322A] hover:text-[#87322A]'
                                     }`}
                             >
-                                <Heart className={`h-5 w-5 ${product && isInWishlist(product._id || product.id!) ? 'fill-red-500' : ''}`} />
-                            </Button>
+                                <Heart className={`h-4 w-4 ${product && isInWishlist(product._id || product.id!) ? 'fill-white' : ''}`} />
+                            </button>
                         </div>
+
+                        {stockError && (
+                            <div className="flex items-center gap-2 text-[#87322A] text-xs bg-[#87322A]/5 p-3 rounded-xl border border-[#87322A]/20">
+                                <AlertCircle className="h-4 w-4 shrink-0" />
+                                {stockError}
+                            </div>
+                        )}
 
                         {/* Stock Status */}
                         {!isOutOfStock && product.inStock && (

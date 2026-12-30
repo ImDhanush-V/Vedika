@@ -1,376 +1,495 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { Minus, Plus, Trash2, ShoppingBag, AlertCircle, Sparkles, Truck, Tag, Check } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Minus, Plus, X, ArrowRight, Check, ShoppingBag, Sparkles, Tag } from 'lucide-react'
 import { useCart } from '@/context/CartContext'
+import { API_URL } from '@/config/api'
+import { vedikaProducts } from '@/data/products'
+import { fetchWithCache } from '@/lib/cache'
+import type { Product } from '@/types/product'
 
-// Helper function to convert Google Drive link to direct CDN URL (no CORS issues)
-const convertGoogleDriveLink = (url: string, size = 'w1000'): string => {
-    if (!url) return url;
-
+const convertGoogleDriveLink = (url: string, size = 'w800'): string => {
+    if (!url) return '/images/logo.jpg'
     const drivePatterns = [
         /https:\/\/drive\.google\.com\/file\/d\/([^/?]+)/,
         /https:\/\/drive\.google\.com\/open\?id=([^&]+)/,
         /https:\/\/drive\.google\.com\/uc\?(?:export=view&)?id=([^&]+)/,
         /https:\/\/drive\.google\.com\/thumbnail\?(?:[^&]*&)?id=([^&]+)/,
         /https:\/\/lh3\.googleusercontent\.com\/d\/([^=?&]+)/,
-    ];
-
+    ]
     for (const pattern of drivePatterns) {
-        const match = url.match(pattern);
-        if (match && match[1]) {
-            return `https://lh3.googleusercontent.com/d/${match[1]}=${size}`;
+        const match = url.match(pattern)
+        if (match?.[1]) {
+            return `https://lh3.googleusercontent.com/d/${match[1]}=${size}`
         }
     }
+    return url
+}
 
-    return url;
-};
+const fmtPrice = (value: number) => `₹${Math.round(Number(value || 0)).toLocaleString('en-IN')}`
+
+const REWARD_TIERS = [
+    { amount: 499, code: 'VEDIKA10', label: '10% off' },
+    { amount: 799, code: 'WELCOME100', label: '₹100 off' },
+    { amount: 999, code: 'AYURVEDA', label: '15% off' },
+]
 
 export const Cart = () => {
     const navigate = useNavigate()
-    const { items, updateQuantity, removeFromCart, totalPrice, getAvailableStock } = useCart()
+    const { items, addToCart, updateQuantity, removeFromCart, totalPrice, totalItems, getAvailableStock } = useCart()
 
-    // Stock error messages
-    const [stockErrors, setStockErrors] = useState<{ [key: string]: string }>({})
+    const [stockErrors, setStockErrors] = useState<Record<string, string>>({})
     const [copiedCode, setCopiedCode] = useState<string | null>(null)
+    const [catalog, setCatalog] = useState<Product[]>(vedikaProducts as Product[])
+    const [addedUpsell, setAddedUpsell] = useState<Record<string, boolean>>({})
 
-    const REWARD_TIERS = [
-        { amount: 499, code: 'VEDIKA10', label: '10% off' },
-        { amount: 799, code: 'WELCOME100', label: '₹100 off' },
-        { amount: 999, code: 'AYURVEDA', label: '15% off' },
-    ]
+    useEffect(() => {
+        let active = true
+        fetchWithCache<{ products?: Product[] } | Product[]>(`${API_URL}/products`, 30_000)
+            .then((data) => {
+                if (!active) return
+                const list = Array.isArray(data) ? data : data.products || []
+                if (list.length > 0) setCatalog(list)
+            })
+            .catch(() => {})
+        return () => {
+            active = false
+        }
+    }, [])
+
     const nextTier = REWARD_TIERS.find((t) => totalPrice < t.amount)
     const unlockedTier = [...REWARD_TIERS].reverse().find((t) => totalPrice >= t.amount)
-    const progressPct = Math.min(100, Math.round((totalPrice / 999) * 100))
+    const progressPct = nextTier
+        ? Math.min(100, Math.round((totalPrice / nextTier.amount) * 100))
+        : 100
+
+    const upsellProducts = useMemo(() => {
+        const inCartNames = new Set(items.map((i) => i.name.trim().toLowerCase()))
+        return catalog
+            .filter((p) => !inCartNames.has((p.name || '').trim().toLowerCase()))
+            .filter((p) => (p.stock ?? 1) > 0)
+            .slice(0, 4)
+    }, [catalog, items])
 
     const handleCopyCoupon = (code: string) => {
         navigator.clipboard?.writeText(code).catch(() => {})
         setCopiedCode(code)
-        setTimeout(() => setCopiedCode(null), 2000)
+        window.setTimeout(() => setCopiedCode(null), 2000)
     }
 
-    const getItemKey = (item: typeof items[0]) => item.cartItemId || item._id || item.id
+    const getItemKey = (item: typeof items[0]) => String(item.cartItemId || item._id || item.id)
 
-    // Handle quantity update with stock validation
     const handleUpdateQuantity = async (item: typeof items[0], newQuantity: number) => {
         const itemId = item._id || item.id!
         const result = await updateQuantity(itemId, newQuantity, item.cartItemId)
         const errorKey = getItemKey(item)
         if (!result.success && result.message) {
-            setStockErrors(prev => ({ ...prev, [String(errorKey)]: result.message! }))
-            setTimeout(() => {
-                setStockErrors(prev => {
-                    const newErrors = { ...prev }
-                    delete newErrors[String(errorKey)]
-                    return newErrors
+            setStockErrors((prev) => ({ ...prev, [errorKey]: result.message! }))
+            window.setTimeout(() => {
+                setStockErrors((prev) => {
+                    const next = { ...prev }
+                    delete next[errorKey]
+                    return next
                 })
             }, 3000)
         }
     }
 
-    // Handle remove from cart
-    const handleRemoveFromCart = (item: typeof items[0]) => {
-        removeFromCart(item._id || item.id!, item.cartItemId)
+    const handleUpsellAdd = async (product: Product) => {
+        const key = String(product._id || product.id || product.name)
+        const res = await addToCart(product, 1, undefined, undefined, undefined, { openDrawer: false })
+        if (res.success) {
+            setAddedUpsell((prev) => ({ ...prev, [key]: true }))
+            window.setTimeout(() => {
+                setAddedUpsell((prev) => ({ ...prev, [key]: false }))
+            }, 1600)
+        }
     }
-
-    const grandTotal = totalPrice;
 
     if (items.length === 0) {
         return (
-            <div className="min-h-screen pt-24 pb-16 bg-[#FAF5EE] dark:bg-[#12100E] text-[#191614] dark:text-[#FAF5EE] transition-colors duration-300">
-                <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="text-center py-20">
-                        <ShoppingBag className="h-20 w-20 text-[#C69745]/40 mx-auto mb-6" />
-                        <h2 className="text-3xl font-bold font-['Cormorant_Garamond'] text-[#191614] dark:text-white mb-4">Your Cart is Empty</h2>
-                        <p className="text-[#191614]/60 dark:text-white/60 mb-8 font-['Plus_Jakarta_Sans']">
-                            Experience the pure transformative essence of authentic Ayurvedic wellness.
-                        </p>
-                        <Button
-                            onClick={() => navigate('/collections')}
-                            className="bg-[#87322A] hover:bg-[#72251F] text-white px-8 py-3 rounded-xl font-medium shadow-md transition-all min-h-[48px]"
+            <div className="min-h-screen pt-24 pb-20 bg-[#FAF5EE] dark:bg-[#12100E] text-[#191614] dark:text-[#FAF5EE]">
+                <div className="max-w-4xl mx-auto px-5 sm:px-8">
+                    <div className="text-center py-14 sm:py-20">
+                        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full border border-[#C69745]/40 bg-[#FFFCF8] dark:bg-white/5">
+                            <ShoppingBag className="h-7 w-7 text-[#9A6E26] dark:text-[#E2BE74] stroke-[1.5]" />
+                        </div>
+                        <h1
+                            className="text-4xl sm:text-5xl font-medium tracking-tight text-[#191614] dark:text-white mb-3"
+                            style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
                         >
-                            Browse Products
-                        </Button>
+                            Your bag is quiet.
+                        </h1>
+                        <p className="text-sm sm:text-base text-[#6A5B4E] dark:text-white/60 max-w-sm mx-auto mb-8">
+                            Explore small-batch Ayurvedic care crafted for calm skin and luminous hair.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => navigate('/collections')}
+                            className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#87322A] hover:bg-[#72251F] px-8 text-sm font-medium tracking-wide text-white shadow-[0_8px_24px_rgba(135,50,42,0.22)] transition-all active:scale-[0.98]"
+                        >
+                            <span>Explore the Collection</span>
+                            <ArrowRight className="h-4 w-4" />
+                        </button>
                     </div>
+
+                    {catalog.length > 0 && (
+                        <div className="pt-10 border-t border-[#E3D5BE] dark:border-white/10">
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#9A6E26] dark:text-[#E2BE74] mb-5 text-center">
+                                Loved by Our Community
+                            </p>
+                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6">
+                                {catalog.slice(0, 3).map((product) => (
+                                    <div
+                                        key={String(product._id || product.id || product.name)}
+                                        onClick={() => navigate(`/product/${product._id || product.id}`)}
+                                        className="group cursor-pointer text-center"
+                                    >
+                                        <div className="aspect-[4/5] overflow-hidden rounded-2xl bg-[#F0E6D6] dark:bg-white/5 mb-3">
+                                            <img
+                                                src={convertGoogleDriveLink(product.image)}
+                                                alt={product.name}
+                                                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                                                onError={(e) => { e.currentTarget.src = '/images/logo.jpg' }}
+                                            />
+                                        </div>
+                                        <p className="text-xs sm:text-sm font-medium text-[#191614] dark:text-white line-clamp-1">
+                                            {product.name}
+                                        </p>
+                                        <p className="text-xs text-[#6A5B4E] dark:text-white/60 mt-0.5">
+                                            {fmtPrice(product.price)}
+                                        </p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
         )
     }
 
     return (
-        <div className="min-h-screen pt-24 sm:pt-28 pb-32 lg:pb-16 bg-[#FAF5EE] dark:bg-[#12100E] text-[#191614] dark:text-[#FAF5EE] transition-colors duration-300">
-            <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
-                {/* Breadcrumb */}
-                <div className="flex items-center gap-2 text-sm text-[#191614]/60 dark:text-white/60 mb-6 font-['Plus_Jakarta_Sans']">
-                    <Link to="/" className="hover:text-[#87322A] dark:hover:text-amber-400 transition-colors">Home</Link>
-                    <span>/</span>
-                    <Link to="/collections" className="hover:text-[#87322A] dark:hover:text-amber-400 transition-colors">Shop</Link>
-                    <span>/</span>
-                    <span className="text-[#191614] dark:text-white font-medium">Cart</span>
+        <div className="min-h-screen pt-[74px] sm:pt-24 pb-36 lg:pb-20 bg-[#FAF5EE] dark:bg-[#12100E] text-[#191614] dark:text-[#FAF5EE]">
+            <div className="max-w-5xl mx-auto px-5 sm:px-8">
+
+                {/* Compact Editorial Header */}
+                <div className="flex items-baseline justify-between pb-4 sm:pb-6 border-b border-[#E3D5BE] dark:border-white/10">
+                    <h1
+                        className="text-[34px] sm:text-5xl font-medium tracking-tight text-[#191614] dark:text-white leading-none"
+                        style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+                    >
+                        Your Bag{' '}
+                        <span className="text-lg sm:text-2xl font-normal text-[#8C7B6B] align-super">
+                            ({totalItems})
+                        </span>
+                    </h1>
+                    <Link
+                        to="/collections"
+                        className="text-xs font-medium tracking-[0.12em] uppercase text-[#6A5B4E] dark:text-white/60 hover:text-[#87322A] dark:hover:text-[#E2BE74] transition-colors"
+                    >
+                        Continue Shopping
+                    </Link>
                 </div>
 
-                <div className="flex items-center justify-between mb-6">
-                    <div>
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase bg-[#87322A]/10 text-[#87322A] dark:bg-amber-900/30 dark:text-amber-300 mb-2">
-                            <Sparkles className="w-3.5 h-3.5" />
-                            Shopping Bag ({items.reduce((sum, item) => sum + item.quantity, 0)} {items.reduce((sum, item) => sum + item.quantity, 0) === 1 ? 'item' : 'items'})
-                        </div>
-                        <h1 className="text-3xl sm:text-4xl font-bold font-['Cormorant_Garamond'] text-[#191614] dark:text-white">
-                            Your Bag
-                        </h1>
-                    </div>
-                </div>
-
-                {/* Free Shipping & Real Savings Milestone Progress Bar */}
-                <div className="mb-8 rounded-2xl border border-[#C69745]/35 bg-white dark:bg-[#1A1715] p-4 sm:p-5 shadow-sm">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-                        <div className="flex items-center gap-2 text-sm text-[#191614] dark:text-white">
-                            <Truck className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                {/* Whisper-Slim Gold Reward Strip */}
+                <div className="py-4 border-b border-[#E3D5BE]/70 dark:border-white/10">
+                    <div className="flex items-center justify-between gap-3 mb-2.5">
+                        <p className="text-xs sm:text-[13px] text-[#4A3E35] dark:text-white/80 leading-snug">
                             {nextTier ? (
-                                <span>
-                                    Free Express Shipping unlocked! Add{' '}
-                                    <strong className="text-[#87322A] dark:text-[#E2BE74]">
-                                        ₹{Math.ceil(nextTier.amount - totalPrice)}
-                                    </strong>{' '}
-                                    more to unlock <strong>{nextTier.label}</strong> with code{' '}
-                                    <strong className="font-mono">{nextTier.code}</strong>
-                                </span>
+                                <>
+                                    Add <span className="font-semibold text-[#87322A] dark:text-[#E2BE74]">{fmtPrice(nextTier.amount - totalPrice)}</span> more to unlock{' '}
+                                    <span className="font-semibold text-[#191614] dark:text-white">{nextTier.label}</span>
+                                </>
                             ) : (
-                                <span className="font-medium text-emerald-700 dark:text-emerald-400">
-                                    Free Express Shipping &amp; our best <strong>15% off</strong> reward unlocked!
+                                <span className="inline-flex items-center gap-1.5 text-emerald-800 dark:text-emerald-400 font-medium">
+                                    <Sparkles className="h-3.5 w-3.5" />
+                                    You unlocked <strong>{unlockedTier?.label}</strong> on this order
                                 </span>
                             )}
-                        </div>
+                        </p>
                         {unlockedTier && (
                             <button
                                 type="button"
                                 onClick={() => handleCopyCoupon(unlockedTier.code)}
-                                className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-full border border-[#C69745]/50 bg-[#FAF5EE] dark:bg-white/5 px-3 py-1 text-xs font-semibold text-[#8A6118] dark:text-[#E2BE74] hover:border-[#87322A]"
+                                className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-[#C69745]/55 px-3 py-1 text-[11px] font-semibold tracking-wider text-[#87322A] dark:text-[#E2BE74] hover:bg-[#C69745]/10 transition-colors"
                             >
                                 {copiedCode === unlockedTier.code ? (
                                     <>
-                                        <Check className="h-3.5 w-3.5 text-emerald-600" />
-                                        Copied {unlockedTier.code}
+                                        <Check className="h-3 w-3 text-emerald-600" />
+                                        Copied
                                     </>
                                 ) : (
                                     <>
-                                        <Tag className="h-3.5 w-3.5" />
-                                        Copy {unlockedTier.code}
+                                        <Tag className="h-3 w-3" />
+                                        {unlockedTier.code}
                                     </>
                                 )}
                             </button>
                         )}
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#F0E5D3] dark:bg-gray-800">
-                        <div
-                            className="h-full rounded-full transition-all duration-500"
-                            style={{
-                                width: `${progressPct}%`,
-                                background: 'linear-gradient(90deg, #C69745 0%, #87322A 100%)',
-                            }}
+                    <div className="h-[3px] w-full overflow-hidden rounded-full bg-[#E8DAC5] dark:bg-white/10">
+                        <motion.div
+                            initial={false}
+                            animate={{ width: `${progressPct}%` }}
+                            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                            className="h-full rounded-full"
+                            style={{ background: 'linear-gradient(90deg, #C69745 0%, #87322A 100%)' }}
                         />
-                    </div>
-                    <div className="mt-2 flex justify-between text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5C4E42] dark:text-white/55">
-                        <span>Free Delivery</span>
-                        <span className={totalPrice >= 499 ? 'text-[#87322A] dark:text-[#E2BE74]' : ''}>₹499 · 10%</span>
-                        <span className={totalPrice >= 799 ? 'text-[#87322A] dark:text-[#E2BE74]' : ''}>₹799 · ₹100</span>
-                        <span className={totalPrice >= 999 ? 'text-[#87322A] dark:text-[#E2BE74]' : ''}>₹999 · 15%</span>
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    {/* Cart Items List */}
-                    <div className="lg:col-span-2 space-y-4">
-                        {items.map((item) => {
-                            const availableStock = getAvailableStock(item, item.selectedColor);
-                            const itemKey = getItemKey(item);
+                {/* Main Editorial Grid: Open Items + Open Summary */}
+                <div className="lg:grid lg:grid-cols-12 lg:gap-12 pt-2">
 
-                            return (
-                                <Card key={itemKey} className="border-[#E8DCC8] dark:border-gray-800/80 rounded-2xl overflow-hidden bg-white dark:bg-[#1A1715] shadow-sm">
-                                    <CardContent className="p-4 sm:p-6">
-                                        <div className="flex gap-4 sm:gap-6">
-                                            {/* Product Image */}
-                                            <div
-                                                className="w-20 h-20 sm:w-28 sm:h-28 rounded-xl bg-[#FAF5EE] dark:bg-gray-800 overflow-hidden flex-shrink-0 cursor-pointer border border-[#E8DCC8]/60"
-                                                onClick={() => navigate(`/product/${item._id || item.id}`)}
-                                            >
-                                                <img
-                                                    src={convertGoogleDriveLink(item.image)}
-                                                    alt={item.name}
-                                                    className="w-full h-full object-cover"
-                                                    onError={(e) => {
-                                                        (e.target as HTMLImageElement).src = '/images/logo.jpg';
-                                                    }}
-                                                />
-                                            </div>
+                    {/* Items Column */}
+                    <div className="lg:col-span-7 xl:col-span-8">
+                        <AnimatePresence initial={false}>
+                            {items.map((item) => {
+                                const availableStock = getAvailableStock(item, item.selectedColor)
+                                const itemKey = getItemKey(item)
+                                const unitPrice = item.selectedColorPrice || item.price
+                                const lineTotal = unitPrice * item.quantity
 
-                                            {/* Product Details */}
-                                            <div className="flex-1 flex flex-col justify-between min-w-0">
-                                                <div className="flex justify-between items-start gap-2">
-                                                    <div>
-                                                        <span className="text-[10px] font-bold tracking-wider uppercase text-[#87322A] dark:text-[#D4AF37]">
-                                                            {item.category || 'Ayurveda'}
-                                                        </span>
-                                                        <h3
-                                                            className="text-sm sm:text-lg font-bold font-['Plus_Jakarta_Sans'] text-[#191614] dark:text-white line-clamp-2 cursor-pointer hover:text-[#87322A] transition-colors"
-                                                            onClick={() => navigate(`/product/${item._id || item.id}`)}
-                                                        >
-                                                            {item.name}
-                                                        </h3>
-                                                        {(item as any).volumeText && (
-                                                            <p className="text-xs text-[#191614]/60 dark:text-white/60 mt-0.5">
-                                                                Volume: {(item as any).volumeText}
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        onClick={() => handleRemoveFromCart(item)}
-                                                        className="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30 flex-shrink-0 h-10 w-10"
-                                                        title="Remove from cart"
+                                return (
+                                    <motion.div
+                                        key={itemKey}
+                                        layout
+                                        initial={{ opacity: 0, y: 8 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, x: -24 }}
+                                        transition={{ duration: 0.24 }}
+                                        className="flex gap-4 sm:gap-6 py-5 sm:py-6 border-b border-[#E3D5BE] dark:border-white/10"
+                                    >
+                                        {/* Larger Frameless Product Image */}
+                                        <button
+                                            type="button"
+                                            onClick={() => navigate(`/product/${item._id || item.id}`)}
+                                            className="h-24 w-24 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-2xl bg-[#EFE4D4] dark:bg-white/5 focus:outline-none focus:ring-2 focus:ring-[#C69745]"
+                                        >
+                                            <img
+                                                src={convertGoogleDriveLink(item.image)}
+                                                alt={item.name}
+                                                className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                                                onError={(e) => { e.currentTarget.src = '/images/logo.jpg' }}
+                                            />
+                                        </button>
+
+                                        {/* Info Column */}
+                                        <div className="min-w-0 flex-1 flex flex-col justify-between">
+                                            <div className="flex items-start justify-between gap-2">
+                                                <div className="min-w-0">
+                                                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9A6E26] dark:text-[#E2BE74]">
+                                                        {item.category || 'Ayurveda'}
+                                                    </p>
+                                                    <h3
+                                                        onClick={() => navigate(`/product/${item._id || item.id}`)}
+                                                        className="mt-1 text-[17px] sm:text-xl font-medium text-[#191614] dark:text-white leading-snug cursor-pointer hover:text-[#87322A] dark:hover:text-[#E2BE74] transition-colors line-clamp-2"
+                                                        style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
                                                     >
-                                                        <Trash2 className="h-4 w-4" />
-                                                    </Button>
+                                                        {item.name}
+                                                    </h3>
+                                                    {item.selectedColor && (
+                                                        <p className="text-xs text-[#7A6A5C] dark:text-white/55 mt-0.5">
+                                                            {item.selectedColor}
+                                                        </p>
+                                                    )}
                                                 </div>
 
-                                                <div className="flex items-end justify-between mt-4">
-                                                    {/* Quantity Controls */}
-                                                    <div className="flex flex-col gap-1">
-                                                        <div className="flex items-center gap-2">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleUpdateQuantity(item, item.quantity - 1)}
-                                                                aria-label="Decrease quantity"
-                                                                className="h-10 w-10 rounded-lg border border-[#E8DCC8] dark:border-gray-700 hover:bg-[#F3EAD9] dark:hover:bg-gray-800 flex items-center justify-center text-[#191614] dark:text-white transition-colors active:scale-95"
-                                                            >
-                                                                <Minus className="h-3.5 w-3.5" />
-                                                            </button>
-                                                            <span className="text-sm font-semibold text-[#191614] dark:text-white w-7 text-center">
-                                                                {item.quantity}
-                                                            </span>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleUpdateQuantity(item, item.quantity + 1)}
-                                                                disabled={item.quantity >= availableStock}
-                                                                aria-label="Increase quantity"
-                                                                className="h-10 w-10 rounded-lg border border-[#E8DCC8] dark:border-gray-700 hover:bg-[#F3EAD9] dark:hover:bg-gray-800 flex items-center justify-center text-[#191614] dark:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
-                                                            >
-                                                                <Plus className="h-3.5 w-3.5" />
-                                                            </button>
-                                                        </div>
-                                                        {stockErrors[String(itemKey)] && (
-                                                            <span className="text-[11px] text-red-500 flex items-center gap-1">
-                                                                <AlertCircle className="h-3 w-3" />
-                                                                {stockErrors[String(itemKey)]}
-                                                            </span>
-                                                        )}
-                                                    </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeFromCart(item._id || item.id!, item.cartItemId)}
+                                                    aria-label={`Remove ${item.name}`}
+                                                    className="flex h-8 w-8 -mr-1.5 -mt-1 shrink-0 items-center justify-center rounded-full text-[#9C8C7C] hover:text-[#87322A] hover:bg-[#87322A]/5 transition-colors"
+                                                >
+                                                    <X className="h-4 w-4 stroke-[1.75]" />
+                                                </button>
+                                            </div>
 
-                                                    {/* Price */}
-                                                    <div className="text-right">
-                                                        <p className="text-lg sm:text-xl font-bold text-[#87322A] dark:text-[#D4AF37]">
-                                                            ₹{(item.price * item.quantity).toFixed(2)}
+                                            <div className="mt-4 flex items-center justify-between gap-3">
+                                                {/* Delicate Hairline Pill Stepper */}
+                                                <div className="inline-flex items-center rounded-full border border-[#D8C7AC] dark:border-white/20 bg-transparent">
+                                                    <button
+                                                        type="button"
+                                                        aria-label="Decrease quantity"
+                                                        onClick={() => handleUpdateQuantity(item, item.quantity - 1)}
+                                                        className="flex h-9 w-9 items-center justify-center rounded-full text-[#4A3E35] dark:text-white/80 hover:text-[#87322A] active:scale-90 transition-all"
+                                                    >
+                                                        <Minus className="h-3.5 w-3.5 stroke-[1.75]" />
+                                                    </button>
+                                                    <span className="w-6 text-center text-sm font-medium text-[#191614] dark:text-white tabular-nums">
+                                                        {item.quantity}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        aria-label="Increase quantity"
+                                                        disabled={item.quantity >= availableStock}
+                                                        onClick={() => handleUpdateQuantity(item, item.quantity + 1)}
+                                                        className="flex h-9 w-9 items-center justify-center rounded-full text-[#4A3E35] dark:text-white/80 hover:text-[#87322A] disabled:opacity-35 active:scale-90 transition-all"
+                                                    >
+                                                        <Plus className="h-3.5 w-3.5 stroke-[1.75]" />
+                                                    </button>
+                                                </div>
+
+                                                {/* Refined Integer Price */}
+                                                <div className="text-right">
+                                                    <p className="text-base sm:text-lg font-semibold text-[#191614] dark:text-white tabular-nums">
+                                                        {fmtPrice(lineTotal)}
+                                                    </p>
+                                                    {item.quantity > 1 && (
+                                                        <p className="text-[11px] text-[#8C7B6B] tabular-nums">
+                                                            {fmtPrice(unitPrice)} each
                                                         </p>
-                                                        {item.quantity > 1 && (
-                                                            <p className="text-[11px] text-[#191614]/50 dark:text-white/50">
-                                                                ₹{item.price} each
-                                                            </p>
-                                                        )}
-                                                    </div>
+                                                    )}
                                                 </div>
                                             </div>
+
+                                            {stockErrors[itemKey] && (
+                                                <p className="mt-2 text-xs text-[#87322A]">
+                                                    {stockErrors[itemKey]}
+                                                </p>
+                                            )}
                                         </div>
-                                    </CardContent>
-                                </Card>
-                            );
-                        })}
-                    </div>
+                                    </motion.div>
+                                )
+                            })}
+                        </AnimatePresence>
 
-                    {/* Order Summary */}
-                    <div className="lg:col-span-1">
-                        <Card className="border-[#E8DCC8] dark:border-gray-800/80 rounded-2xl lg:sticky lg:top-28 bg-white dark:bg-[#1A1715] shadow-sm">
-                            <CardContent className="p-6">
-                                <h2 className="text-2xl font-bold font-['Cormorant_Garamond'] text-[#191614] dark:text-white mb-6">
-                                    Order Summary
-                                </h2>
-
-                                <div className="space-y-4 mb-6 font-['Plus_Jakarta_Sans'] text-sm">
-                                    <div className="flex justify-between text-[#191614]/70 dark:text-white/70">
-                                        <span>Subtotal</span>
-                                        <span className="font-semibold text-[#191614] dark:text-white">₹{totalPrice.toFixed(2)}</span>
-                                    </div>
-                                    <div className="flex justify-between items-center text-[#191614]/70 dark:text-white/70">
-                                        <span className="flex items-center gap-1.5">
-                                            <Truck className="h-4 w-4 text-emerald-600" />
-                                            Express Delivery
-                                        </span>
-                                        <span className="font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded text-xs">
-                                            FREE on all orders
-                                        </span>
-                                    </div>
-
-                                    <div className="border-t border-[#E8DCC8] dark:border-gray-800 pt-4">
-                                        <div className="flex justify-between items-center">
-                                            <span className="text-base font-bold text-[#191614] dark:text-white">Total Amount</span>
-                                            <span className="text-2xl font-bold text-[#87322A] dark:text-[#D4AF37]">
-                                                ₹{grandTotal.toFixed(2)}
-                                            </span>
-                                        </div>
-                                        <p className="text-[11px] text-[#191614]/50 dark:text-white/50 mt-1">
-                                            Inclusive of all taxes & free shipping across India
-                                        </p>
-                                    </div>
+                        {/* 1-Tap "Pair It to Unlock" Luxury Upsell Rail */}
+                        {upsellProducts.length > 0 && (
+                            <div className="pt-7 pb-4">
+                                <div className="flex items-baseline justify-between mb-4">
+                                    <h2
+                                        className="text-2xl sm:text-[26px] font-medium text-[#191614] dark:text-white"
+                                        style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+                                    >
+                                        {nextTier ? `Pair it to unlock ${nextTier.label}` : 'Complete your ritual'}
+                                    </h2>
+                                    <span className="text-[11px] uppercase tracking-[0.16em] text-[#9A6E26] dark:text-[#E2BE74] hidden sm:inline">
+                                        1-tap add
+                                    </span>
                                 </div>
 
-                                <Button
-                                    onClick={() => navigate('/checkout')}
-                                    className="w-full h-12 bg-[#87322A] hover:bg-[#72251F] text-white text-base font-medium rounded-xl shadow-md transition-all mb-3"
-                                >
-                                    Proceed to Checkout
-                                </Button>
+                                <div className="-mx-5 px-5 sm:mx-0 sm:px-0 flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory sm:grid sm:grid-cols-2 sm:overflow-visible scrollbar-hide">
+                                    {upsellProducts.map((product) => {
+                                        const key = String(product._id || product.id || product.name)
+                                        const justAdded = Boolean(addedUpsell[key])
+                                        return (
+                                            <div
+                                                key={key}
+                                                className="snap-start shrink-0 w-[250px] sm:w-auto flex items-center gap-3 py-2.5 px-2.5 rounded-2xl border border-[#E3D5BE] dark:border-white/10 bg-[#FFFCF8]/80 dark:bg-white/[0.03]"
+                                            >
+                                                <img
+                                                    src={convertGoogleDriveLink(product.image)}
+                                                    alt={product.name}
+                                                    onClick={() => navigate(`/product/${product._id || product.id}`)}
+                                                    className="h-14 w-14 shrink-0 rounded-xl object-cover bg-[#EFE4D4] cursor-pointer"
+                                                    onError={(e) => { e.currentTarget.src = '/images/logo.jpg' }}
+                                                />
+                                                <div
+                                                    onClick={() => navigate(`/product/${product._id || product.id}`)}
+                                                    className="min-w-0 flex-1 cursor-pointer"
+                                                >
+                                                    <p className="text-[13px] font-medium text-[#191614] dark:text-white line-clamp-1">
+                                                        {product.name}
+                                                    </p>
+                                                    <p className="text-xs text-[#6A5B4E] dark:text-white/60 mt-0.5 tabular-nums">
+                                                        {fmtPrice(product.price)}
+                                                    </p>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleUpsellAdd(product)}
+                                                    className={`shrink-0 inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-xs font-medium transition-all active:scale-95 ${
+                                                        justAdded
+                                                            ? 'bg-emerald-700 text-white'
+                                                            : 'border border-[#87322A]/40 text-[#87322A] dark:border-[#E2BE74]/50 dark:text-[#E2BE74] hover:bg-[#87322A] hover:text-white'
+                                                    }`}
+                                                >
+                                                    {justAdded ? (
+                                                        <>
+                                                            <Check className="h-3 w-3" />
+                                                            Added
+                                                        </>
+                                                    ) : (
+                                                        <>+ Add</>
+                                                    )}
+                                                </button>
+                                            </div>
+                                        )
+                                    })}
+                                </div>
+                            </div>
+                        )}
+                    </div>
 
-                                <Button
-                                    variant="outline"
-                                    onClick={() => navigate('/collections')}
-                                    className="w-full border-[#E8DCC8] dark:border-gray-800 hover:bg-[#F3EAD9] dark:hover:bg-gray-800 rounded-xl"
-                                >
-                                    Continue Shopping
-                                </Button>
+                    {/* Desktop Open Editorial Summary (no SaaS card box) */}
+                    <div className="hidden lg:block lg:col-span-5 xl:col-span-4 lg:border-l lg:border-[#E3D5BE] dark:lg:border-white/10 lg:pl-10 lg:pt-6">
+                        <div className="sticky top-28 space-y-6">
+                            <h2
+                                className="text-3xl font-medium text-[#191614] dark:text-white"
+                                style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+                            >
+                                Summary
+                            </h2>
 
-                                {/* Single calm reassurance line (reduces visual noise & choice friction) */}
-                                <p className="mt-5 text-center text-[11px] text-[#5C4E42] dark:text-white/60 font-['Plus_Jakarta_Sans']">
-                                    Dispatched in 24–48 hrs · Free delivery across India
+                            <div className="space-y-3 text-sm">
+                                <div className="flex justify-between text-[#5C4E42] dark:text-white/70">
+                                    <span>Subtotal</span>
+                                    <span className="text-[#191614] dark:text-white font-medium tabular-nums">{fmtPrice(totalPrice)}</span>
+                                </div>
+                                <div className="flex justify-between text-[#5C4E42] dark:text-white/70">
+                                    <span>Shipping</span>
+                                    <span className="text-emerald-700 dark:text-emerald-400 font-medium">Complimentary</span>
+                                </div>
+                                <div className="pt-4 mt-4 border-t border-[#E3D5BE] dark:border-white/10 flex justify-between items-baseline">
+                                    <span className="text-sm font-semibold uppercase tracking-[0.14em] text-[#191614] dark:text-white">
+                                        Total
+                                    </span>
+                                    <span className="text-2xl font-semibold text-[#191614] dark:text-white tabular-nums">
+                                        {fmtPrice(totalPrice)}
+                                    </span>
+                                </div>
+                                <p className="text-[11px] text-[#8C7B6B]">
+                                    Taxes included · Apply coupon code at checkout
                                 </p>
-                            </CardContent>
-                        </Card>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={() => navigate('/checkout')}
+                                className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#87322A] hover:bg-[#72251F] text-sm font-medium tracking-wide text-white shadow-[0_10px_28px_rgba(135,50,42,0.22)] transition-all active:scale-[0.98]"
+                            >
+                                <span>Proceed to Checkout</span>
+                                <ArrowRight className="h-4 w-4" />
+                            </button>
+
+                            <p className="text-center text-[11px] tracking-wide text-[#7A6A5C] dark:text-white/55">
+                                Dispatched in 24–48 hrs · Free pan-India delivery
+                            </p>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            {/* Sticky Mobile Checkout Bar (thumb-friendly on phones) */}
-            <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E8DCC8] dark:border-gray-800 bg-[#FFFCF8]/98 dark:bg-[#1A1715]/98 backdrop-blur-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_rgba(25,22,20,0.08)] lg:hidden">
-                <div className="flex items-center justify-between gap-3">
-                    <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5C4E42] dark:text-white/60">
-                            Total ({items.reduce((sum, item) => sum + item.quantity, 0)} {items.reduce((sum, item) => sum + item.quantity, 0) === 1 ? 'item' : 'items'})
-                        </p>
-                        <p className="text-lg font-bold text-[#87322A] dark:text-[#D4AF37]">
-                            ₹{grandTotal.toFixed(0)}
-                            <span className="ml-1.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">FREE delivery</span>
-                        </p>
-                    </div>
-                    <Button
-                        onClick={() => navigate('/checkout')}
-                        className="min-h-[48px] px-6 bg-[#87322A] hover:bg-[#72251F] text-white rounded-xl text-sm font-semibold shadow-md active:scale-[0.98]"
-                    >
-                        Checkout
-                    </Button>
-                </div>
+            {/* Sleek Luxury Sticky Mobile Bottom Bar */}
+            <div className="fixed inset-x-0 bottom-0 z-40 lg:hidden bg-[#FAF5EE]/95 dark:bg-[#161310]/95 backdrop-blur-md border-t border-[#C69745]/30 px-5 pt-2.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] shadow-[0_-10px_32px_rgba(25,22,20,0.08)]">
+                <p className="text-center text-[11px] tracking-wide text-[#6A5B4E] dark:text-white/60 mb-2">
+                    Free delivery across India · Dispatch in 24–48 hrs
+                </p>
+                <button
+                    type="button"
+                    onClick={() => navigate('/checkout')}
+                    className="flex min-h-[50px] w-full items-center justify-center gap-2.5 rounded-full bg-[#87322A] hover:bg-[#72251F] px-6 text-[15px] font-medium tracking-wide text-white shadow-[0_8px_24px_rgba(135,50,42,0.28)] transition-all active:scale-[0.98]"
+                >
+                    <span>Checkout</span>
+                    <span className="opacity-60">•</span>
+                    <span className="tabular-nums font-semibold">{fmtPrice(totalPrice)}</span>
+                    <ArrowRight className="h-4 w-4 ml-0.5" />
+                </button>
             </div>
         </div>
     )
 }
 
-export default Cart;
+export default Cart

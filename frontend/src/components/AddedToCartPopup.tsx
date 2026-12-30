@@ -72,8 +72,8 @@ export function AddedToCartPopup() {
                 <p className="truncate text-sm font-semibold text-[#191614] dark:text-[#FAF5EE]">
                   {product.name}
                 </p>
-                <p className="text-[11px] text-[#5C4E42] dark:text-white/65">
-                  {totalItems} {totalItems === 1 ? 'item' : 'items'} · ₹{totalPrice.toFixed(0)}
+                <p className="text-[11px] text-[#5C4E42] dark:text-white/65 tabular-nums">
+                  {totalItems} {totalItems === 1 ? 'item' : 'items'} · ₹{Math.round(totalPrice).toLocaleString('en-IN')}
                 </p>
               </div>
 
