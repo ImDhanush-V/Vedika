@@ -93,7 +93,7 @@ export const AdminLogin = () => {
                         </label>
                         <Link
                             to="/admin/forgot-password"
-                            className="text-[11px] font-medium text-[#C69745] hover:text-[#E2BE74] transition-colors"
+                            className="text-[11px] font-medium text-[#C69745] hover:text-[#E2BE74] hover:underline underline-offset-4 transition-colors"
                         >
                             Forgot?
                         </Link>
@@ -113,7 +113,7 @@ export const AdminLogin = () => {
                             type="button"
                             aria-label={showPassword ? 'Hide password' : 'Show password'}
                             onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-0 top-1/2 -translate-y-1/2 p-1.5 text-white/40 hover:text-[#E2BE74] transition-colors"
+                            className="absolute right-0 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full text-white/45 hover:text-[#E2BE74] hover:bg-white/5 transition-all active:scale-90"
                         >
                             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
@@ -130,7 +130,7 @@ export const AdminLogin = () => {
                         ) : (
                             <>
                                 Sign In
-                                <ArrowRight className="h-4 w-4" />
+                                <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                             </>
                         )}
                     </button>

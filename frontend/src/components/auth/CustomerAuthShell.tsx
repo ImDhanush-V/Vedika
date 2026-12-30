@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
+import { AuthProductCarousel } from '@/components/auth/AuthProductCarousel';
 
 interface CustomerAuthShellProps {
     eyebrow: string;
@@ -14,6 +15,9 @@ interface CustomerAuthShellProps {
     imageAlt?: string;
     panelHeadline?: string;
     panelCaption?: string;
+    showLeadShowcase?: boolean;
+    showFounderNote?: boolean;
+    belowFooter?: ReactNode;
     footer?: ReactNode;
     children: ReactNode;
 }
@@ -24,119 +28,60 @@ export function CustomerAuthShell({
     subtitle,
     backTo = '/',
     backLabel = 'Back to Store',
-    imageSrc = '/images/hero.jpg',
-    imageWebp = '/images/hero.webp',
-    imageAlt = 'VEDIKA Ayurveda',
-    panelHeadline = 'Quiet rituals crafted from pure botanicals.',
+    imageSrc = '/images/vedika-login-showcase.jpg',
+    imageWebp = '/images/vedika-login-showcase.webp',
+    panelHeadline = 'Pure care, naturally crafted.',
     panelCaption = 'Timeless Ayurvedic care for calm skin and luminous hair.',
+    showLeadShowcase = true,
+    showFounderNote = false,
+    belowFooter,
     footer,
     children,
 }: CustomerAuthShellProps) {
     return (
         <div className="min-h-screen grid lg:grid-cols-12 bg-[#FAF5EE] dark:bg-[#12100E] text-[#191614] dark:text-[#FAF5EE]">
-            {/* Left Full-Bleed Editorial Visual (Desktop) */}
-            <div className="relative hidden lg:flex lg:col-span-6 xl:col-span-7 overflow-hidden bg-[#191614]">
-                <picture className="absolute inset-0 h-full w-full">
-                    <source srcSet={imageWebp} type="image/webp" />
-                    <img
-                        src={imageSrc}
-                        alt={imageAlt}
-                        className="h-full w-full object-cover object-center scale-[1.03]"
-                    />
-                </picture>
-                <div
-                    className="absolute inset-0"
-                    style={{
-                        background:
-                            'linear-gradient(180deg, rgba(20,17,15,0.42) 0%, rgba(20,17,15,0.16) 42%, rgba(20,17,15,0.82) 100%)',
-                    }}
-                />
-
-                {/* Subtle inner hairline frame */}
-                <div className="pointer-events-none absolute inset-6 border border-[#E2BE74]/20" />
-
-                <div className="relative z-10 flex w-full flex-col justify-between p-14 text-[#FAF5EE]">
-                    <Link to="/" className="inline-flex items-center gap-3.5 w-fit group">
-                        <picture>
-                            <source srcSet="/images/logo.webp" type="image/webp" />
-                            <img
-                                src="/images/logo.jpg"
-                                alt="VEDIKA Ayurveda"
-                                className="h-11 w-11 rounded-full object-cover ring-1 ring-[#E2BE74]/70 transition-transform duration-500 group-hover:scale-105"
-                            />
-                        </picture>
-                        <div className="leading-none">
-                            <p
-                                className="text-lg font-medium tracking-[0.26em]"
-                                style={{ fontFamily: 'Cinzel, Cormorant Garamond, Georgia, serif' }}
-                            >
-                                VEDIKA
-                            </p>
-                            <p className="mt-1 text-[9px] uppercase tracking-[0.34em] text-[#E2BE74]">
-                                Ayurveda
-                            </p>
-                        </div>
-                    </Link>
-
-                    <motion.div
-                        initial={{ opacity: 0, y: 18 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                        className="max-w-md"
-                    >
-                        <div className="mb-5 h-px w-10 bg-[#E2BE74]" />
-                        <h2
-                            className="text-4xl xl:text-[46px] font-medium leading-[1.12] tracking-tight"
-                            style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
-                        >
-                            {panelHeadline}
-                        </h2>
-                        <p className="mt-4 text-sm leading-relaxed text-[#FAF5EE]/75 font-light">
-                            {panelCaption}
-                        </p>
-                    </motion.div>
-                </div>
-            </div>
+            {/* Left Full-Bleed Live Product Carousel (Desktop) */}
+            <AuthProductCarousel
+                variant="ivory"
+                mode="desktop"
+                backTo={backTo}
+                backLabel={backLabel}
+                includeLeadShowcase={showLeadShowcase}
+                leadHeadline={panelHeadline}
+                leadCaption={panelCaption}
+                leadImageSrc={imageSrc}
+                leadImageWebp={imageWebp}
+                showFounderNote={showFounderNote}
+            />
 
             {/* Right Open Ivory Form Canvas */}
             <div className="relative flex min-h-screen flex-col lg:col-span-6 xl:col-span-5">
-                {/* Mobile Seamless Edge-to-Edge Banner (fades into ivory) */}
-                <div className="relative h-44 w-full overflow-hidden lg:hidden shrink-0">
-                    <picture className="absolute inset-0 h-full w-full">
-                        <source srcSet={imageWebp} type="image/webp" />
-                        <img
-                            src={imageSrc}
-                            alt={imageAlt}
-                            className="h-full w-full object-cover object-center"
-                        />
-                    </picture>
-                    <div
-                        className="absolute inset-0"
-                        style={{
-                            background:
-                                'linear-gradient(180deg, rgba(20,17,15,0.48) 0%, rgba(20,17,15,0.18) 55%, rgba(250,245,238,1) 100%)',
-                        }}
-                    />
-                    <div className="relative z-10 flex items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))]">
-                        <Link
-                            to={backTo}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-[#191614]/40 backdrop-blur-sm px-3.5 py-1.5 text-[11px] font-medium tracking-[0.12em] uppercase text-[#FAF5EE]"
-                        >
-                            <ArrowLeft className="h-3.5 w-3.5" />
-                            {backLabel}
-                        </Link>
-                    </div>
-                </div>
+                {/* Mobile Seamless Edge-to-Edge Product Carousel Banner */}
+                <AuthProductCarousel
+                    variant="ivory"
+                    mode="mobile"
+                    backTo={backTo}
+                    backLabel={backLabel}
+                    includeLeadShowcase={showLeadShowcase}
+                    leadHeadline={panelHeadline}
+                    leadCaption={panelCaption}
+                    leadImageSrc={imageSrc}
+                    leadImageWebp={imageWebp}
+                />
 
-                {/* Mobile Floating Logo Seal */}
-                <div className="relative z-10 -mt-8 flex justify-center lg:hidden">
-                    <Link to="/">
+                {/* Mobile Floating Centered Logo Seal */}
+                <div className="relative z-20 -mt-8 flex justify-center lg:hidden">
+                    <Link
+                        to="/"
+                        className="group rounded-full transition-transform duration-300 active:scale-95"
+                        aria-label="Vedika Ayurveda Home"
+                    >
                         <picture>
                             <source srcSet="/images/logo.webp" type="image/webp" />
                             <img
                                 src="/images/logo.jpg"
                                 alt="VEDIKA"
-                                className="h-16 w-16 rounded-full object-cover ring-2 ring-[#C69745]/75 shadow-[0_8px_24px_rgba(25,22,20,0.14)]"
+                                className="h-16 w-16 rounded-full object-cover ring-2 ring-[#C69745]/80 shadow-[0_10px_28px_rgba(25,22,20,0.16)] transition-transform duration-500 group-hover:scale-105"
                             />
                         </picture>
                     </Link>
@@ -146,10 +91,16 @@ export function CustomerAuthShell({
                 <div className="hidden lg:flex items-center justify-between px-12 pt-10 xl:px-16">
                     <Link
                         to={backTo}
-                        className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em] text-[#6A5B4E] dark:text-[#FAF5EE]/65 hover:text-[#87322A] dark:hover:text-[#E2BE74] transition-colors"
+                        className="group inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.2em] text-[#6A5B4E] dark:text-[#FAF5EE]/65 hover:text-[#87322A] dark:hover:text-[#E2BE74] transition-colors"
                     >
-                        <ArrowLeft className="h-3.5 w-3.5" />
+                        <ArrowLeft className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-x-0.5" />
                         {backLabel}
+                    </Link>
+                    <Link
+                        to="/collections"
+                        className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#9A6E26] dark:text-[#E2BE74] hover:text-[#87322A] transition-colors"
+                    >
+                        Shop Collection
                     </Link>
                 </div>
 
@@ -159,14 +110,22 @@ export function CustomerAuthShell({
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                        className="w-full max-w-[390px]"
+                        className="w-full max-w-[396px]"
                     >
+                        {/* Centered Desktop Subtle Emblem Accent on Mobile already present */}
+                        <div className="hidden lg:flex justify-start mb-6">
+                            <span className="h-px w-8 bg-[#C69745]/75 self-center" />
+                            <span className="ml-3 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#9A6E26] dark:text-[#E2BE74]">
+                                {eyebrow}
+                            </span>
+                        </div>
+
                         <div className="mb-8 text-center lg:text-left">
-                            <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#9A6E26] dark:text-[#E2BE74]">
+                            <p className="lg:hidden text-[10px] font-semibold uppercase tracking-[0.28em] text-[#9A6E26] dark:text-[#E2BE74]">
                                 {eyebrow}
                             </p>
                             <h1
-                                className="mt-2 text-[38px] sm:text-[44px] font-medium leading-[1.08] tracking-tight text-[#191614] dark:text-[#FAF5EE]"
+                                className="mt-1.5 lg:mt-0 text-[38px] sm:text-[46px] font-medium leading-[1.06] tracking-tight text-[#191614] dark:text-[#FAF5EE]"
                                 style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
                             >
                                 {title}
@@ -183,10 +142,12 @@ export function CustomerAuthShell({
                                 {footer}
                             </div>
                         )}
+
+                        {belowFooter && <div className="mt-7">{belowFooter}</div>}
                     </motion.div>
                 </div>
 
-                <div className="pb-6 text-center text-[11px] tracking-wide text-[#9C8C7C]">
+                <div className="pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-[11px] tracking-[0.12em] uppercase text-[#9C8C7C]">
                     © {new Date().getFullYear()} VEDIKA Ayurveda
                 </div>
             </div>
@@ -195,7 +156,7 @@ export function CustomerAuthShell({
 }
 
 export const authUnderlineInput =
-    'w-full bg-transparent border-b border-[#D5C3A6] dark:border-white/20 px-0 py-3 text-base sm:text-sm text-[#191614] dark:text-[#FAF5EE] placeholder:text-[#A99988] rounded-none transition-colors focus:border-[#87322A] dark:focus:border-[#E2BE74] focus:outline-none';
+    'w-full bg-transparent border-b border-[#D5C3A6] dark:border-white/20 px-0 py-3 text-base sm:text-sm text-[#191614] dark:text-[#FAF5EE] placeholder:text-[#A99988] rounded-none transition-all duration-300 hover:border-[#B69B73] focus:border-[#87322A] dark:focus:border-[#E2BE74] focus:outline-none';
 
 export const authPrimaryButton =
-    'w-full min-h-[52px] inline-flex items-center justify-center gap-2 rounded-full bg-[#87322A] hover:bg-[#72251F] text-sm font-medium tracking-[0.06em] text-[#FAF5EE] shadow-[0_10px_28px_rgba(135,50,42,0.22)] transition-all duration-200 active:scale-[0.98] disabled:opacity-55';
+    'group w-full min-h-[52px] inline-flex items-center justify-center gap-2 rounded-full bg-[#87322A] hover:bg-[#72251F] text-sm font-medium tracking-[0.08em] text-[#FAF5EE] shadow-[0_12px_30px_rgba(135,50,42,0.22)] hover:shadow-[0_14px_34px_rgba(135,50,42,0.3)] transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C69745]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF5EE] disabled:opacity-55 disabled:hover:translate-y-0';

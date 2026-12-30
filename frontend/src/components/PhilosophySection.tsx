@@ -1,9 +1,28 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Heart } from 'lucide-react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
 gsap.registerPlugin(ScrollTrigger)
+
+const founderPortraits = [
+    {
+        id: 'saree',
+        label: 'Founder',
+        src: '/images/bhanu-saree.jpg',
+        webp: '/images/bhanu-saree.webp',
+        alt: 'Dr. Bhanupriya — Founder of Vedika in sage green saree',
+        position: 'object-top',
+    },
+    {
+        id: 'clinical',
+        label: 'Clinical',
+        src: '/images/bhanu.jpg',
+        webp: '/images/bhanu.webp',
+        alt: 'Dr. Bhanupriya, BAMS MPH — Founder of Vedika',
+        position: 'object-top',
+    },
+]
 
 const sacredIngredients = [
     'Amla',
@@ -106,6 +125,19 @@ export const PhilosophySection: React.FC = () => {
     const sectionRef = useRef<HTMLDivElement>(null)
     const founderColLeftRef = useRef<HTMLDivElement>(null)
     const founderColRightRef = useRef<HTMLDivElement>(null)
+
+    const [activePortrait, setActivePortrait] = useState(0)
+    const [portraitPaused, setPortraitPaused] = useState(false)
+
+    // Gently alternate between Founder saree portrait & clinical white-coat portrait
+    useEffect(() => {
+        if (portraitPaused) return
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+        const id = window.setInterval(() => {
+            setActivePortrait((prev) => (prev + 1) % founderPortraits.length)
+        }, 6000)
+        return () => window.clearInterval(id)
+    }, [portraitPaused])
 
     // Why Vedika elements
     const whySectionRef = useRef<HTMLDivElement>(null)
@@ -237,22 +269,60 @@ export const PhilosophySection: React.FC = () => {
                 <div className="max-w-7xl mx-auto px-6 sm:px-12">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
 
-                        {/* Left: Founder Photo */}
+                        {/* Left: Founder Photo Showcase (Saree + Clinical Portraits) */}
                         <div ref={founderColLeftRef} className="lg:col-span-5 relative" style={{ opacity: 0 }}>
-                            <div className="relative mx-auto max-w-[420px]">
+                            <div
+                                className="relative mx-auto max-w-[420px]"
+                                onMouseEnter={() => setPortraitPaused(true)}
+                                onMouseLeave={() => setPortraitPaused(false)}
+                            >
                                 <div className="relative rounded-3xl overflow-hidden aspect-[4/5] bg-gradient-to-br from-[#F4E5C8] to-[#EAD3A8] shadow-2xl border border-[#C69745]/30">
-                                    <img
-                                        src="/images/bhanu.jpg"
-                                        alt="Dr. Bhanupriya — Founder of Vedika"
-                                        className="w-full h-full object-cover"
-                                        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-                                    />
-                                    <div className="absolute inset-0 bg-gradient-to-t from-[#191614]/80 via-[#191614]/20 to-transparent" />
-                                    <div className="absolute bottom-6 left-6 right-6 text-white">
-                                        <p className="font-serif text-2xl font-light">Dr. Bhanupriya</p>
-                                        <p className="text-[11px] uppercase tracking-[0.2em] text-[#EAD3A8] mt-1 font-medium">
-                                            BAMS • MPH • Founder of Vedika
-                                        </p>
+                                    {founderPortraits.map((portrait, idx) => (
+                                        <picture
+                                            key={portrait.id}
+                                            className={`absolute inset-0 w-full h-full transition-opacity duration-700 ease-out ${
+                                                idx === activePortrait ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                                            }`}
+                                        >
+                                            <source srcSet={portrait.webp} type="image/webp" />
+                                            <img
+                                                src={portrait.src}
+                                                alt={portrait.alt}
+                                                className={`w-full h-full object-cover ${portrait.position}`}
+                                                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                                            />
+                                        </picture>
+                                    ))}
+                                    <div className="absolute inset-0 bg-gradient-to-t from-[#191614]/82 via-[#191614]/15 to-transparent pointer-events-none" />
+                                    <div className="absolute bottom-6 left-6 right-6 flex items-end justify-between gap-4 text-white">
+                                        <div>
+                                            <p className="font-serif text-2xl font-light">Dr. Bhanupriya</p>
+                                            <p className="text-[11px] uppercase tracking-[0.2em] text-[#EAD3A8] mt-1 font-medium">
+                                                BAMS • MPH • Founder of Vedika
+                                            </p>
+                                        </div>
+                                        <div
+                                            className="flex items-center gap-1.5 rounded-full bg-black/35 backdrop-blur-md p-1 border border-[#EAD3A8]/30 shrink-0"
+                                            role="tablist"
+                                            aria-label="Founder portraits"
+                                        >
+                                            {founderPortraits.map((p, idx) => (
+                                                <button
+                                                    key={p.id}
+                                                    type="button"
+                                                    role="tab"
+                                                    aria-selected={idx === activePortrait}
+                                                    onClick={() => setActivePortrait(idx)}
+                                                    className={`px-2.5 py-1 rounded-full text-[9px] uppercase tracking-[0.14em] font-semibold transition-all duration-300 ${
+                                                        idx === activePortrait
+                                                            ? 'bg-[#EAD3A8] text-[#191614]'
+                                                            : 'text-[#FAF5EE]/75 hover:text-white'
+                                                    }`}
+                                                >
+                                                    {p.label}
+                                                </button>
+                                            ))}
+                                        </div>
                                     </div>
                                 </div>
 
