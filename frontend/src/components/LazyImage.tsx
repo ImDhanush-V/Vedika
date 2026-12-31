@@ -70,7 +70,7 @@ export const LazyImage: React.FC<LazyImageProps> = ({
                         onError={(e) => {
                             setErrored(true);
                             setLoaded(true);
-                            (e.target as HTMLImageElement).src = '/images/logo.jpg';
+                            (e.target as HTMLImageElement).src = '/images/vedika-logo-dark.jpg';
                         }}
                         {...props}
                     />

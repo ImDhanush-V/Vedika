@@ -24,9 +24,9 @@ const NotFound = () => {
                 className="relative z-10 w-full max-w-xl text-center"
             >
                 <picture className="mx-auto mb-6 block w-fit">
-                    <source srcSet="/images/logo.webp" type="image/webp" />
+                    <source srcSet="/images/vedika-logo-dark.webp" type="image/webp" />
                     <img
-                        src="/images/logo.jpg"
+                        src="/images/vedika-logo-dark.jpg"
                         alt="VEDIKA Ayurveda"
                         className="h-16 w-16 rounded-full object-cover ring-2 ring-[#C69745]/60 shadow-lg"
                     />

@@ -176,7 +176,7 @@ export function ComboBundlesSection() {
                                                 alt={prod.name}
                                                 loading="lazy"
                                                 className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
-                                                onError={(e) => { e.currentTarget.src = '/images/logo.jpg' }}
+                                                onError={(e) => { e.currentTarget.src = '/images/vedika-logo-dark.jpg' }}
                                             />
                                         </div>
                                     ))}

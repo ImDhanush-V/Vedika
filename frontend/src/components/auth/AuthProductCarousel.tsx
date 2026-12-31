@@ -67,8 +67,8 @@ export function AuthProductCarousel({
     includeLeadShowcase = true,
     leadHeadline = 'Pure care, naturally crafted.',
     leadCaption = 'Small-batch Ayurvedic rituals for calm skin and luminous hair.',
-    leadImageSrc = '/images/vedika-login-showcase.jpg',
-    leadImageWebp = '/images/vedika-login-showcase.webp',
+    leadImageSrc = '/images/1000078467.jpg',
+    leadImageWebp = '/images/1000078467.webp',
     founderWelcome = false,
     mode,
 }: AuthProductCarouselProps) {

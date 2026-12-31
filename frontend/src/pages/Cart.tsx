@@ -9,7 +9,7 @@ import { fetchWithCache } from '@/lib/cache'
 import type { Product } from '@/types/product'
 
 const convertGoogleDriveLink = (url: string, size = 'w800'): string => {
-    if (!url) return '/images/logo.jpg'
+    if (!url) return '/images/vedika-logo-dark.jpg'
     const drivePatterns = [
         /https:\/\/drive\.google\.com\/file\/d\/([^/?]+)/,
         /https:\/\/drive\.google\.com\/open\?id=([^&]+)/,
@@ -153,7 +153,7 @@ export const Cart = () => {
                                                 src={convertGoogleDriveLink(product.image)}
                                                 alt={product.name}
                                                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                                                onError={(e) => { e.currentTarget.src = '/images/logo.jpg' }}
+                                                onError={(e) => { e.currentTarget.src = '/images/vedika-logo-dark.jpg' }}
                                             />
                                         </div>
                                         <p className="text-xs sm:text-sm font-medium text-[#191614] dark:text-white line-clamp-1">
@@ -278,7 +278,7 @@ export const Cart = () => {
                                                 src={convertGoogleDriveLink(item.image)}
                                                 alt={item.name}
                                                 className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
-                                                onError={(e) => { e.currentTarget.src = '/images/logo.jpg' }}
+                                                onError={(e) => { e.currentTarget.src = '/images/vedika-logo-dark.jpg' }}
                                             />
                                         </button>
 
@@ -391,7 +391,7 @@ export const Cart = () => {
                                                     alt={product.name}
                                                     onClick={() => navigate(`/product/${product._id || product.id}`)}
                                                     className="h-14 w-14 shrink-0 rounded-xl object-cover bg-[#EFE4D4] cursor-pointer"
-                                                    onError={(e) => { e.currentTarget.src = '/images/logo.jpg' }}
+                                                    onError={(e) => { e.currentTarget.src = '/images/vedika-logo-dark.jpg' }}
                                                 />
                                                 <div
                                                     onClick={() => navigate(`/product/${product._id || product.id}`)}

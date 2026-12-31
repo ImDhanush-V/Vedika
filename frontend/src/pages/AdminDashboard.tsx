@@ -1552,7 +1552,7 @@ export const AdminDashboard = () => {
                                                     fontFamily: 'DM Sans, sans-serif'
                                                 }}
                                             >
-                                                +12%
+                                                Live
                                             </div>
                                         </div>
                                         <p
@@ -1565,7 +1565,7 @@ export const AdminDashboard = () => {
                                             className="text-xs text-[#8a8a8a]"
                                             style={{ fontFamily: 'DM Sans, sans-serif' }}
                                         >
-                                            ₹{(stats.totalRevenue * 0.12).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })} more than last week
+                                            From {orders.filter(o => o.paymentStatus === 'paid').length} paid orders
                                         </p>
                                     </div>
                                 </div>
@@ -1617,20 +1617,20 @@ export const AdminDashboard = () => {
                                                     fontFamily: 'DM Sans, sans-serif'
                                                 }}
                                             >
-                                                +8%
+                                                {orders.filter(o => o.status === 'pending').length} pending
                                             </div>
                                         </div>
                                         <p
                                             className="text-[2.5rem] leading-tight font-medium text-[#0d0d0d] mb-1"
                                             style={{ fontFamily: 'Inter, sans-serif', fontWeight: 600, letterSpacing: '-0.02em' }}
                                         >
-                                            {stats.totalOrders}
+                                            {orders.length}
                                         </p>
                                         <p
                                             className="text-xs text-[#8a8a8a]"
                                             style={{ fontFamily: 'DM Sans, sans-serif' }}
                                         >
-                                            {Math.round(stats.totalOrders * 0.08)} more than last week
+                                            {orders.filter(o => o.status === 'confirmed' || o.status === 'processing').length} preparing · {orders.filter(o => o.status === 'delivered').length} delivered
                                         </p>
                                     </div>
                                 </div>
@@ -1682,7 +1682,7 @@ export const AdminDashboard = () => {
                                                     fontFamily: 'DM Sans, sans-serif'
                                                 }}
                                             >
-                                                +15%
+                                                {users.filter(u => u.isVerified).length} verified
                                             </div>
                                         </div>
                                         <p
@@ -1695,7 +1695,7 @@ export const AdminDashboard = () => {
                                             className="text-xs text-[#8a8a8a]"
                                             style={{ fontFamily: 'DM Sans, sans-serif' }}
                                         >
-                                            {Math.round(users.length * 0.15)} new this week
+                                            {users.filter(u => !u.isVerified).length} pending email verification
                                         </p>
                                     </div>
                                 </div>
@@ -1834,13 +1834,16 @@ export const AdminDashboard = () => {
                                     className="text-3xl font-semibold text-[#0d0d0d]"
                                     style={{ fontFamily: 'Inter, sans-serif', letterSpacing: '-0.02em' }}
                                 >
-                                    98.5%
+                                    {(() => {
+                                        const paidCount = orders.filter(o => o.paymentStatus === 'paid').length
+                                        return orders.length > 0 ? `${Math.round((paidCount / orders.length) * 100)}%` : '0%'
+                                    })()}
                                 </p>
                                 <p
-                                    className="text-xs text-[#16a34a] mt-2"
+                                    className="text-xs text-[#8a8a8a] mt-2"
                                     style={{ fontFamily: 'DM Sans, sans-serif' }}
                                 >
-                                    +2.1% from last month
+                                    {orders.filter(o => o.paymentStatus === 'paid').length} paid of {orders.length} orders
                                 </p>
                             </div>
 
@@ -1868,13 +1871,18 @@ export const AdminDashboard = () => {
                                     className="text-3xl font-semibold text-[#0d0d0d]"
                                     style={{ fontFamily: 'Inter, sans-serif', letterSpacing: '-0.02em' }}
                                 >
-                                    ₹{stats.totalOrders > 0 ? Math.round(stats.totalRevenue / stats.totalOrders).toLocaleString('en-IN') : '0'}
+                                    ₹{(() => {
+                                        const paid = orders.filter(o => o.paymentStatus === 'paid')
+                                        if (paid.length === 0) return '0'
+                                        const sum = paid.reduce((s, o) => s + Number(o.totalAmount || 0), 0)
+                                        return Math.round(sum / paid.length).toLocaleString('en-IN')
+                                    })()}
                                 </p>
                                 <p
-                                    className="text-xs text-[#16a34a] mt-2"
+                                    className="text-xs text-[#8a8a8a] mt-2"
                                     style={{ fontFamily: 'DM Sans, sans-serif' }}
                                 >
-                                    +5.3% from last month
+                                    Across {orders.filter(o => o.paymentStatus === 'paid').length} paid orders
                                 </p>
                             </div>
 
@@ -1968,13 +1976,13 @@ export const AdminDashboard = () => {
                                 <div className="space-y-2">
                                     <div className="flex items-center gap-2 mb-2">
                                         <div className="w-2 h-2 rounded-full" style={{ background: '#3b82f6' }}></div>
-                                        <p className="text-sm text-[#525252]" style={{ fontFamily: 'DM Sans, sans-serif' }}>Payment Count</p>
+                                        <p className="text-sm text-[#525252]" style={{ fontFamily: 'DM Sans, sans-serif' }}>Paid Orders</p>
                                     </div>
                                     <p className="text-2xl font-semibold text-[#0d0d0d]" style={{ fontFamily: 'Inter, sans-serif', letterSpacing: '-0.02em' }}>
-                                        {stats.completedOrders}
+                                        {orders.filter(o => o.paymentStatus === 'paid').length}
                                     </p>
                                     <p className="text-xs text-[#8a8a8a]" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                                        Successful transactions
+                                        Verified transactions
                                     </p>
                                 </div>
 
@@ -1985,38 +1993,38 @@ export const AdminDashboard = () => {
                                         <p className="text-sm text-[#525252]" style={{ fontFamily: 'DM Sans, sans-serif' }}>Payment Failures</p>
                                     </div>
                                     <p className="text-2xl font-semibold text-[#0d0d0d]" style={{ fontFamily: 'Inter, sans-serif', letterSpacing: '-0.02em' }}>
-                                        {Math.round(stats.totalOrders * 0.015)}
+                                        {orders.filter(o => o.paymentStatus === 'failed').length}
                                     </p>
                                     <p className="text-xs text-[#8a8a8a]" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                                        1.5% failure rate
+                                        {orders.length > 0 ? ((orders.filter(o => o.paymentStatus === 'failed').length / orders.length) * 100).toFixed(1) : '0'}% failure rate
                                     </p>
                                 </div>
 
-                                {/* Refund Count */}
+                                {/* Cancelled Orders */}
                                 <div className="space-y-2">
                                     <div className="flex items-center gap-2 mb-2">
                                         <div className="w-2 h-2 rounded-full" style={{ background: '#f59e0b' }}></div>
-                                        <p className="text-sm text-[#525252]" style={{ fontFamily: 'DM Sans, sans-serif' }}>Refund Requests</p>
+                                        <p className="text-sm text-[#525252]" style={{ fontFamily: 'DM Sans, sans-serif' }}>Cancelled Orders</p>
                                     </div>
                                     <p className="text-2xl font-semibold text-[#0d0d0d]" style={{ fontFamily: 'Inter, sans-serif', letterSpacing: '-0.02em' }}>
                                         {orders.filter(o => o.status === 'cancelled').length}
                                     </p>
                                     <p className="text-xs text-[#8a8a8a]" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                                        {stats.totalOrders > 0 ? ((orders.filter(o => o.status === 'cancelled').length / stats.totalOrders) * 100).toFixed(1) : '0'}% of total orders
+                                        {orders.length > 0 ? ((orders.filter(o => o.status === 'cancelled').length / orders.length) * 100).toFixed(1) : '0'}% of total orders
                                     </p>
                                 </div>
 
-                                {/* Average Processing Time */}
+                                {/* Shipped & Delivered */}
                                 <div className="space-y-2">
                                     <div className="flex items-center gap-2 mb-2">
                                         <div className="w-2 h-2 rounded-full" style={{ background: '#9333ea' }}></div>
-                                        <p className="text-sm text-[#525252]" style={{ fontFamily: 'DM Sans, sans-serif' }}>Avg Processing</p>
+                                        <p className="text-sm text-[#525252]" style={{ fontFamily: 'DM Sans, sans-serif' }}>Dispatched</p>
                                     </div>
                                     <p className="text-2xl font-semibold text-[#0d0d0d]" style={{ fontFamily: 'Inter, sans-serif', letterSpacing: '-0.02em' }}>
-                                        2.4h
+                                        {orders.filter(o => o.status === 'shipped' || o.status === 'delivered').length}
                                     </p>
                                     <p className="text-xs text-[#8a8a8a]" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                                        Order processing time
+                                        Shipped or delivered
                                     </p>
                                 </div>
                             </div>
@@ -2082,17 +2090,20 @@ export const AdminDashboard = () => {
                                                     ₹{order.totalAmount.toLocaleString('en-IN')}
                                                 </p>
                                                 <span
-                                                    className="inline-block text-xs px-2 py-1 rounded-full mt-1"
+                                                    className="inline-block text-xs px-2 py-1 rounded-full mt-1 capitalize"
                                                     style={{
                                                         fontFamily: 'DM Sans, sans-serif',
-                                                        background: order.status === 'Delivered' ? 'rgba(22, 163, 74, 0.1)' :
-                                                            order.status === 'Pending' ? 'rgba(234, 88, 12, 0.1)' :
-                                                                order.status === 'Processing' ? 'rgba(59, 130, 246, 0.1)' :
-                                                                    'rgba(0,0,0,0.05)',
-                                                        color: order.status === 'Delivered' ? '#16a34a' :
-                                                            order.status === 'Pending' ? '#ea580c' :
-                                                                order.status === 'Processing' ? '#3b82f6' :
-                                                                    '#525252'
+                                                        background: order.status.toLowerCase() === 'delivered' ? 'rgba(22, 163, 74, 0.1)' :
+                                                            order.status.toLowerCase() === 'pending' ? 'rgba(234, 88, 12, 0.1)' :
+                                                                order.status.toLowerCase() === 'confirmed' ? 'rgba(22, 163, 74, 0.1)' :
+                                                                    order.status.toLowerCase() === 'processing' || order.status.toLowerCase() === 'shipped' ? 'rgba(59, 130, 246, 0.1)' :
+                                                                        order.status.toLowerCase() === 'cancelled' ? 'rgba(220, 38, 38, 0.1)' :
+                                                                            'rgba(0,0,0,0.05)',
+                                                        color: order.status.toLowerCase() === 'delivered' || order.status.toLowerCase() === 'confirmed' ? '#16a34a' :
+                                                            order.status.toLowerCase() === 'pending' ? '#ea580c' :
+                                                                order.status.toLowerCase() === 'processing' || order.status.toLowerCase() === 'shipped' ? '#3b82f6' :
+                                                                    order.status.toLowerCase() === 'cancelled' ? '#dc2626' :
+                                                                        '#525252'
                                                     }}
                                                 >
                                                     {order.status}
@@ -4480,7 +4491,7 @@ export const AdminDashboard = () => {
                                                 style={{ fontFamily: 'DM Sans, sans-serif' }}
                                             >
                                                 <Plus className="h-3 w-3" />
-                                                Add Color
+                                                Add Option
                                             </button>
                                         </div>
                                         {fieldErrors.colors && <p className="text-red-500 text-xs" style={{ fontFamily: 'DM Sans, sans-serif' }}>{fieldErrors.colors}</p>}
@@ -4497,7 +4508,7 @@ export const AdminDashboard = () => {
                                                         onChange={(e) => handleColorChange(index, 'name', e.target.value)}
                                                         className="flex-1 px-4 py-2.5 bg-white border border-[rgba(0,0,0,0.08)] rounded-xl focus:outline-none focus:border-[#c9a227] text-[#0d0d0d]"
                                                         style={{ fontFamily: 'DM Sans, sans-serif', color: '#0d0d0d' }}
-                                                        placeholder="Color name (e.g., Matte Black)"
+                                                        placeholder="Option name (e.g., 100 ml, Travel Size)"
                                                     />
                                                     <input
                                                         type="color"
@@ -4577,7 +4588,7 @@ export const AdminDashboard = () => {
                                             <div className="p-3 rounded-lg bg-[#f5f5f5] border border-[rgba(0,0,0,0.04)]">
                                                 <div className="flex justify-between text-xs" style={{ fontFamily: 'DM Sans, sans-serif' }}>
                                                     <span className="text-[#8a8a8a]">
-                                                        Total Colors: <span className="text-[#0d0d0d] font-medium">{productForm.colors.filter(c => c.name.trim()).length}</span>
+                                                        Total Options: <span className="text-[#0d0d0d] font-medium">{productForm.colors.filter(c => c.name.trim()).length}</span>
                                                     </span>
                                                     <span className="text-[#8a8a8a]">
                                                         Total Stock: <span className="text-[#0d0d0d] font-medium">{productForm.colors.reduce((sum, c) => sum + (Number(c.quantity) || 0), 0)}</span>
@@ -4718,7 +4729,7 @@ export const AdminDashboard = () => {
                                                                         alt={`Product ${index + 1}`}
                                                                         className="w-full h-full object-cover"
                                                                         onError={(e) => {
-                                                                            (e.target as HTMLImageElement).src = '/images/logo.jpg'
+                                                                            (e.target as HTMLImageElement).src = '/images/vedika-logo-dark.jpg'
                                                                         }}
                                                                     />
                                                                 </div>

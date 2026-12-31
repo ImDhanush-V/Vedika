@@ -569,7 +569,7 @@ export default function Checkout() {
                             setConfirmedItems(
                                 items.map(it => ({
                                     name: it.name,
-                                    image: (Array.isArray(it.images) && it.images[0]) || it.image || '/images/logo.jpg',
+                                    image: (Array.isArray(it.images) && it.images[0]) || it.image || '/images/vedika-logo-dark.jpg',
                                     quantity: it.quantity,
                                     price: it.selectedColorPrice || it.price,
                                     selectedColor: it.selectedColor,
@@ -627,7 +627,7 @@ export default function Checkout() {
                 setConfirmedItems(
                     items.map(it => ({
                         name: it.name,
-                        image: (Array.isArray(it.images) && it.images[0]) || it.image || '/images/logo.jpg',
+                        image: (Array.isArray(it.images) && it.images[0]) || it.image || '/images/vedika-logo-dark.jpg',
                         quantity: it.quantity,
                         price: it.selectedColorPrice || it.price,
                         selectedColor: it.selectedColor,
@@ -1180,10 +1180,10 @@ export default function Checkout() {
                                         {items.map((item) => (
                                             <div key={item.cartItemId || item._id || item.id} className="py-3 flex items-center gap-3 text-sm">
                                                 <img
-                                                    src={(Array.isArray(item.images) && item.images[0]) || item.image || '/images/logo.jpg'}
+                                                    src={(Array.isArray(item.images) && item.images[0]) || item.image || '/images/vedika-logo-dark.jpg'}
                                                     alt={item.name}
                                                     className="h-12 w-12 rounded-xl object-cover bg-[#EFE4D4] shrink-0"
-                                                    onError={(e) => { e.currentTarget.src = '/images/logo.jpg'; }}
+                                                    onError={(e) => { e.currentTarget.src = '/images/vedika-logo-dark.jpg'; }}
                                                 />
                                                 <div className="min-w-0 flex-1">
                                                     <p className="font-medium text-[#191614] dark:text-white truncate">{item.name}</p>
@@ -1494,9 +1494,9 @@ export default function Checkout() {
                                         className="mx-auto mb-5 relative w-fit"
                                     >
                                         <picture>
-                                            <source srcSet="/images/logo.webp" type="image/webp" />
+                                            <source srcSet="/images/vedika-logo-dark.webp" type="image/webp" />
                                             <img
-                                                src="/images/logo.jpg"
+                                                src="/images/vedika-logo-dark.jpg"
                                                 alt="VEDIKA Ayurveda"
                                                 className="h-16 w-16 rounded-full object-cover ring-2 ring-[#C69745] shadow-[0_10px_30px_rgba(198,151,69,0.3)]"
                                             />
@@ -1625,7 +1625,7 @@ export default function Checkout() {
                                                             src={it.image}
                                                             alt={it.name}
                                                             className="h-12 w-12 rounded-xl object-cover border border-[#E8DCC8] shrink-0"
-                                                            onError={(e) => { e.currentTarget.src = '/images/logo.jpg'; }}
+                                                            onError={(e) => { e.currentTarget.src = '/images/vedika-logo-dark.jpg'; }}
                                                         />
                                                         <div className="min-w-0 flex-1 text-left">
                                                             <p className="text-sm font-semibold text-[#191614] dark:text-white truncate">{it.name}</p>

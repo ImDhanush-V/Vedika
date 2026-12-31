@@ -125,7 +125,7 @@ function SidebarContent({
       >
         <div className="flex items-center gap-3 overflow-hidden">
           <img
-            src="/images/logo.jpg"
+            src="/images/vedika-logo-dark.jpg"
             alt="VEDIKA"
             className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-[#C69745]/60 shadow-[0_0_20px_rgba(198,151,69,0.25)]"
           />

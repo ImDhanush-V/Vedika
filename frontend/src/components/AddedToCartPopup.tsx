@@ -25,7 +25,7 @@ export function AddedToCartPopup() {
   const rawImg =
     (Array.isArray(product?.images) && product.images[0]) ||
     product?.image ||
-    '/images/logo.jpg'
+    '/images/vedika-logo-dark.jpg'
 
   return (
     <AnimatePresence>
@@ -56,7 +56,7 @@ export function AddedToCartPopup() {
                   alt={product.name}
                   className="h-full w-full object-cover"
                   onError={(e) => {
-                    e.currentTarget.src = '/images/logo.jpg'
+                    e.currentTarget.src = '/images/vedika-logo-dark.jpg'
                   }}
                 />
                 <span className="absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white ring-2 ring-[#FFFCF8] dark:ring-[#1C1815]">
