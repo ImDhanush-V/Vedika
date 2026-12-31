@@ -12,7 +12,7 @@ interface SEOHeadProps {
 const SITE_URL = 'https://vedikaayurveda.in'
 const DEFAULT_TITLE = 'Vedika Pure Ayurveda — Cold-Pressed Ayurvedic Hair & Skin Care'
 const DEFAULT_DESC =
-    'Shop Vedika Pure Ayurveda — small-batch cold-pressed Hair Oil, Kumkumadi Face Brightening Oil, Herbal Hair Cleanser, Saffron Face Pack & Aloe Vera Saffron Gel.'
+    'Shop Vedika Pure Ayurveda: cold-pressed Hair Oil, Kumkumadi Oil, Herbal Cleanser, Saffron Face Pack & Aloe Saffron Gel. Free Pan-India delivery.'
 const DEFAULT_IMAGE = `${SITE_URL}/images/hero.jpg`
 
 const upsertMeta = (attr: 'name' | 'property', key: string, content: string) => {

@@ -975,12 +975,12 @@ export const VedikaHero: React.FC = () => {
                                 exit={{ opacity: 0, y: -4 }}
                                 transition={{ duration: 0.25 }}
                             >
-                                <h1
+                                <h2
                                     className="text-[34px] italic font-medium leading-[1.02] text-[#FAF5EE]"
                                     style={{ fontFamily: '"Playfair Display", "Cormorant Garamond", Georgia, serif' }}
                                 >
                                     {active.short}
-                                </h1>
+                                </h2>
                                 <p className="mt-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#E8C574]">
                                     {active.meta.tagline}
                                 </p>
