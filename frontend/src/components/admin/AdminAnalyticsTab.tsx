@@ -460,7 +460,6 @@ export function AdminAnalyticsTab({
                             [
                                 ['all', 'All'],
                                 ['waiting_payment', 'Waiting Payment'],
-                                ['utr_review', 'UTR Review'],
                                 ['checkout_started', 'Checkout Left'],
                                 ['in_cart', 'In Cart'],
                             ] as const
