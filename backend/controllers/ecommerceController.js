@@ -4,14 +4,51 @@
  */
 import { Coupon, Return, Refund, AuditLog } from '../models/EcommerceModels.js';
 import Order from '../models/Order.js';
+import { query as dbQuery } from '../config/db.js';
 import { isValidId } from '../db/idUtils.js';
 
-// ── Coupons ──────────────────────────────────────────────────────────────────
+// ── Coupons & Creator Collaborations ─────────────────────────────────────────
 
 export const getAllCoupons = async (req, res) => {
     try {
-        const coupons = await Coupon.find().sort({ createdAt: -1 });
-        res.json({ success: true, coupons });
+        const [coupons, statsRes] = await Promise.all([
+            Coupon.find().sort({ createdAt: -1 }),
+            dbQuery(
+                `SELECT
+                    UPPER(TRIM(coupon_code)) AS code,
+                    COUNT(*)::int AS total_orders,
+                    COUNT(*) FILTER (WHERE payment_status = 'paid')::int AS paid_orders,
+                    COALESCE(SUM(total_amount) FILTER (WHERE payment_status = 'paid'), 0)::float AS paid_revenue,
+                    COALESCE(SUM(discount) FILTER (WHERE payment_status = 'paid'), 0)::float AS total_discount
+                 FROM orders
+                 WHERE coupon_code IS NOT NULL AND TRIM(coupon_code) <> ''
+                 GROUP BY UPPER(TRIM(coupon_code))`
+            ),
+        ]);
+
+        const statsMap = new Map();
+        for (const row of statsRes.rows || []) {
+            statsMap.set(row.code, row);
+        }
+
+        const enriched = coupons.map((c) => {
+            const obj = typeof c.toObject === 'function' ? c.toObject() : c;
+            const st = statsMap.get(String(obj.code || '').toUpperCase());
+            const paidRevenue = st ? Number(st.paid_revenue) : 0;
+            const commPct = Number(obj.commissionPercent) || 0;
+            return {
+                ...obj,
+                stats: {
+                    totalOrders: st ? Number(st.total_orders) : 0,
+                    paidOrders: st ? Number(st.paid_orders) : 0,
+                    paidRevenue,
+                    totalDiscount: st ? Number(st.total_discount) : 0,
+                    estimatedCommission: commPct > 0 ? Math.round((paidRevenue * commPct) / 100) : 0,
+                },
+            };
+        });
+
+        res.json({ success: true, coupons: enriched });
     } catch (err) {
         console.error('Storefront operation error:', err);
         res.status(500).json({ success: false, message: 'Internal server error' });
@@ -27,9 +64,13 @@ export const createCoupon = async (req, res) => {
             minimumOrder,
             maximumDiscount,
             usageLimit,
+            perUserLimit,
             startsAt,
             expiresAt,
             description,
+            partnerName,
+            partnerEmail,
+            commissionPercent,
             active
         } = req.body;
 
@@ -49,9 +90,13 @@ export const createCoupon = async (req, res) => {
             minimumOrder: Number(minimumOrder) || 0,
             maximumDiscount: maximumDiscount ? Number(maximumDiscount) : null,
             usageLimit: usageLimit ? Number(usageLimit) : null,
+            perUserLimit: perUserLimit ? Number(perUserLimit) : 1,
             startsAt: startsAt ? new Date(startsAt) : new Date(),
             expiresAt: expiresAt ? new Date(expiresAt) : null,
             description: description || '',
+            partnerName: partnerName ? String(partnerName).trim() : null,
+            partnerEmail: partnerEmail ? String(partnerEmail).trim() : null,
+            commissionPercent: Math.max(0, Math.min(50, Number(commissionPercent) || 0)),
             active: active !== false
         });
 

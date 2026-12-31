@@ -1060,7 +1060,7 @@ export default function Orders() {
                 title="Cancel Order?"
                 message={
                     cancelModal.orderId && orders.find(o => o._id === cancelModal.orderId)?.paymentMethod === 'razorpay' && orders.find(o => o._id === cancelModal.orderId)?.paymentStatus === 'paid'
-                        ? "Are you sure you want to cancel this order? A refund will be automatically initiated and processed within 5-7 working days to your original payment method."
+                        ? "We do not offer monetary refunds on paid orders. If you need a replacement, exchange, or store credit, please reach out to our care team."
                         : "Are you sure you want to cancel this order? This action cannot be undone."
                 }
                 confirmText="Yes, Cancel Order"

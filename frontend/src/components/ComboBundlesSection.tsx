@@ -110,11 +110,11 @@ export function ComboBundlesSection() {
     }
 
     return (
-        <section className="mt-16 pt-12 border-t border-[#E3D5BE] dark:border-white/10">
+        <section id="duo-packs" className="mt-14 pt-12 border-t border-[#E3D5BE] dark:border-white/10">
             <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                 <div>
                     <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#9A6E26] dark:text-[#E2BE74]">
-                        Paired Rituals
+                        Paired Rituals · Duo Packs
                     </p>
                     <h2
                         className="mt-1.5 text-3xl sm:text-4xl font-medium text-[#191614] dark:text-white"
@@ -124,11 +124,11 @@ export function ComboBundlesSection() {
                     </h2>
                 </div>
                 <p className="text-xs text-[#6A5B4E] dark:text-white/60 max-w-xs">
-                    Each duo adds the individual bottles to your bag and copies the matching savings code.
+                    Curated 2-bottle sets — tap Add Duo to place both in your bag and copy your savings code.
                 </p>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-3">
+            <div className="grid gap-5 md:grid-cols-3">
                 {RITUAL_BUNDLES.map((bundle) => {
                     const bundleProducts = resolveProducts(bundle.themes)
                     const mrpTotal = bundleProducts.reduce((sum, p) => sum + Number(p.price || 0), 0)
@@ -146,17 +146,17 @@ export function ComboBundlesSection() {
                     return (
                         <div
                             key={bundle.id}
-                            className="flex flex-col justify-between border-t border-[#E3D5BE] dark:border-white/10 pt-5 md:border-t-0 md:border-l md:first:border-l-0 md:pl-6 md:first:pl-0 md:pt-0"
+                            className="flex flex-col justify-between rounded-3xl border border-[#C69745]/30 bg-white dark:bg-[#1A1613] p-5 shadow-[0_8px_30px_-14px_rgba(92,50,20,0.16)] transition-all duration-300 hover:-translate-y-1 hover:border-[#C69745]/65 hover:shadow-[0_18px_40px_-16px_rgba(92,50,20,0.22)]"
                         >
                             <div>
                                 <div className="flex items-center justify-between gap-2 mb-4">
-                                    <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#87322A] dark:text-[#E2BE74]">
+                                    <span className="inline-flex items-center rounded-full bg-[#87322A] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#FAF5EE]">
                                         {bundle.badge}
                                     </span>
                                     <button
                                         type="button"
                                         onClick={() => handleCopy(bundle.couponCode)}
-                                        className="inline-flex items-center gap-1 rounded-full border border-[#C69745]/50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#8A6118] dark:text-[#E2BE74] hover:border-[#87322A] transition-colors"
+                                        className="inline-flex items-center gap-1 rounded-full border border-[#C69745]/55 bg-[#FBF6EC] dark:bg-white/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#8A6118] dark:text-[#E2BE74] hover:border-[#87322A] transition-colors"
                                         title={`Copy code ${bundle.couponCode}`}
                                     >
                                         <Tag className="h-3 w-3" />
@@ -165,17 +165,17 @@ export function ComboBundlesSection() {
                                     </button>
                                 </div>
 
-                                <div className="flex items-center -space-x-3 mb-4">
+                                <div className="grid grid-cols-2 gap-2.5 mb-4">
                                     {bundleProducts.map((prod) => (
                                         <div
                                             key={String(prod._id || prod.id || prod.name)}
-                                            className="h-20 w-20 overflow-hidden rounded-2xl border-2 border-[#FAF5EE] dark:border-[#12100E] bg-[#EFE4D4]"
+                                            className="aspect-[4/5] overflow-hidden rounded-2xl border border-[#E8DCC8] dark:border-white/10 bg-[#EFE4D4]"
                                         >
                                             <img
                                                 src={prod.image}
                                                 alt={prod.name}
                                                 loading="lazy"
-                                                className="h-full w-full object-cover"
+                                                className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
                                                 onError={(e) => { e.currentTarget.src = '/images/logo.jpg' }}
                                             />
                                         </div>
@@ -191,8 +191,8 @@ export function ComboBundlesSection() {
                                 <p className="mt-1 text-xs leading-relaxed text-[#6A5B4E] dark:text-white/65">
                                     {bundle.tagline}
                                 </p>
-                                <p className="mt-2.5 text-[11px] text-[#7A6A5C] dark:text-white/60">
-                                    {bundleProducts.map((p) => p.name.replace(/^Vedika\s+/i, '')).join(' + ')}
+                                <p className="mt-2.5 text-[11px] font-medium text-[#8A6118] dark:text-[#E2BE74]">
+                                    {bundleProducts.map((p) => p.name.replace(/^Vedika\s+/i, '')).join('  +  ')}
                                 </p>
                             </div>
 
@@ -206,7 +206,7 @@ export function ComboBundlesSection() {
                                             {fmtPrice(mrpTotal)}
                                         </span>
                                     </div>
-                                    <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                                    <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
                                         Save {fmtPrice(savings)}
                                     </span>
                                 </div>
@@ -215,12 +215,12 @@ export function ComboBundlesSection() {
                                     type="button"
                                     disabled={outOfStock}
                                     onClick={() => handleAddBundle(bundle)}
-                                    className={`w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full text-xs font-medium tracking-[0.08em] uppercase transition-all active:scale-[0.98] ${
+                                    className={`w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-full text-xs font-semibold tracking-[0.08em] uppercase transition-all active:scale-[0.98] ${
                                         outOfStock
                                             ? 'border border-[#D8C7AC] text-[#9C8C7C] cursor-not-allowed'
                                             : isAdded
                                                 ? 'bg-emerald-700 text-white'
-                                                : 'bg-[#87322A] hover:bg-[#72251F] text-white'
+                                                : 'bg-[#191614] hover:bg-[#87322A] text-[#FAF5EE]'
                                     }`}
                                 >
                                     {outOfStock ? (
@@ -233,7 +233,7 @@ export function ComboBundlesSection() {
                                     ) : (
                                         <>
                                             <ShoppingBag className="h-3.5 w-3.5" />
-                                            Add Duo
+                                            Add Duo to Bag
                                         </>
                                     )}
                                 </button>

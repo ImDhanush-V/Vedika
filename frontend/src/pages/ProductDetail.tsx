@@ -7,6 +7,7 @@ import { useCart } from '@/context/CartContext'
 import { useAuth } from '@/context/AuthContext'
 import { useWishlist } from '@/context/WishlistContext'
 import { API_URL } from '@/config/api'
+import { trackStoreEvent } from '@/lib/analytics'
 import { PincodeChecker } from '@/components/PincodeChecker'
 import type { Product } from '@/types/product'
 import { vedikaProducts } from '@/data/products'
@@ -118,10 +119,24 @@ export const ProductDetail = () => {
                     const data = await response.json()
                     setProduct(data)
                     setSelectedColor(data.colors?.[0])
+                    trackStoreEvent({
+                        eventType: 'product_view',
+                        productId: data._id || data.id,
+                        productName: data.name,
+                        cartValue: Number(data.price) || 0,
+                        metadata: { source: 'product_detail' },
+                    })
                     return
                 }
                 const fallback = vedikaProducts.find(p => String(p.id) === String(id) || p._id === id || p.theme === id) || vedikaProducts[0]
                 setProduct(fallback)
+                trackStoreEvent({
+                    eventType: 'product_view',
+                    productId: fallback._id || fallback.id,
+                    productName: fallback.name,
+                    cartValue: Number(fallback.price) || 0,
+                    metadata: { source: 'product_detail' },
+                })
             } catch {
                 const fallback = vedikaProducts.find(p => String(p.id) === String(id) || p._id === id || p.theme === id) || vedikaProducts[0]
                 setProduct(fallback)

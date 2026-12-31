@@ -248,8 +248,13 @@ export const updateOrderStatus = async (req, res) => {
             await restoreOrderStock(order.items);
             order.stockReserved = false;
 
-            // Initiate refund for Razorpay payments
-            if (order.paymentMethod === 'razorpay' && order.paymentStatus === 'paid') {
+            // Auto-refunds are OFF by default (policy: return/replacement or store credit only).
+            // Set ENABLE_AUTO_RAZORPAY_REFUNDS=true only if you wish to trigger Razorpay fee-bearing refunds.
+            if (
+                process.env.ENABLE_AUTO_RAZORPAY_REFUNDS === 'true' &&
+                order.paymentMethod === 'razorpay' &&
+                order.paymentStatus === 'paid'
+            ) {
                 refundResult = await initiateRefund(order);
             }
         }
@@ -472,8 +477,13 @@ export const cancelOrder = async (req, res) => {
             order.stockReserved = false;
         }
 
-        // Initiate refund for Razorpay payments
-        if (order.paymentMethod === 'razorpay' && order.paymentStatus === 'paid') {
+        // Auto-refunds are OFF by default (policy: return/replacement or store credit only).
+        // Set ENABLE_AUTO_RAZORPAY_REFUNDS=true only if you wish to trigger Razorpay fee-bearing refunds.
+        if (
+            process.env.ENABLE_AUTO_RAZORPAY_REFUNDS === 'true' &&
+            order.paymentMethod === 'razorpay' &&
+            order.paymentStatus === 'paid'
+        ) {
             refundResult = await initiateRefund(order);
         }
 
@@ -490,6 +500,8 @@ export const cancelOrder = async (req, res) => {
         let responseMessage = 'Order cancelled successfully';
         if (refundResult && refundResult.success) {
             responseMessage += '. Refund initiated and will be processed in 5-7 working days.';
+        } else if (order.paymentStatus === 'paid') {
+            responseMessage += '. Please contact our team for a replacement or store credit.';
         }
 
         res.json({

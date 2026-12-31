@@ -31,7 +31,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/components/ui/toast';
 import { API_URL } from '@/config/api';
+import { trackStoreEvent } from '@/lib/analytics';
 import {
     fetchPaymentConfig,
     validatePromoCoupon,
@@ -85,6 +87,7 @@ export default function Checkout() {
     const navigate = useNavigate();
     const { items, totalPrice, clearCart } = useCart();
     const { user, token } = useAuth();
+    const { showToast } = useToast();
 
     // Step management: 'address' | 'payment' | 'success'
     const [step, setStep] = useState<'address' | 'payment' | 'success'>('address');
@@ -250,6 +253,53 @@ export default function Checkout() {
         }
     }, [user]);
 
+    // Track real checkout_started event when shopper lands on Checkout with items
+    useEffect(() => {
+        if (step !== 'address' || items.length === 0) return;
+        trackStoreEvent({
+            eventType: 'checkout_started',
+            cartValue: payableTotal,
+            customerName: address.name || user?.name || undefined,
+            customerEmail: customerEmail || user?.email || undefined,
+            customerPhone: address.phone || undefined,
+            metadata: {
+                items: items.map((it) => ({
+                    name: it.name,
+                    qty: it.quantity,
+                    price: it.selectedColorPrice || it.price,
+                })),
+                source: 'checkout_enter',
+            },
+        });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [step]);
+
+    // Update checkout lead details inside Admin Live Insights as shopper fills contact info (debounced)
+    useEffect(() => {
+        if (step !== 'address' || items.length === 0) return;
+        const hasPhone = address.phone.replace(/\D/g, '').length === 10;
+        const hasEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim());
+        if (!hasPhone && !hasEmail) return;
+        const timer = window.setTimeout(() => {
+            trackStoreEvent({
+                eventType: 'checkout_started',
+                cartValue: payableTotal,
+                customerName: address.name.trim() || undefined,
+                customerEmail: customerEmail.trim() || undefined,
+                customerPhone: address.phone.trim() || undefined,
+                metadata: {
+                    items: items.map((it) => ({
+                        name: it.name,
+                        qty: it.quantity,
+                        price: it.selectedColorPrice || it.price,
+                    })),
+                    source: 'checkout_contact',
+                },
+            });
+        }, 1200);
+        return () => window.clearTimeout(timer);
+    }, [address.name, address.phone, customerEmail, items, payableTotal, step]);
+
     // Automatic Pincode Lookup (India Post) + Shiprocket Serviceability Check
     const handlePincodeChange = async (pinValue: string) => {
         const cleanPin = pinValue.replace(/\D/g, '').slice(0, 6);
@@ -279,6 +329,7 @@ export default function Checkout() {
                             .filter(Boolean)
                             .join(', ')
                     );
+                    showToast(`Location found: ${postal.city || ''}, ${postal.state || ''}`, 'success');
                 } else {
                     setPincodeLookupFailed(true);
                 }
@@ -304,7 +355,10 @@ export default function Checkout() {
     const handleSendGuestOtp = async () => {
         const cleanEmail = customerEmail.trim();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-            setGuestOtpError('Please enter a valid email address first.');
+            const msg = 'Please enter a valid email address first.';
+            setGuestOtpError(msg);
+            showToast(msg, 'error');
+            document.getElementById('checkout-email')?.focus();
             return;
         }
         setGuestOtpSending(true);
@@ -314,8 +368,11 @@ export default function Checkout() {
             const res = await sendGuestCheckoutOtp(cleanEmail, address.name);
             setGuestOtpChallenge(res.challengeToken);
             setGuestOtpMessage(res.message);
+            showToast('6-digit verification code sent to your email!', 'success');
         } catch (err: any) {
-            setGuestOtpError(err.message || 'Could not send OTP.');
+            const msg = err.message || 'Could not send OTP.';
+            setGuestOtpError(msg);
+            showToast(msg, 'error');
         } finally {
             setGuestOtpSending(false);
         }
@@ -323,7 +380,9 @@ export default function Checkout() {
 
     const handleVerifyGuestOtp = async () => {
         if (!guestOtpChallenge || guestOtpInput.trim().length !== 6) {
-            setGuestOtpError('Enter the 6-digit code sent to your email.');
+            const msg = 'Enter the 6-digit code sent to your email.';
+            setGuestOtpError(msg);
+            showToast(msg, 'error');
             return;
         }
         setGuestOtpVerifying(true);
@@ -332,48 +391,72 @@ export default function Checkout() {
             const res = await verifyGuestCheckoutOtp(customerEmail.trim(), guestOtpInput.trim(), guestOtpChallenge);
             setGuestVerificationToken(res.verificationToken);
             setGuestOtpMessage('Email verified! You can now complete your guest order.');
+            showToast('Email verified! You can now complete your order.', 'success');
         } catch (err: any) {
-            setGuestOtpError(err.message || 'Verification failed.');
+            const msg = err.message || 'Verification failed.';
+            setGuestOtpError(msg);
+            showToast(msg, 'error');
         } finally {
             setGuestOtpVerifying(false);
         }
     };
 
-    // Client-side address validation
+    // Client-side address validation with popup toast + auto-scroll/focus
     const validateAddress = (): boolean => {
         const errs: FormErrors = {};
+        let firstFieldId: string | null = null;
+        const flag = (field: keyof FormErrors, message: string, id: string) => {
+            errs[field] = message;
+            if (!firstFieldId) firstFieldId = id;
+        };
 
-        if (!address.name.trim()) errs.name = 'Please enter your full name';
+        if (!address.name.trim()) {
+            flag('name', 'Please enter your full name to continue', 'checkout-name');
+        }
         if (!address.phone.trim()) {
-            errs.phone = 'Mobile number is required';
+            flag('phone', 'Please enter your 10-digit mobile number', 'checkout-phone');
         } else if (!/^[6-9]\d{9}$/.test(address.phone.replace(/\D/g, ''))) {
-            errs.phone = 'Please enter a valid 10-digit Indian mobile number';
+            flag('phone', 'Enter a valid 10-digit Indian mobile number', 'checkout-phone');
         }
 
         if (guestNeedsEmailOtp) {
             if (!customerEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim())) {
-                errs.email = 'Valid email address is required for guest verification';
+                flag('email', 'Please enter a valid email address', 'checkout-email');
             } else if (!guestVerificationToken) {
-                errs.email = 'Please verify your email with the 6-digit OTP code';
+                flag('email', 'Please verify your email to continue', 'checkout-email');
             }
         }
 
-        if (!address.street.trim()) errs.street = 'Street address is required';
-        if (!address.city.trim()) errs.city = 'City/District is required';
-        if (!address.state.trim()) errs.state = 'State is required';
-
         if (!address.pincode.trim()) {
-            errs.pincode = '6-digit pincode is required';
+            flag('pincode', 'Please enter your 6-digit pincode', 'checkout-pincode');
         } else if (!/^\d{6}$/.test(address.pincode.trim())) {
-            errs.pincode = 'Please enter a valid 6-digit pincode';
+            flag('pincode', 'Enter a valid 6-digit delivery pincode', 'checkout-pincode');
+        } else if (serviceability && serviceability.serviceable === false) {
+            flag('pincode', 'Sorry, delivery is currently unavailable for this pincode', 'checkout-pincode');
         }
 
-        if (serviceability && serviceability.serviceable === false) {
-            errs.pincode = 'Sorry, our courier partners do not currently deliver to this pincode.';
+        if (!address.city.trim()) {
+            flag('city', 'Please enter your city or district', 'checkout-city');
+        }
+        if (!address.state.trim()) {
+            flag('state', 'Please enter your state', 'checkout-state');
+        }
+        if (!address.street.trim()) {
+            flag('street', 'Please enter your house number and street address', 'checkout-street');
         }
 
         setErrors(errs);
-        return Object.keys(errs).length === 0;
+        const firstMessage = Object.values(errs)[0];
+        if (firstMessage) {
+            showToast(firstMessage, 'warning');
+            if (firstFieldId) {
+                const el = document.getElementById(firstFieldId);
+                el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                el?.focus({ preventScroll: true });
+            }
+            return false;
+        }
+        return true;
     };
 
     // Validate & apply coupon code via backend
@@ -391,9 +474,12 @@ export default function Checkout() {
                 description: coupon.description,
             });
             setCouponInput(coupon.code);
+            showToast(`Code ${coupon.code} applied! You saved ₹${Math.round(coupon.discountAmount)}.`, 'success');
         } catch (err: any) {
             setAppliedCoupon(null);
-            setCouponError(err.message || 'Could not apply coupon');
+            const msg = err.message || 'Could not apply coupon';
+            setCouponError(msg);
+            showToast(msg, 'error');
         } finally {
             setCouponLoading(false);
         }
@@ -444,6 +530,15 @@ export default function Checkout() {
                 }
 
                 const rzOrder = await createRazorpayOrder(payload, token);
+                trackStoreEvent({
+                    eventType: 'payment_pending',
+                    cartValue: payableTotal,
+                    customerName: payload.customerName,
+                    customerEmail: payload.customerEmail,
+                    customerPhone: payload.customerPhone,
+                    orderNumber: rzOrder.orderNumber,
+                    metadata: { paymentMethod: 'razorpay' },
+                });
 
                 const options = {
                     key: rzOrder.key,
@@ -509,7 +604,18 @@ export default function Checkout() {
                         { orderId: rzOrder.orderId, reason: resp?.error?.description || 'Payment failed' },
                         token
                     );
-                    setErrors({ general: resp?.error?.description || 'Payment was declined. Please try again or choose Cash on Delivery.' });
+                    trackStoreEvent({
+                        eventType: 'payment_failed',
+                        cartValue: payableTotal,
+                        customerName: payload.customerName,
+                        customerEmail: payload.customerEmail,
+                        customerPhone: payload.customerPhone,
+                        orderNumber: rzOrder.orderNumber,
+                        metadata: { paymentMethod: 'razorpay', reason: resp?.error?.description || 'Payment failed' },
+                    });
+                    const failMsg = resp?.error?.description || 'Payment was declined. Please try again or choose Cash on Delivery.';
+                    setErrors({ general: failMsg });
+                    showToast(failMsg, 'error');
                     setSubmittingOrder(false);
                 });
                 rzp.open();
@@ -761,7 +867,7 @@ export default function Checkout() {
                         <div className="lg:grid lg:grid-cols-12 lg:gap-12">
                             {/* Open Editorial Form Column */}
                             <div className="lg:col-span-7">
-                                <form onSubmit={handleProceedToPayment} className="space-y-5 font-['Plus_Jakarta_Sans']">
+                                <form onSubmit={handleProceedToPayment} noValidate className="space-y-5 font-['Plus_Jakarta_Sans']">
                                     {/* Full Name & Mobile */}
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                                         <div>
@@ -769,6 +875,7 @@ export default function Checkout() {
                                                 Full Name *
                                             </label>
                                             <input
+                                                id="checkout-name"
                                                 type="text"
                                                 autoComplete="name"
                                                 value={address.name}
@@ -784,6 +891,7 @@ export default function Checkout() {
                                                 Mobile Number *
                                             </label>
                                             <input
+                                                id="checkout-phone"
                                                 type="tel"
                                                 inputMode="tel"
                                                 autoComplete="tel"
@@ -804,6 +912,7 @@ export default function Checkout() {
                                         </label>
                                         <div className="flex flex-col sm:flex-row sm:items-end gap-3">
                                             <input
+                                                id="checkout-email"
                                                 type="email"
                                                 autoComplete="email"
                                                 value={customerEmail}
@@ -872,6 +981,7 @@ export default function Checkout() {
                                         </label>
                                         <div className="relative">
                                             <input
+                                                id="checkout-pincode"
                                                 type="text"
                                                 inputMode="numeric"
                                                 autoComplete="postal-code"
@@ -928,6 +1038,7 @@ export default function Checkout() {
                                                 City *
                                             </label>
                                             <input
+                                                id="checkout-city"
                                                 type="text"
                                                 autoComplete="address-level2"
                                                 value={address.city}
@@ -943,6 +1054,7 @@ export default function Checkout() {
                                                 State *
                                             </label>
                                             <input
+                                                id="checkout-state"
                                                 type="text"
                                                 autoComplete="address-level1"
                                                 value={address.state}
@@ -960,6 +1072,7 @@ export default function Checkout() {
                                             Address *
                                         </label>
                                         <input
+                                            id="checkout-street"
                                             type="text"
                                             autoComplete="street-address"
                                             value={address.street}

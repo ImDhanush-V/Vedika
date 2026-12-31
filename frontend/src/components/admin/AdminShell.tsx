@@ -15,9 +15,11 @@ import {
   Menu,
   X,
   Sparkles,
+  BarChart3,
+  Tag,
 } from 'lucide-react'
 
-export type AdminTab = 'overview' | 'products' | 'orders' | 'users' | 'support' | 'settings'
+export type AdminTab = 'overview' | 'analytics' | 'products' | 'orders' | 'coupons' | 'users' | 'support' | 'settings'
 
 interface AdminShellProps {
   activeTab: AdminTab
@@ -43,6 +45,10 @@ const TAB_META: Record<AdminTab, { label: string; subtitle: string }> = {
     label: 'Overview',
     subtitle: 'Live revenue, pending approvals & pulse across Vedika',
   },
+  analytics: {
+    label: 'Live Insights',
+    subtitle: 'Most viewed rituals, abandoned carts & Razorpay/Shiprocket status',
+  },
   products: {
     label: 'Products',
     subtitle: 'Edit prices, stock & launch new Ayurvedic rituals instantly',
@@ -50,6 +56,10 @@ const TAB_META: Record<AdminTab, { label: string; subtitle: string }> = {
   orders: {
     label: 'Orders',
     subtitle: 'Approve UPI payments, track customers & ship orders',
+  },
+  coupons: {
+    label: 'Codes & Collabs',
+    subtitle: 'Promo codes, creator partnerships & live sales tracking',
   },
   users: {
     label: 'Customers',
@@ -316,6 +326,7 @@ export function AdminShell({
     alert?: boolean
   }[] = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'analytics', label: 'Live Insights', icon: BarChart3 },
     { id: 'products', label: 'Products', icon: ShoppingBag, badge: counts.products },
     {
       id: 'orders',
@@ -324,6 +335,7 @@ export function AdminShell({
       badge: counts.orders,
       alert: counts.pendingUtrs > 0,
     },
+    { id: 'coupons', label: 'Codes & Collabs', icon: Tag },
     { id: 'users', label: 'Customers', icon: Users, badge: counts.users },
     {
       id: 'support',

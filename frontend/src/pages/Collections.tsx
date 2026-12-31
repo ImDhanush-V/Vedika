@@ -98,7 +98,7 @@ export default function Collections() {
         fetchProducts();
     }, [fetchProducts]);
 
-    const categories = ['All', 'Hair Care', 'Skin Care'];
+    const categories = ['All', 'Hair Care', 'Skin Care', 'Duo Packs'];
 
     // Debounced: URL is only updated after user stops typing for 400 ms
     const handleSearchChange = useCallback((value: string) => {
@@ -223,11 +223,37 @@ export default function Collections() {
                                     : 'border-transparent text-[#7A6A5C] dark:text-white/55 hover:text-[#191614] dark:hover:text-white'
                                     }`}
                             >
-                                {category}
+                                {category === 'Duo Packs' ? 'Duo Packs · Save' : category}
                             </button>
                         ))}
                     </div>
                 </div>
+
+                {/* Duo Packs View OR Full Product Grid + Duo Packs */}
+                {selectedCategory === 'Duo Packs' ? (
+                    <div className="-mt-10">
+                        <ComboBundlesSection />
+                    </div>
+                ) : (
+                    <>
+                {/* Quick-Jump Duo Packs Banner for Instant Visibility */}
+                <button
+                    type="button"
+                    onClick={() => document.getElementById('duo-packs')?.scrollIntoView({ behavior: 'smooth' })}
+                    className="mb-6 w-full flex items-center justify-between gap-3 rounded-2xl border border-[#C69745]/35 bg-[#FBF4E7] dark:bg-white/[0.04] px-4 py-3 text-left transition-all hover:border-[#87322A]/50"
+                >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="inline-flex h-6 items-center rounded-full bg-[#87322A] px-2.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#FAF5EE] shrink-0">
+                            Duo Packs
+                        </span>
+                        <span className="text-xs sm:text-sm text-[#3D3229] dark:text-white/85 truncate">
+                            Pair your daily bottles &amp; save up to <strong>₹100</strong> with bundle codes
+                        </span>
+                    </div>
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#87322A] dark:text-[#E2BE74] shrink-0">
+                        View →
+                    </span>
+                </button>
 
                 {/* Whisper-Clean Search & Sort Bar */}
                 <div className="flex flex-col sm:flex-row gap-3 mb-7 sm:mb-9">
@@ -443,6 +469,8 @@ export default function Collections() {
                 )}
                 {/* Curated Ritual Combo Kits */}
                 <ComboBundlesSection />
+                    </>
+                )}
             </div>
         </div>
     );

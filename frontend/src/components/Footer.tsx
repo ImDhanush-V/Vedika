@@ -112,7 +112,7 @@ export const Footer = () => {
                 links: [
                     { label: 'Privacy Policy', to: '/privacy-policy' },
                     { label: 'Terms of Use', to: '/terms' },
-                    { label: 'Returns & Refunds', to: '/refund-policy' },
+                    { label: 'Returns & Replacement', to: '/refund-policy' },
                 ],
             },
         ]

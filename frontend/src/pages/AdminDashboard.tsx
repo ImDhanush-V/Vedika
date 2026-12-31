@@ -4,6 +4,8 @@ import { useToast } from '@/components/ui/toast'
 import { apiCache } from '@/lib/cache'
 import { AdminShell, type AdminTab } from '@/components/admin/AdminShell'
 import { AdminSupportTab, type ContactInquiry } from '@/components/admin/AdminSupportTab'
+import { AdminAnalyticsTab } from '@/components/admin/AdminAnalyticsTab'
+import { AdminCouponsTab } from '@/components/admin/AdminCouponsTab'
 import {
     Package,
     ShoppingBag,
@@ -1493,6 +1495,36 @@ export const AdminDashboard = () => {
                 {/* Overview Tab */}
                 {activeTab === 'overview' && (
                     <div className="space-y-6">
+                        {/* Quick Jump Banner to Live Shopper Funnel & Creator Codes */}
+                        <div className="rounded-2xl border border-[#C69745]/35 bg-gradient-to-r from-[#191614] via-[#261F1B] to-[#3B261C] p-5 text-[#FAF5EE] shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#E8C574]">
+                                    Vedika Studio · Live Storefront
+                                </p>
+                                <p
+                                    className="mt-1 text-xl sm:text-2xl font-medium leading-tight"
+                                    style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+                                >
+                                    Track abandoned carts, most viewed rituals &amp; creator codes in real time.
+                                </p>
+                            </div>
+                            <div className="flex flex-wrap gap-2 shrink-0">
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveTab('analytics')}
+                                    className="rounded-full bg-[#C69745] hover:bg-[#E2BE74] px-4 py-2 text-xs font-semibold text-[#191614] transition-colors"
+                                >
+                                    Open Live Insights →
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveTab('coupons')}
+                                    className="rounded-full border border-white/25 hover:border-[#E8C574] px-4 py-2 text-xs font-medium text-[#FAF5EE] transition-colors"
+                                >
+                                    Codes &amp; Collabs
+                                </button>
+                            </div>
+                        </div>
                         {/* Top Metrics Row */}
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                             {/* Revenue Card */}
@@ -3406,6 +3438,16 @@ export const AdminDashboard = () => {
                 )}
 
                 {/* Settings Tab */}
+                {/* Live Insights & Funnel Analytics Tab */}
+                {activeTab === 'analytics' && (
+                    <AdminAnalyticsTab onJumpToOrders={() => setActiveTab('orders')} />
+                )}
+
+                {/* Coupons & Creator Collaborations Tab */}
+                {activeTab === 'coupons' && (
+                    <AdminCouponsTab onToast={(msg, type) => showToast(msg, type)} />
+                )}
+
                 {/* Support Inbox Tab */}
                 {activeTab === 'support' && (
                     <AdminSupportTab

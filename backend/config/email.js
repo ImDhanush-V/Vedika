@@ -215,51 +215,34 @@ export const sendAdminPasswordResetEmail = async (email, username, token) => {
   }
 
   const adminPath = (process.env.ADMIN_PATH || '/Lord').replace(/\/+$/, '');
-  const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}${adminPath}/reset-password?token=${token}`;
+  const resetUrl = `${getBrandBaseUrl()}${adminPath}/reset-password?token=${encodeURIComponent(token)}`;
+  const safeUsername = escapeHtml(username || 'Admin');
+
+  const content = `
+    <p style="font-size:15px;color:#191614;margin:0 0 12px 0;">Hi ${safeUsername},</p>
+    <p style="font-size:14px;color:#5C4E42;line-height:1.7;margin:0 0 22px 0;">
+      We received a password reset request for your Vedika Ayurveda store panel. Tap the button below to choose a new password.
+    </p>
+    <div style="text-align:center;margin:26px 0;">
+      <a href="${resetUrl}" style="display:inline-block;background:#87322A;color:#FFFFFF !important;padding:14px 34px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:600;letter-spacing:0.3px;">Reset Admin Password &rarr;</a>
+    </div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0;background:#FEF9EE;border-left:3px solid #C69745;border-radius:0 10px 10px 0;">
+      <tr>
+        <td style="padding:14px 16px;font-size:12.5px;color:#5C4E42;line-height:1.6;">
+          <strong style="color:#87322A;">Important:</strong> This single-use link expires in <strong>1 hour</strong>. If you did not request this reset, you can safely ignore this message.
+        </td>
+      </tr>
+    </table>
+    <p style="font-size:11px;color:#9C8C7C;word-break:break-all;margin:12px 0 0 0;text-align:center;">
+      ${resetUrl}
+    </p>
+  `;
 
   const mailOptions = {
-    from: `"VEDIKA Admin" <${process.env.EMAIL_ID}>`,
+    from: `"VEDIKA Ayurveda" <${process.env.EMAIL_ID}>`,
     to: email,
-    subject: 'Admin Password Reset Request - VEDIKA Ayurveda',
-    html: `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <style>
-            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-            .header { background: linear-gradient(135deg, #87322A 0%, #C69745 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-            .content { background: #FAF5EE; padding: 30px; border-radius: 0 0 10px 10px; }
-            .button { display: inline-block; background: #87322A; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin: 20px 0; }
-            .footer { text-align: center; margin-top: 20px; color: #6b7280; font-size: 12px; }
-            .warning { background: #fef3c7; border: 1px solid #f59e0b; padding: 15px; border-radius: 5px; margin: 15px 0; }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <h1>🔐 Admin Password Reset</h1>
-            </div>
-            <div class="content">
-              <h2>Hi ${username},</h2>
-              <p>A password reset was requested for your VEDIKA Ayurveda admin account. Click the button below to reset your password:</p>
-              <center>
-                <a href="${resetUrl}" class="button">Reset Admin Password</a>
-              </center>
-              <p>Or copy and paste this link into your browser:</p>
-              <p style="word-break: break-all; color: #6b7280;">${resetUrl}</p>
-              <div class="warning">
-                <strong>⚠️ Security Notice:</strong> This link will expire in 1 hour. If you didn't request this password reset, please ignore this email and ensure your account is secure.
-              </div>
-              <p>Best regards,<br>The VEDIKA Ayurveda System</p>
-            </div>
-            <div class="footer">
-              <p>&copy; ${new Date().getFullYear()} VEDIKA Ayurveda Admin Panel. All rights reserved.</p>
-            </div>
-          </div>
-        </body>
-      </html>
-    `,
+    subject: 'Admin Password Reset — Vedika Ayurveda',
+    html: getEmailTemplate('Reset Store Password', 'Store panel account recovery', content),
   };
 
   try {
@@ -280,119 +263,29 @@ export const sendBillEmail = async (customerEmail, customerName, order) => {
     return Promise.resolve();
   }
 
-  // Calculate totals
-  const subtotal = order.totalAmount;
-  const tax = subtotal * 0.18; // 18% GST
-  const total = subtotal;
+  const orderRef = escapeHtml(order.orderNumber || String(order._id || '').slice(-8));
+  const content = `
+    <p style="font-size:15px;color:#191614;margin:0 0 10px 0;">Namaste ${escapeHtml(customerName)},</p>
+    <p style="font-size:14px;color:#5C4E42;line-height:1.7;margin:0 0 6px 0;">
+      Here is the official invoice summary for your Vedika Ayurveda order <strong>#${orderRef}</strong>.
+      ${order.razorpayPaymentId || order.paymentId || order.upiUtr
+        ? `Payment Ref: <strong>${escapeHtml(order.upiUtr || order.razorpayPaymentId || order.paymentId)}</strong>.`
+        : ''}
+    </p>
+    ${renderOrderSummaryTable(order, customerName)}
+    <div style="text-align:center;margin:26px 0 8px 0;">
+      <a href="${getBrandBaseUrl()}/orders?order=${encodeURIComponent(order.orderNumber || '')}" style="display:inline-block;background:#87322A;color:#FFFFFF !important;padding:13px 32px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:600;">View Your Order &rarr;</a>
+    </div>
+    <p style="font-size:12px;color:#8C7B6B;text-align:center;margin:14px 0 0 0;">
+      Prices include applicable taxes. For replacement assistance, review our <a href="${getBrandBaseUrl()}/refund-policy" style="color:#87322A;text-decoration:underline;">Returns &amp; Replacement Policy</a>.
+    </p>
+  `;
 
   const mailOptions = {
     from: `"VEDIKA Ayurveda" <${process.env.EMAIL_ID}>`,
     to: customerEmail,
-    subject: `Invoice for Order #${order.orderNumber || order._id.toString().slice(-8)} - VEDIKA Ayurveda`,
-    html: `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <style>
-            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-            .container { max-width: 800px; margin: 0 auto; padding: 20px; }
-            .header { background: linear-gradient(135deg, #87322A 0%, #C69745 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-            .invoice-details { background: #FAF5EE; padding: 20px; border-radius: 0 0 10px 10px; }
-            .bill-to { background: #fff; padding: 15px; border-radius: 8px; margin: 20px 0; border: 1px solid #e5e7eb; }
-            .items-table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-            .items-table th { background: #87322A; color: white; padding: 12px; text-align: left; }
-            .items-table td { padding: 12px; border-bottom: 1px solid #e5e7eb; }
-            .total-section { background: #fff; padding: 15px; border-radius: 8px; margin: 20px 0; border: 2px solid #C69745; }
-            .total-row { display: flex; justify-content: space-between; margin: 8px 0; }
-            .grand-total { font-size: 1.5em; font-weight: bold; color: #87322A; border-top: 2px solid #C69745; padding-top: 10px; margin-top: 10px; }
-            .footer { text-align: center; margin-top: 30px; color: #6b7280; font-size: 12px; padding: 20px; border-top: 1px solid #e5e7eb; }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <h1>INVOICE</h1>
-              <p style="margin: 10px 0;">VEDIKA Ayurveda</p>
-            </div>
-            <div class="invoice-details">
-              <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
-                <div>
-                  <p><strong>Invoice Number:</strong> INV-${order.orderNumber || order._id.toString().slice(-8)}</p>
-                  <p><strong>Order ID:</strong> ${order.orderNumber || order._id}</p>
-                  <p><strong>Date:</strong> ${new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-                </div>
-                <div style="text-align: right;">
-                  <p><strong>Payment Status:</strong> <span style="color: ${order.paymentStatus === 'paid' ? '#10b981' : '#f59e0b'};">${order.paymentStatus.toUpperCase()}</span></p>
-                  <p><strong>Order Status:</strong> ${order.status.toUpperCase()}</p>
-                </div>
-              </div>
-
-              <div class="bill-to">
-                <h3 style="margin-top: 0; color: #87322A;">Bill To:</h3>
-                <p><strong>${customerName}</strong></p>
-                <p>${customerEmail}</p>
-                ${order.shippingAddress ? `
-                  <p>${order.shippingAddress.street}</p>
-                  <p>${order.shippingAddress.city}, ${order.shippingAddress.state} - ${order.shippingAddress.zipCode || order.shippingAddress.pincode || ''}</p>
-                  <p>${order.shippingAddress.country}</p>
-                  ${order.shippingAddress.phone ? `<p>Phone: ${order.shippingAddress.phone}</p>` : ''}
-                ` : ''}
-              </div>
-
-              <table class="items-table">
-                <thead>
-                  <tr>
-                    <th>Item</th>
-                    <th>Quantity</th>
-                    <th>Price</th>
-                    <th>Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${order.items.map(item => `
-                    <tr>
-                      <td>
-                        <strong>${item.productName}</strong>
-                        ${item.selectedColor ? `<br><small>Variant: ${item.selectedColor}</small>` : ''}
-                      </td>
-                      <td>${item.quantity}</td>
-                      <td>₹${item.price.toFixed(2)}</td>
-                      <td>₹${(item.price * item.quantity).toFixed(2)}</td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-
-              <div class="total-section">
-                <div class="total-row">
-                  <span>Subtotal:</span>
-                  <span>₹${subtotal.toFixed(2)}</span>
-                </div>
-                <div class="total-row grand-total">
-                  <span>GRAND TOTAL:</span>
-                  <span>₹${total.toFixed(2)}</span>
-                </div>
-              </div>
-
-              <div style="background: #fef3c7; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #C69745;">
-                <p style="margin: 0;"><strong>Payment Method:</strong> ${order.paymentMethod || 'N/A'}</p>
-                ${(order.upiUtr || order.paymentId) ? `<p style="margin: 5px 0 0 0;"><strong>Transaction / UTR ID:</strong> ${order.upiUtr || order.paymentId}</p>` : ''}
-              </div>
-
-              <div style="margin: 20px 0; padding: 15px; background: #f0fdf4; border-radius: 8px; border-left: 4px solid #10b981;">
-                <p style="margin: 0;"><strong>Thank you for your purchase!</strong></p>
-                <p style="margin: 5px 0 0 0;">If you have any questions about this invoice, please contact us at pureayurvedicvedika@gmail.com or +91 93801 64882</p>
-              </div>
-            </div>
-            <div class="footer">
-              <p><strong>VEDIKA Ayurveda</strong></p>
-              <p>Ancient Ayurvedic wisdom. Modern beauty rituals.</p>
-              <p>&copy; ${new Date().getFullYear()} VEDIKA Ayurveda. All rights reserved.</p>
-            </div>
-          </div>
-        </body>
-      </html>
-    `,
+    subject: `Invoice INV-${orderRef} — Vedika Ayurveda`,
+    html: getEmailTemplate('Order Invoice', `Invoice INV-${orderRef}`, content),
   };
 
   try {
@@ -424,16 +317,16 @@ const resolveEmailImageUrl = (raw) => {
 };
 
 const getBrandLogoHtml = () => {
-  const logoUrl = `${getBrandBaseUrl()}/images/logo.jpg`;
+  const logoUrl = `${getBrandBaseUrl()}/images/vedika-logo-dark.jpg`;
   return `
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
       <tr>
         <td style="text-align:center;">
           <a href="${getBrandBaseUrl()}" style="text-decoration:none;">
-            <img src="${logoUrl}" alt="VEDIKA Ayurveda" width="60" height="60" style="width:60px;height:60px;border-radius:999px;object-fit:cover;display:block;margin:0 auto 10px auto;border:2px solid #C69745;" />
+            <img src="${logoUrl}" alt="VEDIKA Pure Ayurveda" width="68" height="68" style="width:68px;height:68px;border-radius:999px;object-fit:cover;display:block;margin:0 auto 10px auto;border:2px solid #C69745;" />
           </a>
-          <div style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:600;letter-spacing:6px;color:#191614;text-transform:uppercase;line-height:1.2;">VEDIKA</div>
-          <div style="font-family:Arial,sans-serif;font-size:9px;letter-spacing:3px;color:#9A6E26;text-transform:uppercase;margin-top:4px;">Pure Ayurvedic Rituals</div>
+          <div style="font-family:Georgia,'Times New Roman',serif;font-size:22px;font-weight:600;letter-spacing:6px;color:#191614;text-transform:uppercase;line-height:1.2;">VEDIKA</div>
+          <div style="font-family:Arial,sans-serif;font-size:9px;letter-spacing:3.2px;color:#9A6E26;text-transform:uppercase;margin-top:4px;">Pure Ayurveda</div>
         </td>
       </tr>
     </table>
@@ -520,7 +413,7 @@ const renderOrderSummaryTable = (order, customerName) => {
     : '';
 
   const itemRows = (order.items || []).map((item) => {
-    const imgUrl = resolveEmailImageUrl(item.productImage || item.image || '/images/logo.jpg');
+    const imgUrl = resolveEmailImageUrl(item.productImage || item.image || '/images/vedika-logo-dark.jpg');
     const lineTotal = (Number(item.price || 0) * Number(item.quantity || 1)).toFixed(2);
     return `
       <tr>
@@ -563,7 +456,7 @@ const renderOrderSummaryTable = (order, customerName) => {
           </tr>
           ${discount > 0 ? `
           <tr>
-            <td style="padding:4px 0;font-size:13px;color:#166534;">Ritual Savings</td>
+            <td style="padding:4px 0;font-size:13px;color:#166534;">Ritual Savings${order.couponCode ? ` (${escapeHtml(order.couponCode)})` : ''}</td>
             <td style="padding:4px 0;font-size:13px;color:#166534;font-weight:600;text-align:right;">-&nbsp;&#8377;${discount.toFixed(2)}</td>
           </tr>` : ''}
           <tr>
@@ -651,8 +544,15 @@ const getEmailTemplate = (title, subtitleOrLegacyColor, content) => {
                     &nbsp;&middot;&nbsp;
                     <a href="https://wa.me/919380164882" style="color:#166534;text-decoration:none;font-weight:600;">WhatsApp</a>
                   </p>
+                  <p style="margin:0 0 8px 0;font-size:11px;color:#7A6A5C;">
+                    <a href="${getBrandBaseUrl()}/shipping-policy" style="color:#7A6A5C;text-decoration:underline;">Shipping Policy</a>
+                    &nbsp;&middot;&nbsp;
+                    <a href="${getBrandBaseUrl()}/refund-policy" style="color:#7A6A5C;text-decoration:underline;">Returns &amp; Replacement</a>
+                    &nbsp;&middot;&nbsp;
+                    <a href="${getBrandBaseUrl()}/contact" style="color:#7A6A5C;text-decoration:underline;">Client Care</a>
+                  </p>
                   <p style="margin:0;font-size:11px;color:#9C8C7C;">
-                    &copy; ${new Date().getFullYear()} VEDIKA Ayurveda &middot; Handcrafted in India &middot; <a href="${getBrandBaseUrl()}" style="color:#9C8C7C;text-decoration:underline;">vedikaayurveda.in</a>
+                    &copy; ${new Date().getFullYear()} VEDIKA Ayurveda &middot; Bengaluru, India &middot; <a href="${getBrandBaseUrl()}" style="color:#9C8C7C;text-decoration:underline;">vedikaayurveda.in</a>
                   </p>
                 </td>
               </tr>
@@ -771,7 +671,7 @@ export const sendOrderStatusEmail = async (customerEmail, customerName, order, n
       title: 'Order Cancelled',
       subtitle: `Order #${orderRef}`,
       step: 0,
-      message: 'This order has been cancelled. If a payment was made, our team will process your refund as per our refund policy. Reach out anytime if you need help.',
+      message: 'This order has been cancelled. Per our Returns & Replacement Policy, we do not offer monetary refunds — if you need assistance with a replacement, exchange, or store credit, please reply to this email or message us on WhatsApp.',
     },
   };
 
@@ -831,42 +731,33 @@ export const sendPaymentFailureEmail = async (customerEmail, customerName, order
     return Promise.resolve();
   }
 
+  const orderRef = escapeHtml(order.orderNumber || String(order._id || '').slice(-8));
   const content = `
-    <h2>Hi ${customerName},</h2>
-    <p>We noticed that your recent payment attempt was unsuccessful. Don't worry, your cart items are still saved!</p>
-    
-    <div style="background: #fef2f2; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center; border-left: 4px solid #ef4444;">
-      <span style="font-size: 40px;">❌</span>
-      <h3 style="margin: 10px 0; color: #dc2626;">Payment Failed</h3>
+    <p style="font-size:15px;color:#191614;margin:0 0 10px 0;">Namaste ${escapeHtml(customerName)},</p>
+    <p style="font-size:14px;color:#5C4E42;line-height:1.7;margin:0 0 18px 0;">
+      Your recent payment attempt did not go through. No worries — your selected rituals are still waiting in your bag whenever you are ready.
+    </p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#FEF2F2;border-left:3px solid #B91C1C;border-radius:0 12px 12px 0;margin:0 0 22px 0;">
+      <tr>
+        <td style="padding:16px 18px;font-size:13.5px;color:#7F1D1D;">
+          <strong>Order #${orderRef}</strong> &middot; Amount: <strong>&#8377;${Number(order.totalAmount || 0).toFixed(2)}</strong><br />
+          <span style="font-size:12px;color:#991B1B;">No amount was confirmed for this order. If any amount was debited, your bank normally reverses failed attempts automatically.</span>
+        </td>
+      </tr>
+    </table>
+    <div style="text-align:center;margin:24px 0;">
+      <a href="${getBrandBaseUrl()}/cart" style="display:inline-block;background:#87322A;color:#FFFFFF !important;padding:13px 32px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:600;">Complete My Order &rarr;</a>
     </div>
-
-    <div class="order-box">
-      <p><strong>Order ID:</strong> ${order._id}</p>
-      <p><strong>Amount:</strong> ₹${order.totalAmount.toFixed(2)}</p>
-    </div>
-
-    <p>Possible reasons for payment failure:</p>
-    <ul>
-      <li>Insufficient funds in your account</li>
-      <li>Card details entered incorrectly</li>
-      <li>Transaction declined by your bank</li>
-      <li>Network connectivity issues</li>
-    </ul>
-
-    <div style="text-align: center; margin: 30px 0;">
-      <a href="${process.env.FRONTEND_URL}/cart" class="button">Try Again</a>
-    </div>
-
-    <p style="color: #6b7280; font-size: 14px;">
-      If you continue to face issues, please contact your bank or reach out to our support team at pureayurvedicvedika@gmail.com or +91 93801 64882.
+    <p style="color:#8C7B6B;font-size:12px;text-align:center;margin:0;">
+      Need help? Reply here or WhatsApp us at <a href="https://wa.me/919380164882" style="color:#166534;font-weight:600;text-decoration:none;">+91 93801 64882</a>.
     </p>
   `;
 
   const mailOptions = {
     from: `"VEDIKA Ayurveda" <${process.env.EMAIL_ID}>`,
     to: customerEmail,
-    subject: `Payment Failed - VEDIKA Ayurveda`,
-    html: getEmailTemplate('Payment Failed', 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)', content),
+    subject: `Payment Incomplete for #${orderRef} — Vedika Ayurveda`,
+    html: getEmailTemplate('Payment Not Completed', 'Your bag is safely saved', content),
   };
 
   try {
@@ -939,16 +830,26 @@ export const sendAdminOrderNotification = async (order) => {
     return;
   }
 
-  const itemsList = (order.items || []).map(item =>
-    `<tr>
-      <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">${escapeHtml(item.productName)}</td>
-      <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:center;">${item.quantity}</td>
-      <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right;">₹${(item.price * item.quantity).toFixed(2)}</td>
-    </tr>`
-  ).join('');
+  const itemsList = (order.items || []).map(item => {
+    const imgUrl = resolveEmailImageUrl(item.productImage || item.image || '/images/vedika-logo-dark.jpg');
+    return `<tr>
+      <td style="padding:10px 10px 10px 12px;border-bottom:1px solid #EDE1CE;width:54px;">
+        <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(item.productName)}" width="44" height="44" style="width:44px;height:44px;border-radius:8px;object-fit:cover;display:block;border:1px solid #E5D8C3;" />
+      </td>
+      <td style="padding:10px 8px;border-bottom:1px solid #EDE1CE;color:#191614;font-size:13px;">
+        <strong>${escapeHtml(item.productName)}</strong>
+      </td>
+      <td style="padding:10px 8px;border-bottom:1px solid #EDE1CE;text-align:center;font-size:13px;color:#5C4E42;">&times;${item.quantity}</td>
+      <td style="padding:10px 12px 10px 8px;border-bottom:1px solid #EDE1CE;text-align:right;font-size:13px;font-weight:600;color:#191614;white-space:nowrap;">&#8377;${(Number(item.price || 0) * Number(item.quantity || 1)).toFixed(2)}</td>
+    </tr>`;
+  }).join('');
 
   const adminPath = (process.env.ADMIN_PATH || '/Lord').replace(/\/+$/, '');
-  const dashboardUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}${adminPath}/dashboard`;
+  const dashboardUrl = `${getBrandBaseUrl()}${adminPath}/dashboard`;
+  const customerPhoneDigits = String(order.customerPhone || '').replace(/\D/g, '');
+  const customerWaUrl = customerPhoneDigits.length >= 10
+    ? `https://wa.me/91${customerPhoneDigits.slice(-10)}?text=${encodeURIComponent(`Namaste ${order.customerName}, thank you for your Vedika Ayurveda order #${order.orderNumber || ''}!`)}`
+    : null;
 
   const isRazorpay = order.paymentMethod === 'razorpay';
   const isCod = order.paymentMethod === 'cod';
@@ -997,19 +898,21 @@ export const sendAdminOrderNotification = async (order) => {
         <tr><td style="padding:6px 0;color:#6b7280;">Customer Phone</td><td style="padding:6px 0;">${escapeHtml(order.customerPhone || 'N/A')}</td></tr>
         <tr><td style="padding:6px 0;color:#6b7280;">Customer Email</td><td style="padding:6px 0;">${escapeHtml(order.customerEmail || 'N/A')}</td></tr>
         ${paymentRefRow}
-        <tr><td style="padding:6px 0;color:#6b7280;">Amount</td><td style="padding:6px 0;font-weight:bold;font-size:18px;color:#16a34a;">₹${order.totalAmount?.toFixed(2)}</td></tr>
+        ${order.couponCode ? `<tr><td style="padding:6px 0;color:#6b7280;">Promo / Creator Code</td><td style="padding:6px 0;font-weight:bold;color:#9A6E26;">${escapeHtml(order.couponCode)}${Number(order.discount) > 0 ? ` (-₹${Number(order.discount).toFixed(2)})` : ''}</td></tr>` : ''}
+        <tr><td style="padding:6px 0;color:#6b7280;">Amount</td><td style="padding:6px 0;font-weight:bold;font-size:18px;color:#16a34a;">₹${Number(order.totalAmount || 0).toFixed(2)}</td></tr>
+        ${order.shippingAddress ? `<tr><td style="padding:6px 0;color:#6b7280;vertical-align:top;">Ship To</td><td style="padding:6px 0;color:#3D3229;">${escapeHtml(order.shippingAddress.street || '')}, ${escapeHtml(order.shippingAddress.city || '')}, ${escapeHtml(order.shippingAddress.state || '')} - ${escapeHtml(order.shippingAddress.zipCode || order.shippingAddress.pincode || '')}</td></tr>` : ''}
         <tr><td style="padding:6px 0;color:#6b7280;">Order Date</td><td style="padding:6px 0;">${new Date(order.createdAt || Date.now()).toLocaleString('en-IN')}</td></tr>
       </table>
     </div>
 
     <div style="margin:20px 0;">
       <h3 style="color:#191614;margin-bottom:10px;">Items Ordered</h3>
-      <table style="width:100%;border-collapse:collapse;font-size:14px;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;">
+      <table style="width:100%;border-collapse:collapse;font-size:14px;border:1px solid #EDE1CE;border-radius:10px;overflow:hidden;">
         <thead>
-          <tr style="background:#f3f4f6;">
-            <th style="padding:10px 12px;text-align:left;color:#374151;">Product</th>
-            <th style="padding:10px 12px;text-align:center;color:#374151;">Qty</th>
-            <th style="padding:10px 12px;text-align:right;color:#374151;">Amount</th>
+          <tr style="background:#FAF5EE;">
+            <th style="padding:10px 12px;text-align:left;color:#6B5B4E;font-size:11px;text-transform:uppercase;" colspan="2">Product</th>
+            <th style="padding:10px 8px;text-align:center;color:#6B5B4E;font-size:11px;text-transform:uppercase;">Qty</th>
+            <th style="padding:10px 12px;text-align:right;color:#6B5B4E;font-size:11px;text-transform:uppercase;">Amount</th>
           </tr>
         </thead>
         <tbody>${itemsList}</tbody>
@@ -1037,11 +940,12 @@ export const sendAdminOrderNotification = async (order) => {
       `;
     })() : ''}
 
-    <div style="text-align:center;margin:20px 0;">
-      <a href="${dashboardUrl}" class="button">Go to Admin Dashboard</a>
+    <div style="text-align:center;margin:24px 0;">
+      <a href="${dashboardUrl}" style="display:inline-block;background:#87322A;color:#FFFFFF !important;padding:13px 30px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:600;margin:4px;">Open Admin Dashboard &rarr;</a>
+      ${customerWaUrl ? `<a href="${customerWaUrl}" style="display:inline-block;background:#ECFDF5;color:#166534 !important;border:1px solid #A7F3D0;padding:12px 24px;border-radius:999px;text-decoration:none;font-size:13px;font-weight:600;margin:4px;">Message Customer</a>` : ''}
     </div>
 
-    <p style="color:#6b7280;font-size:13px;">This is an automated notification from Vedika Ayurveda. Do not reply to this email.</p>
+    <p style="color:#8C7B6B;font-size:12px;text-align:center;">Automated founder alert from Vedika Ayurveda Store.</p>
   `;
 
   const mailOptions = {
@@ -1076,16 +980,23 @@ export const sendContactInquiryEmail = async (inquiry) => {
   const safeMessage = escapeHtml(inquiry.message).replace(/\n/g, '<br>');
 
   const adminContent = `
-    <h2 style="color:#87322A;margin-top:0;">New Contact Message</h2>
-    <p>A customer has submitted a message via the VEDIKA Contact page:</p>
-    <div class="order-box">
-      <p><strong>Name:</strong> ${safeName}</p>
-      <p><strong>Email:</strong> ${safeEmail}</p>
-      <p><strong>Phone:</strong> ${safePhone}</p>
-      <p><strong>Subject:</strong> ${safeSubject}</p>
-      <hr style="border:none;border-top:1px solid #e5e7eb;margin:12px 0;" />
-      <p style="margin-bottom:4px;"><strong>Message:</strong></p>
-      <p style="margin-top:0;color:#374151;">${safeMessage}</p>
+    <p style="font-size:14px;color:#5C4E42;margin:0 0 16px 0;">A customer submitted a message through your Vedika Ayurveda Contact page:</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#FAF5EE;border:1px solid #EDE1CE;border-radius:12px;">
+      <tr>
+        <td style="padding:18px;font-size:13.5px;color:#3D3229;line-height:1.7;">
+          <p style="margin:0 0 4px 0;"><strong>Name:</strong> ${safeName}</p>
+          <p style="margin:0 0 4px 0;"><strong>Email:</strong> ${safeEmail}</p>
+          <p style="margin:0 0 4px 0;"><strong>Phone:</strong> ${safePhone}</p>
+          <p style="margin:0 0 12px 0;"><strong>Subject:</strong> ${safeSubject}</p>
+          <div style="border-top:1px solid #E5D8C3;padding-top:12px;">
+            <strong style="color:#87322A;">Message:</strong><br />
+            <span style="color:#3D3229;">${safeMessage}</span>
+          </div>
+        </td>
+      </tr>
+    </table>
+    <div style="text-align:center;margin:22px 0 4px 0;">
+      <a href="mailto:${safeEmail}?subject=${encodeURIComponent(`Re: ${inquiry.subject}`)}" style="display:inline-block;background:#87322A;color:#FFFFFF !important;padding:12px 28px;border-radius:999px;text-decoration:none;font-size:13px;font-weight:600;">Reply to ${safeName} &rarr;</a>
     </div>
   `;
 

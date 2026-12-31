@@ -303,3 +303,30 @@ CREATE TABLE IF NOT EXISTS contact_messages (
 CREATE INDEX IF NOT EXISTS idx_contact_messages_created_desc ON contact_messages (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_contact_messages_status ON contact_messages (status);
 CREATE INDEX IF NOT EXISTS idx_contact_messages_status_created ON contact_messages (status, created_at DESC);
+
+-- ── 8. Storefront Funnel & Analytics Events ──────────────────────────────────
+CREATE TABLE IF NOT EXISTS store_events (
+    id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    session_id     TEXT NOT NULL,
+    event_type     TEXT NOT NULL,
+    product_id     TEXT,
+    product_name   TEXT,
+    quantity       INTEGER NOT NULL DEFAULT 1,
+    cart_value     NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    customer_name  TEXT,
+    customer_email TEXT,
+    customer_phone TEXT,
+    order_number   TEXT,
+    metadata       JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_store_events_created_desc ON store_events (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_store_events_type_created ON store_events (event_type, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_store_events_session ON store_events (session_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_store_events_product ON store_events (product_name, event_type);
+
+-- ── 9. Creator & Brand Collaboration columns on coupons (safe upgrade) ───────
+ALTER TABLE coupons ADD COLUMN IF NOT EXISTS partner_name TEXT;
+ALTER TABLE coupons ADD COLUMN IF NOT EXISTS partner_email TEXT;
+ALTER TABLE coupons ADD COLUMN IF NOT EXISTS commission_percent NUMERIC(5, 2) NOT NULL DEFAULT 0;

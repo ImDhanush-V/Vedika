@@ -70,7 +70,7 @@ const POLICIES: Record<PolicyType, PolicyDoc> = {
             {
                 heading: '1. General',
                 paragraphs: [
-                    'This website is operated by Vedika Ayurveda, Bengaluru, Karnataka, India. By accessing vedikaayurveda.in or purchasing from us, you agree to these terms along with our Privacy, Shipping, and Refund policies.',
+                    'This website is operated by Vedika Ayurveda, Bengaluru, Karnataka, India. By accessing vedikaayurveda.in or purchasing from us, you agree to these terms along with our Privacy, Shipping, and Returns & Replacement policies.',
                 ],
             },
             {
@@ -146,36 +146,37 @@ const POLICIES: Record<PolicyType, PolicyDoc> = {
         ],
     },
     refund: {
-        eyebrow: 'Returns & Care',
-        title: 'Cancellation, Return & Refund Policy',
-        subtitle: 'Clear, fair guidelines if you need to cancel an order, report a damaged item, or request a refund.',
+        eyebrow: 'Returns & Exchange',
+        title: 'Returns & Replacement Policy',
+        subtitle: 'Clear, fair guidelines for returns, exchanges, and replacements on Vedika Ayurveda orders.',
         updatedAt: 'December 2026',
         sections: [
             {
-                heading: '1. Order Cancellation',
+                heading: '1. No Monetary Refunds',
                 paragraphs: [
-                    'You may cancel your order free of charge before it has been dispatched from our studio — either directly from your Orders page or by contacting us at pureayurvedicvedika@gmail.com or +91 93801 64882.',
-                    'Once a parcel has been shipped, cancellations are no longer possible.',
+                    'Once an order is placed and paid for, we do not offer monetary refunds. All sales are final with respect to cash or bank refunds.',
+                    'Instead, we stand behind every bottle we craft and offer hassle-free replacements, exchanges, or store credit in eligible cases below.',
                 ],
             },
             {
                 heading: '2. Damaged, Leaked, or Wrong Items',
                 paragraphs: [
-                    'Every Vedika parcel is carefully packed, but if an item arrives damaged, leaking, missing, or incorrect, please contact us within 48 hours of delivery with your Order Number and clear photos/unboxing video of the package.',
-                    'After a quick review, we will arrange a free replacement or issue a full refund — whichever you prefer.',
+                    'Every Vedika parcel is carefully packed, but if an item arrives damaged, leaking, missing, or incorrect, please contact us within 48 hours of delivery with your Order Number and clear photos or a short unboxing video.',
+                    'After a quick verification, we will dispatch a free replacement straight to your doorstep at no extra charge.',
                 ],
             },
             {
-                heading: '3. Returns on Opened Skincare & Haircare',
+                heading: '3. Returns & Unopened Products',
                 paragraphs: [
-                    'For hygiene and safety reasons, opened or used personal-care products cannot be returned once delivered. Unopened, sealed products in original packaging are eligible for return review within 7 days of delivery.',
+                    'For hygiene and safety reasons, opened or used skincare and haircare products cannot be returned or exchanged.',
+                    'Unopened, sealed products in original packaging may be requested for exchange or store credit within 7 days of delivery.',
                 ],
             },
             {
-                heading: '4. Refund Timeline',
+                heading: '4. Order Changes Before Dispatch',
                 paragraphs: [
-                    'Approved refunds are credited back to your original payment method (UPI, card, or bank account) within 5–7 business days after approval. Bank processing times may vary slightly.',
-                    'For Cash on Delivery orders, we will request your preferred UPI ID or bank details via email/WhatsApp to complete the refund smoothly.',
+                    'Need to change your shipping address or swap a product? Please message us right away at pureayurvedicvedika@gmail.com or +91 93801 64882 before your parcel is dispatched.',
+                    'Once a parcel has been shipped, order changes or cancellations are no longer possible.',
                 ],
             },
             {
@@ -192,7 +193,7 @@ const POLICY_NAV: { type: PolicyType; path: string; label: string }[] = [
     { type: 'privacy', path: '/privacy-policy', label: 'Privacy Policy' },
     { type: 'terms', path: '/terms', label: 'Terms & Conditions' },
     { type: 'shipping', path: '/shipping-policy', label: 'Shipping Policy' },
-    { type: 'refund', path: '/refund-policy', label: 'Returns & Refunds' },
+    { type: 'refund', path: '/refund-policy', label: 'Returns & Replacement' },
 ]
 
 export function PolicyPage({ type }: { type: PolicyType }) {

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { Product, CartItem, LensConfiguration } from '@/types/product'
 import { API_URL } from '@/config/api'
 import { safeLocalStorage } from '@/lib/storage'
+import { trackStoreEvent } from '@/lib/analytics'
 
 interface AddToCartOptions {
     openDrawer?: boolean
@@ -245,6 +246,15 @@ export const CartProvider = ({ children }: CartProviderProps) => {
                 timestamp: Date.now(),
             })
         }
+
+        trackStoreEvent({
+            eventType: 'add_to_cart',
+            productId: product._id || product.id || product.legacyId,
+            productName: product.name,
+            quantity,
+            cartValue: Number(selectedColorPrice || product.price || 0) * quantity,
+            metadata: { source: 'cart_context' },
+        })
 
         if (token) {
             try {
