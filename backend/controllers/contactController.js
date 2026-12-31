@@ -67,7 +67,8 @@ export const getContactInquiries = async (req, res) => {
             .limit(100);
         res.json({ success: true, inquiries });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        console.error('Contact operation error:', error);
+        res.status(500).json({ success: false, message: 'Internal server error' });
     }
 };
 
@@ -90,6 +91,7 @@ export const updateContactStatus = async (req, res) => {
         }
         res.json({ success: true, inquiry });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        console.error('Contact operation error:', error);
+        res.status(500).json({ success: false, message: 'Internal server error' });
     }
 };

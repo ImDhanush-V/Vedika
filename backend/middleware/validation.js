@@ -66,6 +66,24 @@ export const handleValidationErrors = (req, res, next) => {
 };
 
 /**
+ * Reject automated bot submissions that populate hidden honeypot fields
+ */
+export const rejectHoneypot = (fieldName = 'website') => {
+    return (req, res, next) => {
+        if (req.body && typeof req.body[fieldName] === 'string' && req.body[fieldName].trim().length > 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'Request rejected.',
+            });
+        }
+        if (req.body && fieldName in req.body) {
+            delete req.body[fieldName];
+        }
+        next();
+    };
+};
+
+/**
  * Middleware to reject unexpected fields in request body
  * Prevents mass assignment attacks
  */
@@ -923,6 +941,7 @@ export const validateSiteSettings = [
 export default {
     handleValidationErrors,
     allowedFields,
+    rejectHoneypot,
     globalSanitizer,
     sanitizeString,
     sanitizeObject,

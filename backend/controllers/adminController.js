@@ -27,13 +27,20 @@ export const adminLogin = async (req, res) => {
             isEmailLogin ? { email: identifier.toLowerCase() } : { username: identifier }
         );
 
-        // If no admin exists and credentials match env, create default super admin
-        if (!admin && identifier === 'admin' && password === process.env.ADMIN_PASSWORD) {
+        // If no admin exists and credentials match env, create default super admin (timing-safe)
+        const envAdminPass = process.env.ADMIN_PASSWORD || '';
+        const envPassMatches =
+            envAdminPass.length >= 12 &&
+            typeof password === 'string' &&
+            password.length === envAdminPass.length &&
+            crypto.timingSafeEqual(Buffer.from(password), Buffer.from(envAdminPass));
+        if (!admin && identifier === (process.env.ADMIN_USERNAME || 'admin') && envPassMatches) {
             const hashedPassword = await bcrypt.hash(password, 12);
             admin = new Admin({
-                username: 'admin',
+                username: process.env.ADMIN_USERNAME || 'admin',
+                email: process.env.ADMIN_EMAIL || 'pureayurvedicvedika@gmail.com',
                 password: hashedPassword,
-                role: 'admin',
+                role: 'super_admin',
                 permissions: {
                     manageProducts: true,
                     manageOrders: true,
@@ -125,7 +132,7 @@ export const adminLogin = async (req, res) => {
         });
     } catch (error) {
         console.error('Admin login error:', error);
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: 'Unable to sign in right now. Please try again.' });
     }
 };
 
@@ -141,7 +148,8 @@ export const verifyToken = async (req, res) => {
         }
         res.json(admin);
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('Admin operation error:', error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -226,7 +234,7 @@ export const changePassword = async (req, res) => {
         });
     } catch (error) {
         console.error('Change password error:', error);
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: 'Unable to update password right now.' });
     }
 };
 
@@ -252,7 +260,8 @@ export const updateProfile = async (req, res) => {
             }
         });
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('Admin operation error:', error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -396,7 +405,7 @@ export const getDashboardAnalytics = async (req, res) => {
         });
     } catch (error) {
         console.error('Analytics error:', error);
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: 'Unable to load analytics right now.' });
     }
 };
 
@@ -434,7 +443,8 @@ export const getAllUsers = async (req, res) => {
             }
         });
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('Admin operation error:', error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -455,14 +465,15 @@ export const getUserById = async (req, res) => {
 
         res.json({ user, orders });
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('Admin operation error:', error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
 // Get all admins (super admin only)
 export const getAllAdmins = async (req, res) => {
     try {
-        if (req.admin.role !== 'admin') {
+        if (req.admin.role !== 'super_admin') {
             return res.status(403).json({ message: 'Access denied. Super admin only.' });
         }
 
@@ -472,14 +483,15 @@ export const getAllAdmins = async (req, res) => {
 
         res.json(admins);
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('Get admins error:', error);
+        res.status(500).json({ message: 'Unable to load admin accounts.' });
     }
 };
 
 // Create new admin (super admin only)
 export const createAdmin = async (req, res) => {
     try {
-        if (req.admin.role !== 'admin') {
+        if (req.admin.role !== 'super_admin') {
             return res.status(403).json({ message: 'Access denied. Super admin only.' });
         }
 
@@ -512,14 +524,15 @@ export const createAdmin = async (req, res) => {
             }
         });
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('Create admin error:', error);
+        res.status(500).json({ message: 'Unable to create admin account.' });
     }
 };
 
 // Update admin (super admin only)
 export const updateAdmin = async (req, res) => {
     try {
-        if (req.admin.role !== 'admin') {
+        if (req.admin.role !== 'super_admin') {
             return res.status(403).json({ message: 'Access denied. Super admin only.' });
         }
 
@@ -552,14 +565,15 @@ export const updateAdmin = async (req, res) => {
             }
         });
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('Update admin error:', error);
+        res.status(500).json({ message: 'Unable to update admin account.' });
     }
 };
 
 // Delete admin (super admin only)
 export const deleteAdmin = async (req, res) => {
     try {
-        if (req.admin.role !== 'admin') {
+        if (req.admin.role !== 'super_admin') {
             return res.status(403).json({ message: 'Access denied. Super admin only.' });
         }
 
@@ -574,7 +588,8 @@ export const deleteAdmin = async (req, res) => {
 
         res.json({ message: 'Admin deleted successfully' });
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('Admin operation error:', error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -584,7 +599,8 @@ export const getLoginHistory = async (req, res) => {
         const admin = await Admin.findById(req.admin.id).select('loginHistory');
         res.json(admin.loginHistory.reverse().slice(0, 20));
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('Admin operation error:', error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -610,7 +626,8 @@ export const exportData = async (req, res) => {
 
         res.json({ data, exportedAt: new Date(), count: data.length });
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('Admin operation error:', error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -655,7 +672,7 @@ export const updateUser = async (req, res) => {
         });
     } catch (error) {
         console.error('Update user error:', error);
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: 'Unable to update user right now.' });
     }
 };
 
@@ -680,7 +697,7 @@ export const deleteUser = async (req, res) => {
         res.json({ message: 'User and associated orders deleted successfully' });
     } catch (error) {
         console.error('Delete user error:', error);
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: 'Unable to delete user right now.' });
     }
 };
 
@@ -849,7 +866,7 @@ export const getSiteSettings = async (req, res) => {
         res.json(settings);
     } catch (error) {
         console.error('Get settings error:', error);
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: 'Unable to load settings right now.' });
     }
 };
 
@@ -885,7 +902,7 @@ export const getPublicSiteSettings = async (req, res) => {
         });
     } catch (error) {
         console.error('Get public settings error:', error);
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: 'Unable to load settings right now.' });
     }
 };
 
@@ -894,8 +911,8 @@ export const getPublicSiteSettings = async (req, res) => {
 // @access  Private/Admin (admin only)
 export const updateSiteSettings = async (req, res) => {
     try {
-        if (req.admin.role !== 'admin') {
-            return res.status(403).json({ message: 'Access denied. Super admin only.' });
+        if (!['super_admin', 'admin'].includes(String(req.admin.role || '').toLowerCase())) {
+            return res.status(403).json({ message: 'Access denied. Admin privileges required.' });
         }
 
         const { recoveryEmail, siteName, supportEmail, platformCharges, deliveryCharges, codEnabled, pickupAddress, lensSettings } = req.body;
@@ -961,6 +978,6 @@ export const updateSiteSettings = async (req, res) => {
         res.json({ message: 'Settings updated successfully', settings });
     } catch (error) {
         console.error('Update settings error:', error);
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: 'Unable to save settings right now.' });
     }
 };

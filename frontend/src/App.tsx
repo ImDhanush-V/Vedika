@@ -13,6 +13,7 @@ import { ToastProvider } from './components/ui/toast'
 import { Outlet } from 'react-router-dom'
 import { ScrollToTop } from './components/ScrollToTop'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { ADMIN_ROUTES } from './config/admin'
 import './App.css'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -145,11 +146,11 @@ function App() {
                 <ErrorBoundary fallbackTitle="Vedika encountered a display issue">
                 <Suspense fallback={<PageSkeleton />}>
                   <Routes>
-                    {/* Admin Routes - No Navbar/Footer */}
-                    <Route path="/admin"                  element={<AdminLogin />} />
-                    <Route path="/admin/dashboard"        element={<AdminDashboard />} />
-                    <Route path="/admin/forgot-password"  element={<AdminForgotPassword />} />
-                    <Route path="/admin/reset-password"   element={<AdminResetPassword />} />
+                    {/* Admin Routes - Non-default hidden path, no Navbar/Footer */}
+                    <Route path={ADMIN_ROUTES.login}          element={<AdminLogin />} />
+                    <Route path={ADMIN_ROUTES.dashboard}      element={<AdminDashboard />} />
+                    <Route path={ADMIN_ROUTES.forgotPassword} element={<AdminForgotPassword />} />
+                    <Route path={ADMIN_ROUTES.resetPassword}  element={<AdminResetPassword />} />
 
                     {/* Auth Routes - No Navbar/Footer */}
                     <Route path="/login"           element={<Login />} />

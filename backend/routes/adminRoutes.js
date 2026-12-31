@@ -36,7 +36,8 @@ import {
     validatePasswordReset,
     validateAdminForgotPassword,
     validateSiteSettings,
-    allowedFields
+    allowedFields,
+    rejectHoneypot
 } from '../middleware/validation.js';
 
 const router = express.Router();
@@ -53,7 +54,8 @@ const router = express.Router();
  */
 router.post('/login',
     authLimiter,
-    allowedFields(['username', 'password']),
+    allowedFields(['username', 'password', 'website']),
+    rejectHoneypot('website'),
     validateAdminLogin,
     adminLogin
 );
@@ -66,7 +68,8 @@ router.post('/login',
  */
 router.post('/forgot-password',
     passwordResetLimiter,
-    allowedFields(['username']),
+    allowedFields(['username', 'website']),
+    rejectHoneypot('website'),
     validateAdminForgotPassword,
     adminForgotPassword
 );

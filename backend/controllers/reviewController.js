@@ -97,7 +97,7 @@ export const getProductReviews = async (req, res) => {
 
     } catch (error) {
         console.error('Error fetching reviews:', error);
-        res.status(500).json({ message: error.message || 'Failed to fetch reviews' });
+        res.status(500).json({ message: 'Failed to fetch reviews' });
     }
 };
 
@@ -154,7 +154,7 @@ export const createReview = async (req, res) => {
 
     } catch (error) {
         console.error('Error creating review:', error);
-        res.status(500).json({ message: error.message || 'Failed to submit review' });
+        res.status(500).json({ message: 'Failed to submit review' });
     }
 };
 
@@ -188,7 +188,7 @@ export const updateReview = async (req, res) => {
 
     } catch (error) {
         console.error('Error updating review:', error);
-        res.status(500).json({ message: error.message || 'Failed to update review' });
+        res.status(500).json({ message: 'Failed to update review' });
     }
 };
 
@@ -220,7 +220,7 @@ export const deleteReview = async (req, res) => {
 
     } catch (error) {
         console.error('Error deleting review:', error);
-        res.status(500).json({ message: error.message || 'Failed to delete review' });
+        res.status(500).json({ message: 'Failed to delete review' });
     }
 };
 
@@ -261,7 +261,7 @@ export const markHelpful = async (req, res) => {
 
     } catch (error) {
         console.error('Error marking review helpful:', error);
-        res.status(500).json({ message: error.message || 'Failed to update vote' });
+        res.status(500).json({ message: 'Failed to update vote' });
     }
 };
 
@@ -305,7 +305,7 @@ export const canReviewProduct = async (req, res) => {
 
     } catch (error) {
         console.error('Error checking review eligibility:', error);
-        res.status(500).json({ message: error.message || 'Failed to check eligibility' });
+        res.status(500).json({ message: 'Failed to check eligibility' });
     }
 };
 
@@ -342,7 +342,7 @@ export const getAllReviews = async (req, res) => {
 
     } catch (error) {
         console.error('Error fetching all reviews:', error);
-        res.status(500).json({ message: error.message || 'Failed to fetch reviews' });
+        res.status(500).json({ message: 'Failed to fetch reviews' });
     }
 };
 
@@ -375,7 +375,7 @@ export const moderateReview = async (req, res) => {
 
     } catch (error) {
         console.error('Error moderating review:', error);
-        res.status(500).json({ message: error.message || 'Failed to moderate review' });
+        res.status(500).json({ message: 'Failed to moderate review' });
     }
 };
 
@@ -402,6 +402,6 @@ export const adminDeleteReview = async (req, res) => {
 
     } catch (error) {
         console.error('Error deleting review:', error);
-        res.status(500).json({ message: error.message || 'Failed to delete review' });
+        res.status(500).json({ message: 'Failed to delete review' });
     }
 };

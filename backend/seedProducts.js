@@ -26,7 +26,7 @@ const vedikaProducts = [
         price: 499,
         image: '/images/1000078466.jpg',
         images: ['/images/1000078466.jpg'],
-        badge: '100% NATURAL AYURVEDIC',
+        badge: 'Hair Care',
         volumeText: '210 ml',
         botanicalAccent: '#A87528',
         bgGradient: 'from-[#FAF5EE] via-[#F4E5C8] to-[#EAD3A8]',
@@ -82,7 +82,7 @@ const vedikaProducts = [
         price: 449,
         image: '/images/1000078467.jpg',
         images: ['/images/1000078467.jpg'],
-        badge: 'AUTHENTIC AYURVEDIC BEAUTY SECRETS',
+        badge: 'Skin Care',
         volumeText: '30 ml',
         botanicalAccent: '#87322A',
         bgGradient: 'from-[#FAF4EB] via-[#F6DEC2] to-[#E9C39B]',
@@ -138,7 +138,7 @@ const vedikaProducts = [
         price: 299,
         image: '/images/1000078468.jpg',
         images: ['/images/1000078468.jpg'],
-        badge: 'TRULY HERBAL WITH CONDITIONER',
+        badge: 'Hair Care',
         volumeText: '200 ml',
         botanicalAccent: '#304A2D',
         bgGradient: 'from-[#F7F9F5] via-[#E8F0E4] to-[#D5E4CE]',
@@ -194,7 +194,7 @@ const vedikaProducts = [
         price: 299,
         image: '/images/1000078476.jpg',
         images: ['/images/1000078476.jpg'],
-        badge: 'PURE AYURVEDA. PURE YOU.',
+        badge: 'Skin Care',
         volumeText: '100 gm',
         botanicalAccent: '#72251F',
         bgGradient: 'from-[#FAF5EE] via-[#F4DECD] to-[#E5C3AB]',
@@ -250,7 +250,7 @@ const vedikaProducts = [
         price: 436,
         image: '/images/1000078477.jpg',
         images: ['/images/1000078477.jpg'],
-        badge: 'PREMIUM QUALITY AYURVEDIC GEL',
+        badge: 'Skin Care',
         volumeText: '110 gm',
         botanicalAccent: '#3E5732',
         bgGradient: 'from-[#F8FAF4] via-[#E8F0E2] to-[#D3DEC9]',
@@ -354,29 +354,33 @@ export const seedDatabase = async () => {
         }
         console.log(`✓ Seeded ${sampleCoupons.length} initial coupons`);
 
-        // Create default admin if none exists
+        // Create default admin if none exists (NEVER hardcode default passwords)
         const adminUsername = process.env.ADMIN_USERNAME || 'admin';
         const adminEmail = process.env.ADMIN_EMAIL || 'pureayurvedicvedika@gmail.com';
-        const adminPassword = process.env.ADMIN_PASSWORD || 'Vedika@Admin2026';
+        const adminPassword = process.env.ADMIN_PASSWORD;
 
         const existingAdmin = await Admin.findOne({ username: adminUsername });
         if (!existingAdmin) {
-            const hashedPassword = await bcrypt.hash(adminPassword, 12);
-            await Admin.create({
-                username: adminUsername,
-                email: adminEmail,
-                password: hashedPassword,
-                role: 'super_admin',
-                permissions: {
-                    manageProducts: true,
-                    manageOrders: true,
-                    manageUsers: true,
-                    viewAnalytics: true,
-                    manageAdmins: true,
-                    manageSettings: true
-                }
-            });
-            console.log(`✓ Default admin created: ${adminUsername}`);
+            if (!adminPassword || adminPassword.length < 12) {
+                console.warn('⚠️  Skipping default admin creation: set ADMIN_PASSWORD (min 12 chars) in environment variables.');
+            } else {
+                const hashedPassword = await bcrypt.hash(adminPassword, 12);
+                await Admin.create({
+                    username: adminUsername,
+                    email: adminEmail,
+                    password: hashedPassword,
+                    role: 'super_admin',
+                    permissions: {
+                        manageProducts: true,
+                        manageOrders: true,
+                        manageUsers: true,
+                        viewAnalytics: true,
+                        manageAdmins: true,
+                        manageSettings: true
+                    }
+                });
+                console.log(`✓ Default admin created: ${adminUsername}`);
+            }
         } else {
             console.log(`✓ Admin user exists: ${adminUsername}`);
         }

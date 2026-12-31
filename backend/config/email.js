@@ -214,7 +214,8 @@ export const sendAdminPasswordResetEmail = async (email, username, token) => {
     return Promise.resolve();
   }
 
-  const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/admin/reset-password?token=${token}`;
+  const adminPath = (process.env.ADMIN_PATH || '/Lord').replace(/\/+$/, '');
+  const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}${adminPath}/reset-password?token=${token}`;
 
   const mailOptions = {
     from: `"VEDIKA Admin" <${process.env.EMAIL_ID}>`,
@@ -946,7 +947,8 @@ export const sendAdminOrderNotification = async (order) => {
     </tr>`
   ).join('');
 
-  const dashboardUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/admin/dashboard`;
+  const adminPath = (process.env.ADMIN_PATH || '/Lord').replace(/\/+$/, '');
+  const dashboardUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}${adminPath}/dashboard`;
 
   const isRazorpay = order.paymentMethod === 'razorpay';
   const isCod = order.paymentMethod === 'cod';

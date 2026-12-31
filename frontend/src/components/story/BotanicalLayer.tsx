@@ -39,7 +39,7 @@ export const BotanicalLayer: React.FC<BotanicalLayerProps> = ({ className = '' }
             {/* LAYER 3: Midground Ayurvedic ingredients (amla, sandalwood, saffron motifs) */}
             <div
                 id="botanical-mid"
-                className="absolute inset-0 pointer-events-none will-change-transform"
+                className="absolute inset-0 pointer-events-none will-change-transform opacity-25 lg:opacity-30"
             >
                 {/* Saffron thread motif top-right */}
                 <svg
@@ -59,7 +59,7 @@ export const BotanicalLayer: React.FC<BotanicalLayerProps> = ({ className = '' }
 
                 {/* Delicate Ayurvedic herb branch left */}
                 <svg
-                    className="absolute top-1/2 left-2 sm:left-8 -translate-y-1/2 w-28 h-28 sm:w-48 sm:h-48 text-[#3E5732]/20 transform -rotate-45"
+                    className="absolute top-1/2 -left-10 sm:left-8 -translate-y-1/2 w-28 h-28 sm:w-48 sm:h-48 text-[#3E5732]/20 transform -rotate-45"
                     viewBox="0 0 120 120"
                     fill="currentColor"
                 >
@@ -75,7 +75,7 @@ export const BotanicalLayer: React.FC<BotanicalLayerProps> = ({ className = '' }
             {/* LAYER 5: Foreground botanicals (moves slightly faster than product) */}
             <div
                 id="botanical-fore"
-                className="absolute inset-0 pointer-events-none will-change-transform z-30"
+                className="hidden sm:block absolute inset-0 pointer-events-none will-change-transform z-30 opacity-45"
             >
                 {/* Floating gold leaf bottom-left */}
                 <div className="absolute bottom-12 left-4 sm:bottom-16 sm:left-12 transform rotate-12 opacity-40">

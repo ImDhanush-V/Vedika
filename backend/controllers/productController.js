@@ -83,7 +83,7 @@ export const getAllProducts = async (req, res) => {
         res.json(result);
     } catch (error) {
         console.error('Error fetching products:', error);
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -121,7 +121,7 @@ export const getProductById = async (req, res) => {
         res.json(product);
     } catch (error) {
         console.error('Error fetching product:', error);
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -274,7 +274,7 @@ export const deleteProduct = async (req, res) => {
         res.json({ message: 'Product deleted successfully', deletedProduct: product });
     } catch (error) {
         console.error('Error deleting product:', error);
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -339,7 +339,7 @@ export const searchProducts = async (req, res) => {
         setCache(cacheKey, result, TTL.PRODUCTS_LIST);
         res.json(result);
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -392,6 +392,6 @@ export const getProductStats = async (req, res) => {
         res.json(result);
     } catch (error) {
         console.error('Error fetching product stats:', error);
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: 'Internal server error' });
     }
 };

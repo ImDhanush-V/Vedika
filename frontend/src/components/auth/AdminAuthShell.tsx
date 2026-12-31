@@ -33,7 +33,7 @@ export function AdminAuthShell({
                 mode="desktop"
                 backTo={backTo}
                 backLabel={backLabel}
-                includeLeadShowcase={true}
+                includeLeadShowcase={false}
                 leadHeadline={panelHeadline}
                 leadCaption={panelCaption}
                 leadImageSrc="/images/1000078477.jpg"
@@ -48,7 +48,7 @@ export function AdminAuthShell({
                     mode="mobile"
                     backTo={backTo}
                     backLabel={backLabel}
-                    includeLeadShowcase={true}
+                    includeLeadShowcase={false}
                     leadHeadline={panelHeadline}
                     leadCaption={panelCaption}
                     leadImageSrc="/images/1000078477.jpg"

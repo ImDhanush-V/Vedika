@@ -52,6 +52,7 @@ import {
 } from 'recharts'
 import type { Product } from '@/types/product'
 import { API_URL } from '@/config/api'
+import { ADMIN_ROUTES } from '@/config/admin'
 import PaymentTimeline from '@/components/PaymentTimeline'
 import '@/styles/admin.css'
 
@@ -440,7 +441,7 @@ export const AdminDashboard = () => {
     useEffect(() => {
         const token = localStorage.getItem('adminToken')
         if (!token) {
-            navigate('/admin')
+            navigate(ADMIN_ROUTES.login)
             return
         }
         fetchData()
@@ -624,7 +625,7 @@ export const AdminDashboard = () => {
     const handleLogout = () => {
         localStorage.removeItem('adminToken')
         localStorage.removeItem('adminUser')
-        navigate('/admin')
+        navigate(ADMIN_ROUTES.login)
     }
 
     const handleDeleteProduct = async (id: number | string) => {

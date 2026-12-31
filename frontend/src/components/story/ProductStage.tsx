@@ -7,7 +7,8 @@ import { BotanicalLayer } from './BotanicalLayer'
 import { vedikaProducts } from '@/data/products'
 import { API_URL } from '@/config/api'
 import { useCart } from '@/context/CartContext'
-import { ShoppingBag, ArrowUpRight, Sparkles, Check } from 'lucide-react'
+import { VedikaWordmark } from '@/components/ui/VedikaWordmark'
+import { ShoppingBag, ArrowUpRight, Check } from 'lucide-react'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -158,12 +159,12 @@ export const ProductStage: React.FC = () => {
             }, 0)
 
             tl.from(f1, {
-                opacity: 0,
-                x: isMobile ? -12 : -30,
-                stagger: 0.8,
-                duration: 1.5,
+                y: isMobile ? 8 : 14,
+                opacity: isMobile ? 0.65 : 0,
+                stagger: isMobile ? 0.12 : 0.35,
+                duration: isMobile ? 0.6 : 1.0,
                 ease: 'power1.out'
-            }, 0.4)
+            }, 0.2)
 
             tl.to(botBg, { y: isMobile ? -20 : -40, duration: 4, ease: 'none' }, 0)
             tl.to(botMid, { y: isMobile ? -40 : -80, rotation: 5, duration: 4, ease: 'none' }, 0)
@@ -209,12 +210,12 @@ export const ProductStage: React.FC = () => {
             }, 2.8)
 
             tl.from(f2, {
-                opacity: 0,
-                x: isMobile ? 12 : 30,
-                stagger: 0.8,
-                duration: 1.5,
+                y: isMobile ? 8 : 14,
+                opacity: isMobile ? 0.65 : 0,
+                stagger: isMobile ? 0.12 : 0.35,
+                duration: isMobile ? 0.6 : 1.0,
                 ease: 'power1.out'
-            }, 3.2)
+            }, 3.0)
 
             tl.to(botMid, { y: isMobile ? -80 : -160, rotation: -8, duration: 4, ease: 'none' }, 2.5)
             tl.to(botFore, { y: isMobile ? -120 : -240, rotation: 12, duration: 4, ease: 'none' }, 2.5)
@@ -259,12 +260,12 @@ export const ProductStage: React.FC = () => {
             }, 5.8)
 
             tl.from(f3, {
-                opacity: 0,
-                x: isMobile ? -12 : -30,
-                stagger: 0.8,
-                duration: 1.5,
+                y: isMobile ? 8 : 14,
+                opacity: isMobile ? 0.65 : 0,
+                stagger: isMobile ? 0.12 : 0.35,
+                duration: isMobile ? 0.6 : 1.0,
                 ease: 'power1.out'
-            }, 6.2)
+            }, 6.0)
 
             tl.to(botBg, { y: isMobile ? -60 : -120, duration: 4, ease: 'none' }, 5.5)
             tl.to(botMid, { y: isMobile ? -130 : -260, rotation: 10, duration: 4, ease: 'none' }, 5.5)
@@ -310,12 +311,12 @@ export const ProductStage: React.FC = () => {
             }, 8.8)
 
             tl.from(f4, {
-                opacity: 0,
-                x: isMobile ? -12 : -30,
-                stagger: 0.8,
-                duration: 1.5,
+                y: isMobile ? 8 : 14,
+                opacity: isMobile ? 0.65 : 0,
+                stagger: isMobile ? 0.12 : 0.35,
+                duration: isMobile ? 0.6 : 1.0,
                 ease: 'power1.out'
-            }, 9.2)
+            }, 9.0)
 
             tl.to(botMid, { y: isMobile ? -180 : -360, rotation: -12, duration: 4, ease: 'none' }, 8.5)
             tl.to(botFore, { y: isMobile ? -250 : -500, rotation: 18, duration: 4, ease: 'none' }, 8.5)
@@ -360,21 +361,21 @@ export const ProductStage: React.FC = () => {
             }, 11.8)
 
             tl.from(f5, {
-                opacity: 0,
-                x: isMobile ? 12 : 30,
-                stagger: 0.8,
-                duration: 1.5,
+                y: isMobile ? 8 : 14,
+                opacity: isMobile ? 0.65 : 0,
+                stagger: isMobile ? 0.12 : 0.35,
+                duration: isMobile ? 0.6 : 1.0,
                 ease: 'power1.out'
-            }, 12.2)
+            }, 12.0)
 
             tl.to(botFore, { y: isMobile ? -300 : -620, duration: 3, ease: 'none' }, 11.5)
         }
 
-        mm.add('(min-width: 1024px)', () => {
+        mm.add('(min-width: 768px)', () => {
             setupTimeline(false)
         })
 
-        mm.add('(max-width: 1023px)', () => {
+        mm.add('(max-width: 767px)', () => {
             setupTimeline(true)
         })
 
@@ -400,10 +401,10 @@ export const ProductStage: React.FC = () => {
                 <BotanicalLayer />
 
                 {/* FLOATING RITUAL STEP INDICATOR */}
-                <div className="relative z-40 pt-16 sm:pt-20 px-4 sm:px-8 lg:px-12 max-w-7xl mx-auto w-full flex items-center justify-between shrink-0">
-                    <div className="flex items-center gap-2.5 sm:gap-3">
+                <div className="relative z-40 pt-16 md:pt-[76px] px-4 sm:px-8 lg:px-12 max-w-7xl mx-auto w-full flex items-center justify-between shrink-0">
+                    <div className="flex items-center gap-2 sm:gap-3">
                         <span className="w-2 h-2 rounded-full bg-[#C69745] animate-pulse" />
-                        <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.22em] sm:tracking-[0.25em] text-[#87322A] font-semibold">
+                        <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.2em] sm:tracking-[0.25em] text-[#87322A] font-semibold">
                             The Ayurvedic Ritual
                         </p>
                     </div>
@@ -426,73 +427,98 @@ export const ProductStage: React.FC = () => {
                     </div>
                 </div>
 
-                {/* CENTER STAGE: PRODUCTS & EDITORIAL STORIES */}
-                <div className="relative z-30 flex-1 min-h-0 max-w-7xl mx-auto w-full px-4 sm:px-8 lg:px-12 flex flex-col lg:grid lg:grid-cols-12 items-stretch lg:items-center gap-2 sm:gap-5 lg:gap-8 py-2 sm:py-4 lg:py-6">
-                    {/* PRODUCT VISUAL STAGE (Top on mobile, Right on desktop) */}
-                    <div className="order-1 lg:order-2 relative lg:col-span-6 h-[24svh] min-h-[145px] max-h-[210px] sm:h-[30svh] sm:max-h-[280px] lg:h-[560px] lg:max-h-none flex items-center justify-center shrink-0">
-                        {stageProducts.map((product, idx) => (
-                            <div
-                                key={product.id}
-                                id={`prod-visual-${idx}`}
-                                className="absolute inset-0 flex items-center justify-center will-change-transform"
-                            >
-                                {/* Subtle warm pedestal / halo glow */}
-                                <div className="hidden sm:block absolute bottom-6 w-3/4 h-8 bg-amber-950/20 rounded-full blur-xl transform scale-y-50" />
-
-                                <div className="relative max-h-full max-w-[65%] sm:max-w-[55%] lg:max-w-[80%] rounded-xl sm:rounded-2xl overflow-hidden shadow-xl lg:shadow-2xl border border-amber-900/10">
-                                    <img
-                                        src={product.image}
-                                        alt={product.name}
-                                        className="w-full h-full object-contain max-h-[23svh] sm:max-h-[29svh] lg:max-h-[500px]"
-                                        loading={idx === 0 ? 'eager' : 'lazy'}
-                                    />
-                                    {/* Soft ambient gradient overlay to blend into stage */}
-                                    <div className="absolute inset-0 bg-gradient-to-t from-black/15 via-transparent to-transparent pointer-events-none" />
+                {/* CENTER STAGE: ORIGINAL SUNLIT PRODUCT PHOTOGRAPHY & RESPONSIVE CROSS-DEVICE COPY */}
+                <div className="relative z-30 flex-1 min-h-0 max-w-7xl mx-auto w-full px-5 sm:px-8 lg:px-12 flex flex-col md:grid md:grid-cols-12 items-stretch md:items-center justify-start md:justify-center gap-2.5 sm:gap-5 md:gap-7 lg:gap-10 pt-2.5 pb-[calc(74px+env(safe-area-inset-bottom))] md:py-4 lg:py-5">
+                    {/* PRODUCT VISUAL STAGE — Fluidly scaled for phone, tablet, laptop & desktop */}
+                    <div className="order-1 md:order-2 relative md:col-span-5 lg:col-span-5 h-[clamp(148px,27svh,245px)] sm:h-[30svh] md:h-[clamp(280px,52svh,440px)] lg:h-[clamp(320px,58svh,510px)] w-full flex items-center justify-center shrink-0">
+                        {stageProducts.map((product, idx) => {
+                            const webpSrc = product.image.replace(/\.(jpe?g|png)$/i, '.webp')
+                            return (
+                                <div
+                                    key={product.id}
+                                    id={`prod-visual-${idx}`}
+                                    className="absolute inset-0 flex items-center justify-center will-change-transform"
+                                >
+                                    <div className="h-full max-w-full max-h-full aspect-[3/4] rounded-2xl lg:rounded-[24px] overflow-hidden shadow-lg lg:shadow-[0_24px_56px_-18px_rgba(70,40,18,0.28)] border border-[#C69745]/28 bg-[#F4EAD9]">
+                                        <picture className="block w-full h-full">
+                                            <source srcSet={webpSrc} type="image/webp" />
+                                            <img
+                                                src={product.image}
+                                                alt={product.name}
+                                                className="w-full h-full object-cover object-center select-none pointer-events-none"
+                                                loading={idx === 0 ? 'eager' : 'lazy'}
+                                            />
+                                        </picture>
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            )
+                        })}
                     </div>
 
-                    {/* EDITORIAL STORY COLUMN (Bottom on mobile, Left on desktop) */}
-                    <div className="order-2 lg:order-1 relative lg:col-span-6 flex-1 min-h-0 lg:flex-none lg:h-full flex items-center">
-                        {stageProducts.map((product, idx) => (
+                    {/* EDITORIAL STORY COLUMN — Balanced across phone, tablet, laptop & desktop (zero clipping!) */}
+                    <div className="order-2 md:order-1 relative md:col-span-7 lg:col-span-7 flex-1 min-h-0 md:flex-none md:h-full flex items-center">
+                        {stageProducts.map((product, idx) => {
+                            const keyBotanicals = String(product.specifications?.keyIngredients || '')
+                                .replace(/\([^)]*\)/g, '')
+                                .split(',')
+                                .slice(0, 3)
+                                .map((s) => s.trim())
+                                .filter(Boolean)
+                                .join('  •  ')
+
+                            return (
                             <div
                                 key={product.id}
                                 id={`prod-copy-${idx}`}
-                                className="absolute inset-0 flex flex-col justify-start sm:justify-center will-change-transform pt-1 sm:pt-0 pb-2"
+                                className="absolute inset-0 flex flex-col justify-start pt-0.5 md:pt-0 md:justify-center will-change-transform md:pr-2 lg:pr-4"
                             >
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-[#C69745]/15 border border-[#C69745]/30 text-[#87322A] text-[9px] sm:text-[10px] tracking-[0.18em] sm:tracking-[0.2em] uppercase font-medium w-fit mb-1.5 sm:mb-3">
-                                    <Sparkles className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#C69745]" />
-                                    {product.badge}
-                                </span>
+                                <div className="flex items-center justify-between gap-2 mb-1 sm:mb-2 shrink-0">
+                                    <span className="inline-flex items-center gap-2 text-[#87322A] text-[9.5px] sm:text-[10.5px] tracking-[0.2em] sm:tracking-[0.22em] uppercase font-semibold whitespace-nowrap">
+                                        <span>{String(idx + 1).padStart(2, '0')} / {String(stageProducts.length).padStart(2, '0')}</span>
+                                        <span className="w-4 sm:w-6 h-px bg-[#C69745]/70" />
+                                        <span className="text-[#8A6118]">{product.category}</span>
+                                    </span>
+                                    <span className="lg:hidden text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8A6118] shrink-0">
+                                        {product.volumeText}
+                                    </span>
+                                </div>
 
-                                <h2 className="text-2xl sm:text-4xl lg:text-5xl xl:text-6xl font-light text-[#191614] tracking-tight leading-[1.06] mb-1 sm:mb-2.5">
+                                <h2
+                                    className="text-[clamp(22px,6.2vw,30px)] md:text-[clamp(28px,3.6vw,42px)] lg:text-[clamp(34px,3.8vw,54px)] font-normal text-[#191614] tracking-tight leading-[1.08] mb-1 sm:mb-2 max-w-xl shrink-0"
+                                    style={{ fontFamily: '"Playfair Display", "Cormorant Garamond", Georgia, serif' }}
+                                >
                                     {product.name}
                                 </h2>
 
-                                <p className="text-[10px] sm:text-sm font-semibold tracking-[0.14em] sm:tracking-[0.16em] uppercase text-[#A87528] mb-1.5 sm:mb-3">
+                                <p className="text-[9.5px] sm:text-[11px] lg:text-xs font-semibold tracking-[0.14em] sm:tracking-[0.18em] uppercase text-[#A87528] mb-1 sm:mb-2 shrink-0">
                                     {product.headline}
                                 </p>
 
-                                <p className="text-xs sm:text-sm lg:text-base text-[#29221D]/80 font-light leading-snug sm:leading-relaxed max-w-lg line-clamp-2 sm:line-clamp-none mb-2.5 sm:mb-4">
+                                <p className="hidden sm:block text-[13px] lg:text-[15px] text-[#29221D]/82 font-light leading-relaxed max-w-xl mb-2.5 lg:mb-3 shrink-0">
                                     {product.subheadline}
                                 </p>
 
-                                {/* Staggered Feature Reveal Rows (2x2 compact grid on mobile, single column on sm+) */}
-                                <div id={`feat-list-${idx}`} className="grid grid-cols-2 gap-1.5 sm:grid-cols-1 sm:gap-0 sm:space-y-2 mb-3 sm:mb-5 max-w-md">
+                                {keyBotanicals && (
+                                    <p className="text-[10px] lg:text-[10.5px] font-semibold uppercase tracking-[0.13em] text-[#6B5744] truncate mb-2.5 sm:mb-3.5 max-w-xl shrink-0">
+                                        {keyBotanicals}
+                                    </p>
+                                )}
+
+                                {/* Clean 2x2 Grid on ALL viewports (balanced, zero clipping!) */}
+                                <div id={`feat-list-${idx}`} className="grid grid-cols-2 gap-1.5 sm:gap-2 lg:gap-2.5 mb-3 sm:mb-4 lg:mb-5 max-w-xl shrink-0">
                                     {product.scrollyFeatures.map((feat, fIdx) => (
                                         <div
                                             key={fIdx}
-                                            className="flex items-start gap-2 sm:gap-3 p-1.5 sm:p-2.5 rounded-lg bg-white/50 sm:bg-white/40 backdrop-blur-sm border border-amber-900/10"
+                                            className="flex items-center lg:items-start gap-2 sm:gap-2.5 px-2.5 py-2 lg:p-3 rounded-xl bg-white/85 lg:bg-white/70 backdrop-blur-sm border border-[#C69745]/25 shadow-[0_2px_10px_rgba(92,54,18,0.05)]"
                                         >
-                                            <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-[#C69745]/20 flex items-center justify-center shrink-0 mt-0.5">
-                                                <div className="w-1.5 h-1.5 rounded-full bg-[#A87528]" />
+                                            <div className="w-3.5 h-3.5 lg:w-4 lg:h-4 rounded-full bg-[#C69745]/25 flex items-center justify-center shrink-0 lg:mt-0.5">
+                                                <div className="w-1.5 h-1.5 rounded-full bg-[#87322A]" />
                                             </div>
                                             <div className="min-w-0">
-                                                <h4 className="text-[10px] sm:text-xs font-semibold text-[#191614] tracking-wide leading-tight">
+                                                <h4 className="text-[9.5px] sm:text-[10.5px] lg:text-[11px] font-semibold text-[#191614] tracking-wide leading-tight">
                                                     {feat.title}
                                                 </h4>
-                                                <p className="hidden sm:block text-[11px] text-[#29221D]/75 leading-tight">
+                                                <p className="hidden lg:block text-[11px] text-[#29221D]/74 leading-snug mt-0.5">
                                                     {feat.desc}
                                                 </p>
                                             </div>
@@ -500,51 +526,52 @@ export const ProductStage: React.FC = () => {
                                     ))}
                                 </div>
 
-                                {/* Action Buttons */}
-                                <div className="flex items-center gap-3 sm:gap-4">
+                                {/* Action Buttons — Balanced across mobile, tablet & desktop */}
+                                <div className="flex items-center gap-2.5 sm:gap-3.5 w-full max-w-xl md:w-auto mt-auto md:mt-0 shrink-0">
                                     <button
                                         onClick={() => handleAddToCart(product)}
-                                        className="px-4 py-2.5 sm:px-6 sm:py-3 rounded-full bg-[#191614] text-[#FAF5EE] text-[11px] sm:text-xs uppercase tracking-[0.12em] sm:tracking-[0.15em] font-medium flex items-center gap-2 sm:gap-2.5 hover:bg-[#87322A] transition-all duration-300 shadow-md hover:shadow-lg active:scale-95"
+                                        className="flex-1 md:flex-none min-h-[44px] sm:min-h-[46px] lg:min-h-[48px] px-4 sm:px-6 lg:px-7 rounded-full bg-[#191614] text-[#FAF5EE] text-[10.5px] sm:text-[11px] lg:text-xs uppercase tracking-[0.14em] lg:tracking-[0.15em] font-semibold flex items-center justify-center gap-2 lg:gap-2.5 hover:bg-[#87322A] transition-all duration-300 shadow-md hover:shadow-lg active:scale-[0.98]"
                                     >
                                         {addedId === product.id ? (
                                             <>
-                                                <Check className="w-3.5 h-3.5 text-emerald-400" />
-                                                Added to Ritual
+                                                <Check className="w-4 h-4 text-emerald-400" />
+                                                Added to Bag
                                             </>
                                         ) : (
                                             <>
-                                                <ShoppingBag className="w-3.5 h-3.5" />
-                                                Acquire Ritual • ₹{product.price}
+                                                <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
+                                                <span className="truncate">Acquire Ritual • ₹{Math.round(Number(product.price))}</span>
                                             </>
                                         )}
                                     </button>
 
                                     <Link
                                         to={`/product/${product._id || product.id}`}
-                                        className="p-2.5 sm:p-3 rounded-full border border-[#191614]/20 text-[#191614] hover:border-[#C69745] hover:text-[#C69745] transition-colors"
-                                        title="View botanical formulation"
+                                        className="flex h-11 w-11 sm:h-[46px] sm:w-[46px] lg:h-12 lg:w-12 shrink-0 items-center justify-center rounded-full border border-[#191614]/25 bg-white/60 backdrop-blur-sm text-[#191614] hover:border-[#87322A] hover:text-[#87322A] transition-colors active:scale-95"
+                                        title="View product details"
                                     >
                                         <ArrowUpRight className="w-4 h-4" />
                                     </Link>
                                 </div>
                             </div>
-                        ))}
+                            )
+                        })}
                     </div>
                 </div>
 
-                {/* STAGE FOOTER / SCROLL HINT */}
-                <div className="relative z-40 pb-3 sm:pb-6 px-4 sm:px-8 lg:px-12 max-w-7xl mx-auto w-full flex items-center justify-between text-xs text-[#29221D]/60 shrink-0">
+                {/* STAGE FOOTER / SCROLL HINT (Tablet & Desktop — zero overlap with mobile dock) */}
+                <div className="hidden md:flex relative z-40 pb-4 lg:pb-5 px-8 lg:px-12 max-w-7xl mx-auto w-full items-center justify-between text-xs text-[#29221D]/65 shrink-0">
                     <div className="flex items-center gap-2">
-                        <span className="text-[#C69745] font-serif italic text-xs sm:text-sm">VEDIKA</span>
-                        <span>—</span>
-                        <span className="tracking-wider uppercase text-[10px]">
+                        <VedikaWordmark className="text-[16px]" />
+                        <span className="opacity-40">—</span>
+                        <span className="tracking-wider uppercase text-[10px] font-medium">
                             {stageProducts[activeProductIndex]?.volumeText}
                         </span>
                     </div>
 
-                    <div className="flex items-center gap-2 uppercase tracking-[0.15em] sm:tracking-[0.2em] text-[9px] sm:text-[10px] text-[#A87528]">
+                    <div className="flex items-center gap-2 uppercase tracking-[0.2em] text-[10px] font-semibold text-[#8A6118]">
                         <span>Scroll to unveil next</span>
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#A87528] animate-bounce" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#8A6118] animate-bounce" />
                     </div>
                 </div>
             </div>

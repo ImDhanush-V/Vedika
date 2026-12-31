@@ -81,12 +81,15 @@ const buildPoolConfig = () => {
         process.env.PGSSL === 'true' ||
         (!isLocal && process.env.PGSSL !== 'false');
 
+    const rejectUnauthorized =
+        process.env.PGSSL_REJECT_UNAUTHORIZED !== 'false';
+
     return {
         connectionString,
         max: Number(process.env.PG_POOL_MAX || 10),
         idleTimeoutMillis: 30000,
         connectionTimeoutMillis: 10000,
-        ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
+        ...(useSsl ? { ssl: { rejectUnauthorized } } : {}),
     };
 };
 

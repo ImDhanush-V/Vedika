@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff, AlertCircle, Loader2 } from 'lucide-react';
 import { API_URL } from '@/config/api';
+import { ADMIN_ROUTES } from '@/config/admin';
 import {
     AdminAuthShell,
     adminUnderlineInput,
@@ -12,6 +13,7 @@ export const AdminLogin = () => {
     const navigate = useNavigate();
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
+    const [website, setWebsite] = useState(''); // Honeypot bot trap
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
@@ -26,7 +28,7 @@ export const AdminLogin = () => {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
-                body: JSON.stringify({ username, password }),
+                body: JSON.stringify({ username, password, website }),
             });
 
             const data = await response.json();
@@ -34,7 +36,7 @@ export const AdminLogin = () => {
             if (response.ok) {
                 localStorage.setItem('adminToken', data.token);
                 localStorage.setItem('adminUser', JSON.stringify(data.admin));
-                navigate('/admin/dashboard');
+                navigate(ADMIN_ROUTES.dashboard);
             } else {
                 setError(data.message || 'Login failed');
             }
@@ -64,6 +66,16 @@ export const AdminLogin = () => {
             )}
 
             <form onSubmit={handleLogin} className="space-y-6">
+                <input
+                    type="text"
+                    name="website"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                    className="hidden"
+                />
                 <div>
                     <label
                         htmlFor="admin-username"
@@ -92,7 +104,7 @@ export const AdminLogin = () => {
                             Password
                         </label>
                         <Link
-                            to="/admin/forgot-password"
+                            to={ADMIN_ROUTES.forgotPassword}
                             className="text-[11px] font-medium text-[#C69745] hover:text-[#E2BE74] hover:underline underline-offset-4 transition-colors"
                         >
                             Forgot?

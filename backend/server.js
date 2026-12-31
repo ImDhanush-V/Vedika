@@ -177,11 +177,14 @@ const envOrigins = (process.env.FRONTEND_URL || "")
   .map((u) => u.trim())
   .filter(Boolean);
 
+const isProd = process.env.NODE_ENV === "production";
 const allowedOrigins = [
-  "http://localhost:5173",
-  "http://localhost:5174",
-  "http://localhost:3000",
-  "http://localhost:4173",
+  ...(isProd ? [] : [
+    "http://localhost:5173",
+    "http://localhost:5174",
+    "http://localhost:3000",
+    "http://localhost:4173",
+  ]),
   "https://vedikaayurveda.in",
   "https://www.vedikaayurveda.in",
   "https://vedika.skinn.workers.dev",
@@ -194,18 +197,15 @@ app.use(
       // Allow requests with no origin (mobile apps, server-to-server, curl, health checks)
       if (!origin) return callback(null, true);
 
+      // Strict exact-origin allowlist (prevents wildcard subdomain hijack with credentials)
       const isAllowed =
-        allowedOrigins.indexOf(origin) !== -1 ||
-        origin.endsWith(".vercel.app") ||
-        origin.endsWith(".pages.dev") ||
-        origin.endsWith(".onrender.com") ||
-        origin.endsWith(".workers.dev") ||
+        allowedOrigins.includes(origin) ||
         process.env.NODE_ENV === "development";
 
       if (isAllowed) {
         callback(null, true);
       } else {
-        console.log("CORS blocked origin:", origin);
+        console.warn("CORS blocked origin:", origin);
         callback(new Error("Not allowed by CORS"));
       }
     },

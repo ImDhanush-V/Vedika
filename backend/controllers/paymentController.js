@@ -259,7 +259,7 @@ export const verifyPayment = async (req, res) => {
 
     } catch (error) {
         console.error('Error verifying payment:', error);
-        res.status(500).json({ message: error.message || 'Payment verification failed' });
+        res.status(500).json({ message: 'Payment verification failed' });
     }
 };
 
@@ -300,7 +300,7 @@ export const handlePaymentFailure = async (req, res) => {
 
     } catch (error) {
         console.error('Error handling payment failure:', error);
-        res.status(500).json({ message: error.message || 'Failed to handle payment failure' });
+        res.status(500).json({ message: 'Failed to handle payment failure' });
     }
 };
 
@@ -332,7 +332,7 @@ export const getOrderByToken = async (req, res) => {
 
     } catch (error) {
         console.error('Error fetching order by token:', error);
-        res.status(500).json({ message: error.message || 'Failed to fetch order' });
+        res.status(500).json({ message: 'Failed to fetch order' });
     }
 };
 
@@ -1199,7 +1199,7 @@ export const getRefundStatus = async (req, res) => {
 
     } catch (error) {
         console.error('Error fetching refund status:', error);
-        res.status(500).json({ message: error.message || 'Failed to fetch refund status' });
+        res.status(500).json({ message: 'Failed to fetch refund status' });
     }
 };
 // Get detailed payment timeline for an order - returns stored data from webhooks
@@ -1347,6 +1347,6 @@ export const getPaymentTimeline = async (req, res) => {
 
     } catch (error) {
         console.error('Error fetching payment timeline:', error);
-        res.status(500).json({ message: error.message || 'Failed to fetch payment timeline' });
+        res.status(500).json({ message: 'Failed to fetch payment timeline' });
     }
 };

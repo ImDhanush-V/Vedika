@@ -14,6 +14,7 @@ import {
 export default function Login() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [website, setWebsite] = useState(''); // Honeypot bot trap
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
@@ -33,7 +34,7 @@ export default function Login() {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
-                body: JSON.stringify({ email: email.trim(), password }),
+                body: JSON.stringify({ email: email.trim(), password, website }),
             });
 
             const data = await response.json();
@@ -142,6 +143,16 @@ export default function Login() {
                 )}
 
                 <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+                    <input
+                        type="text"
+                        name="website"
+                        value={website}
+                        onChange={(e) => setWebsite(e.target.value)}
+                        tabIndex={-1}
+                        autoComplete="off"
+                        aria-hidden="true"
+                        className="hidden"
+                    />
                     <div>
                         <label
                             htmlFor="customer-email"

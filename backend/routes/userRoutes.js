@@ -45,7 +45,8 @@ import {
     validateProfileUpdate,
     validateAddress,
     validateCartItem,
-    allowedFields
+    allowedFields,
+    rejectHoneypot
 } from '../middleware/validation.js';
 
 const router = express.Router();
@@ -62,7 +63,8 @@ const router = express.Router();
  */
 router.post('/signup',
     authLimiter,
-    allowedFields(['name', 'email', 'password']),
+    allowedFields(['name', 'email', 'password', 'website']),
+    rejectHoneypot('website'),
     validateSignup,
     signup
 );
@@ -75,7 +77,8 @@ router.post('/signup',
  */
 router.post('/login',
     authLimiter,
-    allowedFields(['email', 'password']),
+    allowedFields(['email', 'password', 'website']),
+    rejectHoneypot('website'),
     validateLogin,
     login
 );
@@ -86,7 +89,7 @@ router.post('/login',
  * @access  Public
  * @security Rate limited (email)
  */
-router.get('/verify-email/:token', verifyEmail);
+router.get('/verify-email/:token', emailLimiter, verifyEmail);
 
 /**
  * @route   POST /api/users/resend-verification
@@ -108,7 +111,8 @@ router.post('/resend-verification',
  */
 router.post('/forgot-password',
     passwordResetLimiter,
-    allowedFields(['email']),
+    allowedFields(['email', 'website']),
+    rejectHoneypot('website'),
     validateForgotPassword,
     forgotPassword
 );

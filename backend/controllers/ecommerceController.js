@@ -13,7 +13,8 @@ export const getAllCoupons = async (req, res) => {
         const coupons = await Coupon.find().sort({ createdAt: -1 });
         res.json({ success: true, coupons });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Storefront operation error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error' });
     }
 };
 
@@ -110,7 +111,8 @@ export const deleteCoupon = async (req, res) => {
 
         res.json({ success: true, message: 'Coupon deleted successfully.' });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Storefront operation error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error' });
     }
 };
 
@@ -176,7 +178,8 @@ export const requestReturn = async (req, res) => {
             returnId: newReturn._id
         });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Storefront operation error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error' });
     }
 };
 
@@ -185,7 +188,8 @@ export const getAllReturns = async (req, res) => {
         const returns = await Return.find().sort({ createdAt: -1 });
         res.json({ success: true, returns });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Storefront operation error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error' });
     }
 };
 
@@ -231,7 +235,8 @@ export const getAllRefunds = async (req, res) => {
         const refunds = await Refund.find().sort({ createdAt: -1 });
         res.json({ success: true, refunds });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Storefront operation error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error' });
     }
 };
 
@@ -330,6 +335,7 @@ export const getAuditLogs = async (req, res) => {
             logs
         });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Storefront operation error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error' });
     }
 };

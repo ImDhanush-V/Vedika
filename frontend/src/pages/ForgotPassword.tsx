@@ -10,6 +10,7 @@ import {
 
 export default function ForgotPassword() {
     const [email, setEmail] = useState('');
+    const [website, setWebsite] = useState(''); // Honeypot bot trap
     const [loading, setLoading] = useState(false);
     const [success, setSuccess] = useState(false);
     const [error, setError] = useState('');
@@ -23,7 +24,7 @@ export default function ForgotPassword() {
             const response = await fetch(`${API_URL}/users/forgot-password`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email }),
+                body: JSON.stringify({ email, website }),
             });
 
             const data = await response.json();
@@ -117,6 +118,16 @@ export default function ForgotPassword() {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-6">
+                <input
+                    type="text"
+                    name="website"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                    className="hidden"
+                />
                 <div>
                     <label
                         htmlFor="forgot-email"

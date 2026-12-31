@@ -93,7 +93,8 @@ export const getUserOrders = async (req, res) => {
             .sort({ createdAt: -1 });
         res.json(orders);
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('Get user orders error:', error);
+        res.status(500).json({ message: 'Unable to load orders right now.' });
     }
 };
 
@@ -105,7 +106,8 @@ export const getAllOrders = async (req, res) => {
             .sort({ createdAt: -1 });
         res.json(orders);
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('Get all orders error:', error);
+        res.status(500).json({ message: 'Unable to load orders right now.' });
     }
 };
 
@@ -130,7 +132,8 @@ export const getOrderById = async (req, res) => {
 
         res.json(order);
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('Get order by id error:', error);
+        res.status(500).json({ message: 'Unable to load order right now.' });
     }
 };
 
@@ -204,7 +207,8 @@ export const trackOrderPublic = async (req, res) => {
             order: safeOrder,
         });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Track order error:', err);
+        res.status(500).json({ success: false, message: 'Unable to check order status right now.' });
     }
 };
 
@@ -431,7 +435,8 @@ export const deleteOrder = async (req, res) => {
         }
         res.json({ message: 'Order deleted successfully' });
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('Delete order error:', error);
+        res.status(500).json({ message: 'Unable to delete order right now.' });
     }
 };
 
@@ -444,8 +449,8 @@ export const cancelOrder = async (req, res) => {
             return res.status(404).json({ message: 'Order not found' });
         }
 
-        // Verify user owns this order
-        if (order.userId.toString() !== req.user.id) {
+        // Verify user owns this order (guard against guest orders with null userId)
+        if (!order.userId || order.userId.toString() !== req.user.id) {
             return res.status(403).json({ message: 'Not authorized to cancel this order' });
         }
 
@@ -493,7 +498,8 @@ export const cancelOrder = async (req, res) => {
             refundInfo: refundResult
         });
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('Order operation error:', error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -506,8 +512,8 @@ export const userDeleteOrder = async (req, res) => {
             return res.status(404).json({ message: 'Order not found' });
         }
 
-        // Verify user owns this order
-        if (order.userId.toString() !== req.user.id) {
+        // Verify user owns this order (guard against guest orders with null userId)
+        if (!order.userId || order.userId.toString() !== req.user.id) {
             return res.status(403).json({ message: 'Not authorized to delete this order' });
         }
 
@@ -524,7 +530,8 @@ export const userDeleteOrder = async (req, res) => {
 
         res.json({ message: 'Order removed from your order history' });
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('Order operation error:', error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -595,7 +602,8 @@ export const getOrderStats = async (req, res) => {
             chartData
         });
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('Order stats error:', error);
+        res.status(500).json({ message: 'Unable to load order stats right now.' });
     }
 };
 
@@ -617,6 +625,6 @@ export const generateBill = async (req, res) => {
         });
     } catch (error) {
         console.error('Error generating bill:', error);
-        res.status(500).json({ message: error.message || 'Failed to generate bill' });
+        res.status(500).json({ message: 'Failed to generate bill' });
     }
 };

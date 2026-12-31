@@ -1,4 +1,5 @@
 import User from '../models/User.js';
+import bcrypt from 'bcryptjs';
 import { query as dbQuery } from '../config/db.js';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
@@ -123,20 +124,16 @@ export const signup = async (req, res) => {
 export const verifyEmail = async (req, res) => {
     try {
         const { token } = req.params;
-        console.log('Verifying token:', token);
 
         // First, try to find user with the token
         let user = await User.findOne({
             verificationToken: token,
         });
 
-        console.log('User found by token:', user ? user.email : 'No user found');
-
         // If found with token
         if (user) {
             // Check if already verified
             if (user.isVerified) {
-                console.log('User already verified:', user.email);
                 // Clear the token anyway
                 user.verificationToken = undefined;
                 user.verificationTokenExpires = undefined;
@@ -212,7 +209,8 @@ export const login = async (req, res) => {
         const user = await User.findOne({ email }).select('+password +failedLoginAttempts +lockUntil +twoFactorEnabled');
 
         if (!user) {
-            // Don't reveal that user doesn't exist (timing attack prevention)
+            // Constant-time dummy compare to mitigate user-enumeration timing attacks
+            await bcrypt.compare(String(password || ''), '$2a$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW');
             return res.status(401).json({ message: 'Invalid email or password' });
         }
 

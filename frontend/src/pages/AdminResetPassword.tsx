@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { CheckCircle, AlertCircle, Eye, EyeOff, ArrowRight, Loader2 } from 'lucide-react';
 import { API_URL } from '@/config/api';
+import { ADMIN_ROUTES } from '@/config/admin';
 import {
     AdminAuthShell,
     adminUnderlineInput,
@@ -36,8 +37,14 @@ export default function AdminResetPassword() {
             return;
         }
 
-        if (password.length < 6) {
-            setError('Password must be at least 6 characters long');
+        if (password.length < 8) {
+            setError('Password must be at least 8 characters long');
+            return;
+        }
+
+        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/;
+        if (!passwordRegex.test(password)) {
+            setError('Password must include uppercase, lowercase, number, and symbol (@$!%*?&)');
             return;
         }
 
@@ -70,7 +77,7 @@ export default function AdminResetPassword() {
                 eyebrow="Updated"
                 title="Password Reset"
                 subtitle="Your new password is ready to use."
-                backTo="/admin"
+                backTo={ADMIN_ROUTES.login}
                 backLabel="Sign In"
             >
                 <div className="space-y-6">
@@ -78,7 +85,7 @@ export default function AdminResetPassword() {
                         <CheckCircle className="h-5 w-5 text-[#E2BE74] shrink-0 mt-0.5" />
                         <p>Sign in with your new password to return to your store.</p>
                     </div>
-                    <button type="button" onClick={() => navigate('/admin')} className={adminPrimaryButton}>
+                    <button type="button" onClick={() => navigate(ADMIN_ROUTES.login)} className={adminPrimaryButton}>
                         Sign In
                         <ArrowRight className="h-4 w-4" />
                     </button>
@@ -93,10 +100,10 @@ export default function AdminResetPassword() {
                 eyebrow="Link Expired"
                 title="Request a New Link"
                 subtitle="This reset link is missing or has already been used."
-                backTo="/admin/forgot-password"
+                backTo={ADMIN_ROUTES.forgotPassword}
                 backLabel="Forgot Password"
             >
-                <Link to="/admin/forgot-password" className={adminPrimaryButton}>
+                <Link to={ADMIN_ROUTES.forgotPassword} className={adminPrimaryButton}>
                     Get New Reset Link
                     <ArrowRight className="h-4 w-4" />
                 </Link>
@@ -109,7 +116,7 @@ export default function AdminResetPassword() {
             eyebrow="New Password"
             title="Reset Password"
             subtitle="Choose a new password for your store account."
-            backTo="/admin"
+            backTo={ADMIN_ROUTES.login}
             backLabel="Sign In"
         >
             {error && (
@@ -137,7 +144,7 @@ export default function AdminResetPassword() {
                             className={`${adminUnderlineInput} pr-10`}
                             placeholder="Enter new password"
                             required
-                            minLength={6}
+                            minLength={8}
                         />
                         <button
                             type="button"
@@ -149,7 +156,7 @@ export default function AdminResetPassword() {
                         </button>
                     </div>
                     <p className="mt-1.5 text-[11px] text-[#FAF5EE]/45">
-                        Minimum 6 characters
+                        8+ characters with capital letter, number &amp; symbol (@$!%*?&)
                     </p>
                 </div>
 

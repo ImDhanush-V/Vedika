@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle, AlertCircle, ArrowRight, Loader2 } from 'lucide-react';
 import { API_URL } from '@/config/api';
+import { ADMIN_ROUTES } from '@/config/admin';
 import {
     AdminAuthShell,
     adminUnderlineInput,
@@ -10,6 +11,7 @@ import {
 
 export default function AdminForgotPassword() {
     const [username, setUsername] = useState('');
+    const [website, setWebsite] = useState(''); // Honeypot bot trap
     const [loading, setLoading] = useState(false);
     const [success, setSuccess] = useState(false);
     const [error, setError] = useState('');
@@ -23,7 +25,7 @@ export default function AdminForgotPassword() {
             const response = await fetch(`${API_URL}/admin/forgot-password`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username }),
+                body: JSON.stringify({ username, website }),
             });
 
             const data = await response.json();
@@ -46,7 +48,7 @@ export default function AdminForgotPassword() {
                 eyebrow="Sent"
                 title="Check Your Email"
                 subtitle="A reset link has been sent to your recovery email."
-                backTo="/admin"
+                backTo={ADMIN_ROUTES.login}
                 backLabel="Sign In"
             >
                 <div className="space-y-6">
@@ -57,7 +59,7 @@ export default function AdminForgotPassword() {
                         </p>
                     </div>
 
-                    <Link to="/admin" className={adminPrimaryButton}>
+                    <Link to={ADMIN_ROUTES.login} className={adminPrimaryButton}>
                         Back to Sign In
                         <ArrowRight className="h-4 w-4" />
                     </Link>
@@ -82,7 +84,7 @@ export default function AdminForgotPassword() {
             eyebrow="Account Help"
             title="Forgot Password?"
             subtitle="Enter your username to receive a reset link."
-            backTo="/admin"
+            backTo={ADMIN_ROUTES.login}
             backLabel="Sign In"
         >
             {error && (
@@ -96,6 +98,16 @@ export default function AdminForgotPassword() {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-6">
+                <input
+                    type="text"
+                    name="website"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                    className="hidden"
+                />
                 <div>
                     <label
                         htmlFor="admin-forgot-username"
@@ -133,7 +145,7 @@ export default function AdminForgotPassword() {
 
                 <p className="text-center lg:text-left text-xs text-[#FAF5EE]/50 pt-1">
                     Remembered it?{' '}
-                    <Link to="/admin" className="text-[#E2BE74] hover:underline underline-offset-4">
+                    <Link to={ADMIN_ROUTES.login} className="text-[#E2BE74] hover:underline underline-offset-4">
                         Sign in
                     </Link>
                 </p>

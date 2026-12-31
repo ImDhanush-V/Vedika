@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Heart } from 'lucide-react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
@@ -293,48 +292,30 @@ export const PhilosophySection: React.FC = () => {
                                             />
                                         </picture>
                                     ))}
-                                    <div className="absolute inset-0 bg-gradient-to-t from-[#191614]/82 via-[#191614]/15 to-transparent pointer-events-none" />
-                                    <div className="absolute bottom-6 left-6 right-6 flex items-end justify-between gap-4 text-white">
-                                        <div>
-                                            <p className="font-serif text-2xl font-light">Dr. Bhanupriya</p>
-                                            <p className="text-[11px] uppercase tracking-[0.2em] text-[#EAD3A8] mt-1 font-medium">
-                                                BAMS • MPH • Founder of Vedika
-                                            </p>
-                                        </div>
-                                        <div
-                                            className="flex items-center gap-1.5 rounded-full bg-black/35 backdrop-blur-md p-1 border border-[#EAD3A8]/30 shrink-0"
-                                            role="tablist"
-                                            aria-label="Founder portraits"
+                                </div>
+
+                                {/* Subtle Portrait Toggle Cleanly Below Frame (Zero text over photo) */}
+                                <div
+                                    className="mt-4 flex items-center justify-center gap-1.5"
+                                    role="tablist"
+                                    aria-label="Founder portraits"
+                                >
+                                    {founderPortraits.map((p, idx) => (
+                                        <button
+                                            key={p.id}
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={idx === activePortrait}
+                                            onClick={() => setActivePortrait(idx)}
+                                            className={`px-4 py-1.5 rounded-full text-[10px] uppercase tracking-[0.18em] font-semibold border transition-all duration-300 ${
+                                                idx === activePortrait
+                                                    ? 'bg-[#87322A] border-[#87322A] text-[#FAF5EE]'
+                                                    : 'bg-transparent border-[#C69745]/45 text-[#6A5B4E] hover:border-[#87322A] hover:text-[#87322A]'
+                                            }`}
                                         >
-                                            {founderPortraits.map((p, idx) => (
-                                                <button
-                                                    key={p.id}
-                                                    type="button"
-                                                    role="tab"
-                                                    aria-selected={idx === activePortrait}
-                                                    onClick={() => setActivePortrait(idx)}
-                                                    className={`px-2.5 py-1 rounded-full text-[9px] uppercase tracking-[0.14em] font-semibold transition-all duration-300 ${
-                                                        idx === activePortrait
-                                                            ? 'bg-[#EAD3A8] text-[#191614]'
-                                                            : 'text-[#FAF5EE]/75 hover:text-white'
-                                                    }`}
-                                                >
-                                                    {p.label}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="absolute right-2 sm:-right-6 top-4 sm:top-8 px-3 py-2 sm:px-4 sm:py-3 rounded-2xl backdrop-blur-md border bg-[#FAF5EE]/95 border-[#C69745]/40 shadow-xl">
-                                    <p className="text-[10px] sm:text-[11px] uppercase tracking-wider text-[#87322A] font-semibold">Ayurvedic Medicine</p>
-                                    <p className="text-[9px] sm:text-[10px] text-[#A87528] font-medium">&amp; Public Health Science</p>
-                                </div>
-
-                                <div className="absolute left-2 sm:-left-6 bottom-24 sm:bottom-16 px-3 py-2 sm:px-4 sm:py-3 rounded-2xl backdrop-blur-md border bg-[#191614]/90 border-[#C69745]/30 text-white shadow-xl">
-                                    <Heart className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#C69745] mb-1" />
-                                    <p className="text-[9px] sm:text-[10px] uppercase tracking-widest text-[#FAF5EE]/80">Evidence-Based</p>
-                                    <p className="text-[10px] sm:text-[11px] font-serif text-[#C69745]">Holistic Wellness</p>
+                                            {p.label}
+                                        </button>
+                                    ))}
                                 </div>
                             </div>
                         </div>

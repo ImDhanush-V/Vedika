@@ -32,7 +32,7 @@ export function CustomerAuthShell({
     imageWebp = '/images/vedika-login-showcase.webp',
     panelHeadline = 'Pure care, naturally crafted.',
     panelCaption = 'Timeless Ayurvedic care for calm skin and luminous hair.',
-    showLeadShowcase = true,
+    showLeadShowcase = false,
     founderWelcome = false,
     belowFooter,
     footer,

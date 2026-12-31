@@ -13,6 +13,7 @@ export default function Signup() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
+    const [website, setWebsite] = useState(''); // Honeypot bot trap
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [error, setError] = useState('');
@@ -49,7 +50,7 @@ export default function Signup() {
             const response = await fetch(`${API_URL}/users/signup`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, email, password }),
+                body: JSON.stringify({ name, email, password, website }),
             });
 
             const data = await response.json();
@@ -86,8 +87,7 @@ export default function Signup() {
             imageSrc="/images/1000078466.jpg"
             imageWebp="/images/1000078466.webp"
             imageAlt="VEDIKA Ayurveda Collection"
-            panelHeadline="Begin your daily botanical ritual."
-            panelCaption="Cold-pressed oils and saffron-infused care crafted in small batches."
+            showLeadShowcase={false}
             footer={
                 <p className="text-xs text-[#6A5B4E] dark:text-white/55">
                     Already have an account?{' '}
@@ -121,6 +121,16 @@ export default function Signup() {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-5">
+                <input
+                    type="text"
+                    name="website"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                    className="hidden"
+                />
                 <div>
                     <label htmlFor="signup-name" className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7A6A5C] dark:text-white/60 mb-1">
                         Full Name
