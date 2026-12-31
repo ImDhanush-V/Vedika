@@ -6,6 +6,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ProductSkeletonGrid } from '@/components/ui/SkeletonCard';
 import { ComboBundlesSection } from '@/components/ComboBundlesSection';
+import { SEOHead } from '@/components/SEOHead';
 import { API_URL } from '@/config/api';
 import { useWishlist } from '@/context/WishlistContext';
 import { useCart } from '@/context/CartContext';
@@ -191,6 +192,11 @@ export default function Collections() {
 
     return (
         <div className="min-h-screen pt-[74px] sm:pt-24 pb-20 bg-[#FAF5EE] dark:bg-[#12100E] text-[#191614] dark:text-[#FAF5EE] transition-colors duration-300">
+            <SEOHead
+                title="Shop All Ayurvedic Hair & Skin Care — Vedika Ayurveda"
+                description="Browse small-batch cold-pressed Vedika Hair Oil, Kumkumadi Face Brightening Oil, Herbal Hair Cleanser, Saffron Face Pack, Aloe Saffron Gel & Duo Packs."
+                canonicalPath="/collections"
+            />
             <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10">
                 {/* Serene Editorial Header */}
                 <div className="pb-5 sm:pb-7 border-b border-[#E3D5BE] dark:border-white/10 mb-5 sm:mb-7 flex flex-col sm:flex-row sm:items-end justify-between gap-3">

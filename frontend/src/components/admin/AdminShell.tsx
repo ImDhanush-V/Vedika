@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { SEOHead } from '@/components/SEOHead'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   LayoutDashboard,
@@ -368,6 +369,7 @@ export function AdminShell({
           'radial-gradient(circle at 85% 0%, rgba(198,151,69,0.12) 0%, rgba(250,245,238,0) 36%), radial-gradient(circle at 12% 100%, rgba(135,50,42,0.08) 0%, rgba(250,245,238,0) 40%), #FAF5EE',
       }}
     >
+      <SEOHead title="Store Panel — Vedika" noIndex />
       {/* Desktop Sidebar */}
       <motion.aside
         animate={{ width: collapsed ? 76 : 264 }}

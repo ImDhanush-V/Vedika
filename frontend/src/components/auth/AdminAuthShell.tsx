@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
 import { AuthProductCarousel } from '@/components/auth/AuthProductCarousel';
+import { SEOHead } from '@/components/SEOHead';
 
 interface AdminAuthShellProps {
     eyebrow: string;
@@ -27,6 +28,7 @@ export function AdminAuthShell({
 }: AdminAuthShellProps) {
     return (
         <div className="admin-layout min-h-screen grid lg:grid-cols-12 bg-[#14110F] text-[#FAF5EE]">
+            <SEOHead title="Sign In — Vedika Store" noIndex />
             {/* Left Moody Obsidian Live Product Carousel (Desktop) */}
             <AuthProductCarousel
                 variant="obsidian"

@@ -9,6 +9,7 @@ import { useWishlist } from '@/context/WishlistContext'
 import { API_URL } from '@/config/api'
 import { trackStoreEvent } from '@/lib/analytics'
 import { PincodeChecker } from '@/components/PincodeChecker'
+import { SEOHead } from '@/components/SEOHead'
 import type { Product } from '@/types/product'
 import { vedikaProducts } from '@/data/products'
 
@@ -359,6 +360,39 @@ export const ProductDetail = () => {
 
     return (
         <div className="min-h-screen pt-24 sm:pt-28 pb-16 bg-[#FAF5EE] dark:bg-[#12100E] text-[#191614] dark:text-[#FAF5EE] transition-colors duration-300">
+            <SEOHead
+                title={`${product.name} — Vedika Pure Ayurveda`}
+                description={(product.description || '').slice(0, 155)}
+                canonicalPath={`/product/${(product as { theme?: string }).theme || product._id || product.id}`}
+                image={product.image}
+                jsonLd={{
+                    '@context': 'https://schema.org',
+                    '@type': 'Product',
+                    name: product.name,
+                    image: [product.image?.startsWith('http') ? product.image : `https://vedikaayurveda.in${product.image}`],
+                    description: product.description,
+                    brand: { '@type': 'Brand', name: 'Vedika Ayurveda' },
+                    offers: {
+                        '@type': 'Offer',
+                        url: `https://vedikaayurveda.in/product/${(product as { theme?: string }).theme || product._id || product.id}`,
+                        priceCurrency: 'INR',
+                        price: Number(product.price || 0).toFixed(2),
+                        availability:
+                            (product.stock ?? 1) > 0
+                                ? 'https://schema.org/InStock'
+                                : 'https://schema.org/OutOfStock',
+                    },
+                    ...(reviewStats && reviewStats.totalReviews > 0
+                        ? {
+                              aggregateRating: {
+                                  '@type': 'AggregateRating',
+                                  ratingValue: reviewStats.averageRating.toFixed(1),
+                                  reviewCount: reviewStats.totalReviews,
+                              },
+                          }
+                        : {}),
+                }}
+            />
             <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex items-center justify-between mb-4">
                     <button
